@@ -1,0 +1,66 @@
+import 'package:tradesmate_flutter/models/all-calls.dart';
+import 'package:tradesmate_flutter/models/customer.dart';
+import 'package:tradesmate_flutter/models/job.dart';
+import 'package:tradesmate_flutter/models/user.dart';
+
+class UserService {
+  static final UserService _instance = UserService._internal();
+  Map<String, dynamic>? _userData;
+  User? user;
+  List<Customer> allCustomers = List.empty();
+  List<Job> allJobs = List.empty();
+  String agentId = "";
+  AllCall? allCall;
+  String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
+  // "http://localhost:5002/";
+  factory UserService() {
+    return _instance;
+  }
+
+  UserService._internal();
+
+  void setUserData(Map<String, dynamic> data) {
+    user = User(
+      name: data['name'],
+      phone: data['phone'],
+      agent_id: data['agent_id'],
+      email: data['email'],
+      credits: data['credit'],
+    );
+    _userData = data;
+  }
+
+  User? get getUser => user;
+
+  void setAllCalls(AllCall allCalls) {
+    print(allCalls.todaysCalls);
+    print("--------------------@@@@@@");
+    allCall = allCalls;
+  }
+
+  void setAllCustomers(List<Customer> customers) {
+    // print("customers --------------       $customers");
+    allCustomers = customers;
+  }
+
+  void addCustomer(Customer customer) {
+    allCustomers.add(customer);
+  }
+
+  void setAllJobs(List<Job> jobs) {
+    print("all jobs \n\n\n $jobs");
+    allJobs = jobs;
+  }
+
+  void addNewJob(Job job) {
+    allJobs.add(job);
+  }
+
+  List<Customer> get getCustomers => allCustomers;
+  List<Job> get getJobs => allJobs;
+  AllCall? get getAllCall => allCall;
+
+  Map<String, dynamic>? get userData => _userData;
+
+  String get getAgentId => agentId;
+}
