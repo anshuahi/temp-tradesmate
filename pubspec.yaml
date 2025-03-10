@@ -32,6 +32,7 @@ dependencies:
     sdk: flutter
   http: ^0.13.6
   flutter_svg: ^2.0.9
+  flutter_launcher_icons: ^0.14.3
 
 
   # The following adds the Cupertino Icons font to your application.
@@ -56,6 +57,11 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/tradesmate-logo.jpeg"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -24,7 +24,6 @@ class Job {
   });
 
   factory Job.fromJson(Map<String, dynamic> json) {
-    print(json);
     return Job(
       title: json["title"],
       description: json["description"],
@@ -33,7 +32,7 @@ class Job {
       date: json["date"],
       agentId: json["agent_id"],
       email: json["email"],
-      status: json["status"],
+      status: json["status"] ?? "",
       createdAt: json["createdAt"],
       updatedAt: json["updatedAt"],
     );
