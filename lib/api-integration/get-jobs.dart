@@ -17,17 +17,11 @@ Future<List<Job>> getAllJobs(String agentId) async {
 
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
-      print(parsedJson['jobs'].length);
+
       List<Job> jobs =
           (parsedJson['jobs'] as List)
-              .map(
-                (jobJson) =>
-                // print("asdfg")
-                Job.fromJson(jobJson),
-              )
+              .map((jobJson) => Job.fromJson(jobJson))
               .toList();
-      // (json["data"] as List).map((e) => Call.fromJson(e)).toList(),
-      print("pqpepqwpqpqpppqppppppppp ${parsedJson['jobs'] as List}");
       UserService().setAllJobs(jobs);
       return jobs;
     } else {
