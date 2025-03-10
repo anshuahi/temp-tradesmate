@@ -19,13 +19,13 @@ class AllCall {
 
   // Factory method to create an AllCall object from JSON
   factory AllCall.fromJson(Map<String, dynamic> json) {
-    print("########## ${json["credits_used"]}");
+    // print("########## ${json["credits_used"]}");
     return AllCall(
       calls: //List.empty(),
           (json["data"] as List).map((e) => Call.fromJson(e)).toList(),
       totalCalls: json["total_calls"] ?? 0,
       todaysCalls: json["todays_call"] ?? 0,
-      creditsUsed: json["credits_used"] ?? 0,
+      creditsUsed: json["credits_used"] ?? 0.0,
     );
   }
 

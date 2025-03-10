@@ -3,7 +3,7 @@ class User {
   String phone;
   String email;
   String agent_id;
-  int credits;
+  double credits;
 
   User({
     required this.name,

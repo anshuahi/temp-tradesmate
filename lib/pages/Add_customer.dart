@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
+import '../components/HomePage.dart';
 
 class AddCustomerPage extends StatefulWidget {
-  const AddCustomerPage({
-    super.key,
-    required Null Function(Map<String, String> customer) onCustomerAdded,
-  });
+  final void Function(Map<String, String>)? onCustomerAdded;
+
+  const AddCustomerPage({super.key, this.onCustomerAdded});
 
   @override
   _AddCustomerPageState createState() => _AddCustomerPageState();
@@ -22,40 +22,101 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   final _notesController = TextEditingController();
 
   Future<void> _submitForm() async {
-    if (UserService().user?.agent_id != null) {
-      if (_formKey.currentState!.validate()) {
-        print("Customer Name: ${_nameController.text}");
-        print("Email: ${_emailController.text}");
-        print("Phone: ${_phoneController.text}");
-        print("Address: ${_addressController.text}");
-      }
-      Customer customer = Customer(
-        name: _nameController.text,
-        email: _emailController.text,
-        phone: _phoneController.text,
-        address: _addressController.text,
-        notes: _notesController.text,
-        agentId: UserService().user?.agent_id ?? "",
-      );
-      var response = await addCustomer(customer);
-      if (response != null) {
-        // print(response["success"]);
-        // print("4567890-=-098765ertyu");
-        if (response["success"] == true) {
-          UserService().addCustomer(customer);
-          // print("add customer response ${response.toString()}");
+    if (_formKey.currentState!.validate()) {
+      if (UserService().user?.agent_id != null) {
+        // Create customer data for callback
+        Map<String, String> customerData = {
+          'name': _nameController.text,
+          'email': _emailController.text,
+          'phone': _phoneController.text,
+          'address': _addressController.text,
+          'notes': _notesController.text,
+        };
+
+        // Call the callback function if provided
+        widget.onCustomerAdded?.call(customerData);
+
+        // Create customer object for API
+        Customer customer = Customer(
+          name: _nameController.text,
+          email: _emailController.text,
+          phone: _phoneController.text,
+          address: _addressController.text,
+          notes: _notesController.text,
+          agentId: UserService().user?.agent_id ?? "",
+        );
+
+        // Call API to add customer
+        var response = await addCustomer(customer);
+
+        if (response != null) {
+          print("add customer response ${response.toString()}");
+
+          String agentId = UserService().user?.agent_id ?? "";
+          await getAllCustomers(agentId);
+
+          // Show success popup
+          _showSuccessDialog();
+
+          // Navigate to HomePage after successful submission
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const MainScreen()),
+          );
         } else {
-          print("add customer failed");
+          // Show error message if API call fails
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to add customer. Please try again.'),
+              backgroundColor: Colors.red,
+            ),
+          );
         }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Agent_id not found'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Agent_id not found'),
-          backgroundColor: Colors.red,
-        ),
-      );
     }
+  }
+
+  // Success dialog method
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            "Success!",
+            style: TextStyle(
+              color: Colors.deepPurple,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text("Customer added successfully."),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text(
+                "OK",
+                style: TextStyle(
+                  color: Colors.deepPurpleAccent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -81,32 +142,28 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         children: [
           Container(
             decoration: BoxDecoration(
-              gradient:
-                  isDarkMode
-                      ? LinearGradient(
-                        colors: [Colors.black, Colors.grey[900]!],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )
-                      : LinearGradient(
-                        colors: [Colors.white, Colors.grey[200]!],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
+              gradient: isDarkMode
+                  ? LinearGradient(
+                colors: [Colors.black, Colors.grey[900]!],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
+                  : LinearGradient(
+                colors: [Colors.white, Colors.grey[200]!],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
           Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
               child: Card(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
                 elevation: 8,
-                color:
-                    isDarkMode
-                        ? Colors.grey[900]!.withOpacity(0.95)
-                        : Colors.white,
+                color: isDarkMode ? Colors.grey[900]!.withOpacity(0.95) : Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Form(
@@ -119,8 +176,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color:
-                                isDarkMode ? Colors.white : Colors.deepPurple,
+                            color: isDarkMode ? Colors.white : Colors.deepPurple,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -147,18 +203,53 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           isDarkMode: isDarkMode,
                         ),
                         const SizedBox(height: 15),
-                        _buildTextField(
-                          controller: _addressController,
-                          label: 'Address',
-                          icon: Icons.location_on,
-                          isDarkMode: isDarkMode,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 0),
+                          child: TextFormField(
+                            controller: _addressController,
+                            keyboardType: TextInputType.multiline,
+                            maxLines: 3,
+                            style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
+                            decoration: InputDecoration(
+                              labelText: 'Address',
+                              labelStyle: TextStyle(
+                                color: isDarkMode ? Colors.white70 : Colors.black54,
+                              ),
+                              prefixIcon: Icon(Icons.location_on, color: Colors.deepPurpleAccent),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDarkMode ? Colors.white70 : Colors.black54,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDarkMode ? Colors.white24 : Colors.black26,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: Colors.deepPurpleAccent),
+                              ),
+                              filled: true,
+                              fillColor: isDarkMode ? Colors.grey[850] : Colors.white,
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter Address';
+                              }
+                              return null;
+                            },
+                          ),
                         ),
                         const SizedBox(height: 15),
                         _buildTextField(
                           controller: _notesController,
                           label: 'Notes',
-                          icon: Icons.location_on,
+                          icon: Icons.sticky_note_2,
                           isDarkMode: isDarkMode,
+                          required: false,
                         ),
                         const SizedBox(height: 25),
                         SizedBox(
@@ -200,6 +291,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     required bool isDarkMode,
+    bool required = true,
   }) {
     return TextFormField(
       controller: controller,
@@ -231,7 +323,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         fillColor: isDarkMode ? Colors.grey[850] : Colors.white,
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) {
+        if (required && (value == null || value.isEmpty)) {
           return 'Please enter $label';
         }
         return null;
