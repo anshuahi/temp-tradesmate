@@ -12,7 +12,7 @@ class UserService {
   String agentId = "";
   AllCall? allCall;
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-      // "http://localhost:5001/";
+  // "http://localhost:5001/";
   factory UserService() {
     return _instance;
   }
@@ -25,7 +25,7 @@ class UserService {
       phone: data['phone'],
       agent_id: data['agent_id'],
       email: data['email'],
-      credits: data['credit'],
+      credits: data['credit'].toDouble(),
     );
     _userData = data;
   }
@@ -48,7 +48,6 @@ class UserService {
   }
 
   void setAllJobs(List<Job> jobs) {
-    print("all jobs \n\n\n $jobs");
     allJobs = jobs;
   }
 

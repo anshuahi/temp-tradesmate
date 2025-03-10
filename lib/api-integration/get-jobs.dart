@@ -14,10 +14,10 @@ Future<List<Job>> getAllJobs(String agentId) async {
       url,
       headers: {'Content-Type': 'application/json'},
     );
+    // print("anshu");÷
 
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
-
       List<Job> jobs =
           (parsedJson['jobs'] as List)
               .map((jobJson) => Job.fromJson(jobJson))
