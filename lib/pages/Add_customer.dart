@@ -3,12 +3,11 @@ import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
-import '../components/HomePage.dart';
-
 class AddCustomerPage extends StatefulWidget {
-  final void Function(Map<String, String>)? onCustomerAdded;
-
-  const AddCustomerPage({super.key, this.onCustomerAdded});
+  const AddCustomerPage({
+    super.key,
+    required Null Function(Map<String, String> customer) onCustomerAdded,
+  });
 
   @override
   _AddCustomerPageState createState() => _AddCustomerPageState();
@@ -29,39 +28,24 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         print("Email: ${_emailController.text}");
         print("Phone: ${_phoneController.text}");
         print("Address: ${_addressController.text}");
-        print("Notes: ${_notesController.text}");
-
-        Customer customer = Customer(
-          name: _nameController.text,
-          email: _emailController.text,
-          phone: _phoneController.text,
-          address: _addressController.text,
-          notes: _notesController.text,
-          agentId: UserService().user?.agent_id ?? "",
-        );
-
-        var response = await addCustomer(customer);
-        if (response != null && response["success"] == true) {
+      }
+      Customer customer = Customer(
+        name: _nameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
+        notes: _notesController.text,
+        agentId: UserService().user?.agent_id ?? "",
+      );
+      var response = await addCustomer(customer);
+      if (response != null) {
+        // print(response["success"]);
+        // print("4567890-=-098765ertyu");
+        if (response["success"] == true) {
           UserService().addCustomer(customer);
-          widget.onCustomerAdded?.call({
-            'name': _nameController.text,
-            'email': _emailController.text,
-            'phone': _phoneController.text,
-            'address': _addressController.text,
-            'notes': _notesController.text,
-          });
-
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainScreen()),
-          );
+          // print("add customer response ${response.toString()}");
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to add customer'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          print("add customer failed");
         }
       }
     } else {
@@ -97,17 +81,18 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         children: [
           Container(
             decoration: BoxDecoration(
-              gradient: isDarkMode
-                  ? LinearGradient(
-                colors: [Colors.black, Colors.grey[900]!],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              )
-                  : LinearGradient(
-                colors: [Colors.white, Colors.grey[200]!],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
+              gradient:
+                  isDarkMode
+                      ? LinearGradient(
+                        colors: [Colors.black, Colors.grey[900]!],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      )
+                      : LinearGradient(
+                        colors: [Colors.white, Colors.grey[200]!],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
             ),
           ),
           Center(
@@ -118,7 +103,10 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 elevation: 8,
-                color: isDarkMode ? Colors.grey[900]!.withOpacity(0.95) : Colors.white,
+                color:
+                    isDarkMode
+                        ? Colors.grey[900]!.withOpacity(0.95)
+                        : Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Form(
@@ -131,7 +119,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: isDarkMode ? Colors.white : Colors.deepPurple,
+                            color:
+                                isDarkMode ? Colors.white : Colors.deepPurple,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -163,15 +152,13 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           label: 'Address',
                           icon: Icons.location_on,
                           isDarkMode: isDarkMode,
-                          maxLines: 3, // Increase the size of the address field
                         ),
                         const SizedBox(height: 15),
                         _buildTextField(
                           controller: _notesController,
                           label: 'Notes',
-                          icon: Icons.note,
+                          icon: Icons.location_on,
                           isDarkMode: isDarkMode,
-                          maxLines: 1, // Add a larger text field for notes
                         ),
                         const SizedBox(height: 25),
                         SizedBox(
@@ -213,24 +200,28 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     required bool isDarkMode,
-    int maxLines = 1, // Default to 1 line, but can be overridden
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      maxLines: maxLines, // Allow multiple lines for address and notes
       style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: isDarkMode ? Colors.white70 : Colors.black54),
+        labelStyle: TextStyle(
+          color: isDarkMode ? Colors.white70 : Colors.black54,
+        ),
         prefixIcon: Icon(icon, color: Colors.deepPurpleAccent),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: isDarkMode ? Colors.white70 : Colors.black54),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.white70 : Colors.black54,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: isDarkMode ? Colors.white24 : Colors.black26),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.white24 : Colors.black26,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
