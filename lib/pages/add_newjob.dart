@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
+import 'package:tradesmate_flutter/models/job.dart';
+import 'package:tradesmate_flutter/service/user_service.dart';
+
+import '../components/HomePage.dart';
 
 class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
@@ -14,7 +19,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   final _descriptionController = TextEditingController();
   final _assignToController = TextEditingController();
   final _customerController = TextEditingController();
+  final _emailController = TextEditingController(); // Added email controller
   DateTime? _selectedDate;
+  bool _isSubmitting = false;
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -24,16 +31,15 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       lastDate: DateTime(2100),
       builder: (context, child) {
         return Theme(
-          data:
-              Theme.of(context).brightness == Brightness.dark
-                  ? ThemeData.dark().copyWith(
-                    primaryColor: Colors.deepPurple,
-                    colorScheme: ColorScheme.dark(primary: Colors.deepPurple),
-                  )
-                  : ThemeData.light().copyWith(
-                    primaryColor: Colors.deepPurple,
-                    colorScheme: ColorScheme.light(primary: Colors.deepPurple),
-                  ),
+          data: Theme.of(context).brightness == Brightness.dark
+              ? ThemeData.dark().copyWith(
+            primaryColor: Colors.deepPurple,
+            colorScheme: ColorScheme.dark(primary: Colors.deepPurple),
+          )
+              : ThemeData.light().copyWith(
+            primaryColor: Colors.deepPurple,
+            colorScheme: ColorScheme.light(primary: Colors.deepPurple),
+          ),
           child: child!,
         );
       },
@@ -45,16 +51,113 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     }
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      print("Title: \${_titleController.text}");
-      print("Description: \${_descriptionController.text}");
-      print(
-        "Date: ${_selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : 'No date selected'}",
-      );
-      print("Assign To: \${_assignToController.text}");
-      print("Customer: \${_customerController.text}");
+      // Check if user's agent_id is available
+      if (UserService().user?.agent_id != null) {
+        setState(() {
+          _isSubmitting = true;
+        });
+
+        try {
+          // Create job object for API
+          Job job = Job(
+            title: _titleController.text,
+            description: _descriptionController.text,
+            date: (_selectedDate ?? DateTime.now()).toIso8601String(),
+            assignTo: _assignToController.text,
+            customer: _customerController.text,
+            agentId: UserService().user?.agent_id ?? "",
+            email: _emailController.text,
+            status: "Scheduled",
+            createdAt: DateTime.now().toIso8601String(),
+            updatedAt: DateTime.now().toIso8601String(),
+          );
+
+          var response = await addJob(job);
+
+          if (response != null) {
+            print("add job response ${response.toString()}");
+
+            // Call getAllJobs to refresh the jobs list
+            String agentId = UserService().user?.agent_id ?? "";
+            await getAllJobs(agentId);
+
+            // Show success popup
+            _showSuccessDialog();
+
+            // Navigate to HomePage after successful submission
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MainScreen()),
+            );
+          } else {
+            // Show error message if API call fails
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to add job. Please try again.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        } catch (e) {
+          print("Error submitting job: $e");
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${e.toString()}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        } finally {
+          setState(() {
+            _isSubmitting = false;
+          });
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Agent_id not found'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
+  }
+
+  // Success dialog method
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            "Success!",
+            style: TextStyle(
+              color: Colors.deepPurple,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text("Job added successfully."),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text(
+                "OK",
+                style: TextStyle(
+                  color: Colors.deepPurpleAccent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildFormCard({required Widget child, required bool isDarkMode}) {
@@ -62,7 +165,10 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       color: isDarkMode ? Colors.grey[900] : Colors.white,
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(padding: const EdgeInsets.all(12.0), child: child),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: child,
+      ),
     );
   }
 
@@ -81,6 +187,12 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         prefixIcon: Icon(icon, color: Colors.deepPurpleAccent),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter $label';
+        }
+        return null;
+      },
     );
   }
 
@@ -89,13 +201,16 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       readOnly: true,
       onTap: () => _selectDate(context),
       decoration: InputDecoration(
-        labelText:
-            _selectedDate != null
-                ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-                : 'Select Date',
+        labelText: _selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : 'Select Date',
         prefixIcon: Icon(Icons.calendar_today, color: Colors.deepPurpleAccent),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
+      validator: (value) {
+        if (_selectedDate == null) {
+          return 'Please select a date';
+        }
+        return null;
+      },
     );
   }
 
@@ -114,11 +229,23 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 2,
-        iconTheme: IconThemeData(
-          color: isDarkMode ? Colors.deepPurple : Colors.deepPurple,
-        ),
+        iconTheme: IconThemeData(color: isDarkMode ? Colors.deepPurple : Colors.deepPurple),
         actions: [
-          IconButton(
+          _isSubmitting
+              ? Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Center(
+              child: SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(
+                  color: Colors.deepPurple,
+                  strokeWidth: 2,
+                ),
+              ),
+            ),
+          )
+              : IconButton(
             icon: const Icon(Icons.check),
             onPressed: _submitForm,
             color: Colors.deepPurple,
@@ -174,24 +301,38 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   ),
                   isDarkMode: isDarkMode,
                 ),
+                _buildFormCard(
+                  child: _buildTextField(
+                    controller: _emailController,
+                    label: 'Email',
+                    icon: Icons.email,
+                    isDarkMode: isDarkMode,
+                  ),
+                  isDarkMode: isDarkMode,
+                ),
                 const SizedBox(height: 20),
 
                 // Submit Button
                 Center(
                   child: ElevatedButton(
-                    onPressed: _submitForm,
+                    onPressed: _isSubmitting ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.deepPurple,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 15,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: isDarkMode ? 10 : 5,
+                      disabledBackgroundColor: Colors.grey,
                     ),
-                    child: const Text(
+                    child: _isSubmitting
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text(
                       'Submit Job',
                       style: TextStyle(fontSize: 16, color: Colors.white),
                     ),

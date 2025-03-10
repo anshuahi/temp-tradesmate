@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../service/user_service.dart';
+
 Future<Map<String, dynamic>?> recentCalls(
   String user_id,
   String password,
 ) async {
   final url = Uri.parse(
-    'https://tradesmate-backend.onrender.com/api/auth/login',
+    '${UserService().baseUrl}api/auth/login',
   ); // Replace with actual API URL
 
   try {
