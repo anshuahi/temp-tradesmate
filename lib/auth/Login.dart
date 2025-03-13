@@ -14,9 +14,9 @@ void saveUserData(Map<String, dynamic> data) {
   String agentId = data["agent_id"] ?? "";
   print("agentId $agentId");
   if (agentId != "") {
+    getAllCalls(agentId);
     getAllJobs(agentId);
     getAllCustomers(agentId);
-    getAllCalls(agentId);
     print("call agent ID, api calls ${UserService().agentId}");
   }
 }

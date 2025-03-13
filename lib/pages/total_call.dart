@@ -72,7 +72,7 @@ class TotalCallPage extends StatelessWidget {
                         : Colors.deepPurpleAccent,
               ),
               title: Text(
-                "name",
+                call.fromNumber,
                 style: TextStyle(
                   color: isDarkMode ? Colors.white : Colors.black,
                   fontWeight: FontWeight.bold,
@@ -80,7 +80,7 @@ class TotalCallPage extends StatelessWidget {
               ),
               subtitle: Text(
                 // "${call.fromNumber} • ${call.startTimestamp}",
-                call.callSummary,
+                call.sentiment,
                 style: TextStyle(
                   color: isDarkMode ? Colors.white70 : Colors.black54,
                 ),
