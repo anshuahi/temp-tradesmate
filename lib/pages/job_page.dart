@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/pages/add_newjob.dart'; // Import the Add New Job page
 
 class JobsPage extends StatelessWidget {
   const JobsPage({super.key});
@@ -28,6 +29,42 @@ class JobsPage extends StatelessWidget {
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 2,
+        actions: [
+          // Add Job button
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: ElevatedButton.icon(
+              icon: const Icon(
+                Icons.add,
+                color: Colors.white,
+                size: 18,
+              ),
+              label: Text(
+                'Add Job',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.deepPurpleAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 2,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AddNewJobPage()),
+                );
+              },
+            ),
+          ),
+        ],
       ),
       backgroundColor: isDarkMode ? Colors.black : Colors.white,
       body: Padding(
@@ -79,11 +116,11 @@ class JobsPage extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       color:
-                          job.status == 'COMPLETED'
-                              ? Colors.green
-                              : job.status == "IN_PROGRESS"
-                              ? Colors.orange
-                              : Colors.blue,
+                      job.status == 'COMPLETED'
+                          ? Colors.green
+                          : job.status == "IN_PROGRESS"
+                          ? Colors.orange
+                          : Colors.blue,
                     ),
                   ),
                 ],

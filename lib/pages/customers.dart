@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/pages/Add_customer.dart';
 
 class CustomersPage extends StatelessWidget {
   const CustomersPage({super.key});
@@ -30,6 +31,48 @@ class CustomersPage extends StatelessWidget {
         iconTheme: IconThemeData(
           color: isDarkMode ? Colors.white : Colors.black,
         ),
+        actions: [
+          // Add Customer button
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: ElevatedButton.icon(
+              icon: const Icon(
+                Icons.add,
+                color: Colors.white,
+                size: 18,
+              ),
+              label: Text(
+                'Add Customer',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.deepPurpleAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 2,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AddCustomerPage(
+                      onCustomerAdded: (Map<String, String> customer) {
+                        // Handle customer addition logic here
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
       backgroundColor: isDarkMode ? Colors.black : Colors.white,
       body: Padding(
