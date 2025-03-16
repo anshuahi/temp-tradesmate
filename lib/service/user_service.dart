@@ -33,8 +33,7 @@ class UserService {
   User? get getUser => user;
 
   void setAllCalls(AllCall allCalls) {
-    print(allCalls.todaysCalls);
-    print("--------------------@@@@@@");
+    // print(allCalls.todaysCalls);
     allCall = allCalls;
   }
 
