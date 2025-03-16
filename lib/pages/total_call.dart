@@ -111,14 +111,14 @@ class _CallEntryState extends State<CallEntry> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.name,
+                    widget.name == widget.number ? 'Unknown' : widget.number,
                     style: TextStyle(
-                      color: widget.isDarkMode ? Colors.white : Colors.black,
+                      color: widget.isDarkMode ? Colors.white70 : Colors.black54,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
-                    widget.name == widget.number ? 'Unknown' : widget.number,
+                    widget.number,
                     style: TextStyle(
                       color: widget.isDarkMode ? Colors.white70 : Colors.black54,
                     ),
