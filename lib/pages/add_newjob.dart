@@ -68,7 +68,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             assignTo: _assignToController.text,
             customer: _customerController.text,
             agentId: UserService().user?.agent_id ?? "",
-            email: _emailController.text,
+            email: UserService().user!.email, //added agent's email instead
             status: "Scheduled",
             createdAt: DateTime.now().toIso8601String(),
             updatedAt: DateTime.now().toIso8601String(),
@@ -301,15 +301,15 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   ),
                   isDarkMode: isDarkMode,
                 ),
-                _buildFormCard(
-                  child: _buildTextField(
-                    controller: _emailController,
-                    label: 'Email',
-                    icon: Icons.email,
-                    isDarkMode: isDarkMode,
-                  ),
-                  isDarkMode: isDarkMode,
-                ),
+                // _buildFormCard(
+                //   child: _buildTextField(
+                //     controller: _emailController,
+                //     label: 'Email',
+                //     icon: Icons.email,
+                //     isDarkMode: isDarkMode,
+                //   ),
+                //   isDarkMode: isDarkMode,
+                // ),
                 const SizedBox(height: 20),
 
                 // Submit Button

@@ -50,9 +50,9 @@ class TotalCallPage extends StatelessWidget {
                   number: call.fromNumber,
                   time: call.startTimestamp,
                   sentiment: call.sentiment,
-                  summary: 'Summary of the call',
-                  recordingUrl: 'https://example.com/recording',
-                  transcript: 'Transcript of the call',
+                  summary: call.callSummary,
+                  recordingUrl: call.recordingUrl,
+                  transcript: call.transcript,
                   isDarkMode: isDarkMode,
                 );
               },
@@ -118,7 +118,7 @@ class _CallEntryState extends State<CallEntry> {
                     ),
                   ),
                   Text(
-                    widget.number,
+                    widget.name == widget.number ? 'Unknown' : widget.number,
                     style: TextStyle(
                       color: widget.isDarkMode ? Colors.white70 : Colors.black54,
                     ),

@@ -11,8 +11,8 @@ import '../pages/Add_customer.dart';
 import '../pages/Payment.dart';
 import '../pages/add_newjob.dart';
 import '../pages/chatpage.dart';
-import '../pages/customers.dart';
-import '../pages/total_call.dart';
+  import '../pages/customers.dart';
+  import '../pages/total_call.dart';
 
 void main() {
   runApp(const MyApp());
@@ -57,7 +57,7 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _pages = [
     const DashboardPage(),
-    const ChatPage(),
+    TotalCallPage(),
     const JobsPage(),
     const CustomersPage(),
     const MorePage(),
@@ -75,7 +75,7 @@ class _MainScreenState extends State<MainScreen> {
     setState(() {
       _isDarkMode =
           prefs.getBool('isDarkMode') ??
-          false; // Default to false if no preference is saved
+              false; // Default to false if no preference is saved
     });
   }
 
@@ -103,9 +103,9 @@ class _MainScreenState extends State<MainScreen> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme:
-          _isDarkMode
-              ? ThemeData.dark()
-              : ThemeData.light(), // Apply the selected theme
+      _isDarkMode
+          ? ThemeData.dark()
+          : ThemeData.light(), // Apply the selected theme
       home: Scaffold(
         body: _pages[_selectedIndex],
         bottomNavigationBar: _buildBottomNavigationBar(),
@@ -140,8 +140,8 @@ class _MainScreenState extends State<MainScreen> {
               label: 'Dashboard',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.chat_outlined),
-              label: 'Chat',
+              icon: Icon(Icons.call),
+              label: 'Call History',
             ),
             BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Job'),
             BottomNavigationBarItem(
@@ -244,10 +244,10 @@ class DashboardPage extends StatelessWidget {
               MaterialPageRoute(
                 builder:
                     (context) => AddCustomerPage(
-                      onCustomerAdded: (Map<String, String> customer) {
-                        // Handle customer addition logic here
-                      },
-                    ),
+                  onCustomerAdded: (Map<String, String> customer) {
+                    // Handle customer addition logic here
+                  },
+                ),
               ),
             );
           },
@@ -279,11 +279,11 @@ class DashboardPage extends StatelessWidget {
   }
 
   Widget _buildQuickAction(
-    IconData icon,
-    String label,
-    BuildContext context, {
-    VoidCallback? onTap,
-  }) {
+      IconData icon,
+      String label,
+      BuildContext context, {
+        VoidCallback? onTap,
+      }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -304,7 +304,7 @@ class DashboardPage extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 color:
-                    Theme.of(context).textTheme.bodyLarge?.color, // Text color
+                Theme.of(context).textTheme.bodyLarge?.color, // Text color
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -521,10 +521,10 @@ class MorePage extends StatelessWidget {
 }
 // Reusable AppBar Widget
 PreferredSizeWidget _buildAppBar(
-  BuildContext context,
-  String title,
-  String subtitle,
-) {
+    BuildContext context,
+    String title,
+    String subtitle,
+    ) {
   return AppBar(
     title: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
