@@ -1,9 +1,17 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/call.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
-class TotalCallPage extends StatelessWidget {
+class TotalCallPage extends StatefulWidget {
+  @override
+  // ignore: library_private_types_in_public_api
+  _TotalCallPageState createState() => _TotalCallPageState();
+}
+
+class _TotalCallPageState extends State<TotalCallPage> {
+  // class TotalCallPage extends StatelessWidget {
   final List<Map<String, dynamic>> callLogs = [
     {
       'name': 'John Doe',
@@ -30,13 +38,43 @@ class TotalCallPage extends StatelessWidget {
       'time': 'Yesterday',
     },
   ];
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  int currentlyPlayingIndex = -1; // Tracks which call is playing
+
+  void _togglePlayPause(int index, String url) async {
+    if (currentlyPlayingIndex == index) {
+      // If the same recording is playing, pause it
+      await _audioPlayer.pause();
+      setState(() {
+        currentlyPlayingIndex = -1;
+      });
+    } else {
+      // Stop any currently playing audio first
+      await _audioPlayer.stop();
+      await _audioPlayer.play(UrlSource(url));
+
+      setState(() {
+        currentlyPlayingIndex = index;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  AllCall? allCalls = UserService().getAllCall;
+  List<Call> calls = UserService().getAllCall!.calls;
 
   // print("calls ${calls}")
   @override
   Widget build(BuildContext context) {
-    AllCall? allCalls = UserService().getAllCall;
-    List<Call> calls = UserService().getAllCall!.calls;
     print("${calls.length} 4567890 $calls");
+    final AudioPlayer _audioPlayer = AudioPlayer();
+    bool isPlaying = false;
+
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: isDarkMode ? Colors.black : Colors.white,
@@ -54,6 +92,7 @@ class TotalCallPage extends StatelessWidget {
         itemCount: calls.length,
         itemBuilder: (context, index) {
           final call = calls[index];
+          bool isPlaying = (currentlyPlayingIndex == index);
           return Card(
             color: isDarkMode ? Colors.grey[900] : Colors.grey[200],
             shape: RoundedRectangleBorder(
@@ -78,6 +117,7 @@ class TotalCallPage extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               subtitle: Text(
                 // "${call.fromNumber} • ${call.startTimestamp}",
                 call.sentiment,
@@ -85,11 +125,24 @@ class TotalCallPage extends StatelessWidget {
                   color: isDarkMode ? Colors.white70 : Colors.black54,
                 ),
               ),
-              trailing: IconButton(
-                icon: const Icon(Icons.call, color: Colors.deepPurpleAccent),
-                onPressed: () {
-                  // Implement call functionality
-                },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+                    iconSize: 30,
+                    onPressed: () => _togglePlayPause(index, call.recordingUrl),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.call,
+                      color: Colors.deepPurpleAccent,
+                    ),
+                    onPressed: () {
+                      // Implement call functionality
+                    },
+                  ),
+                ],
               ),
             ),
           );
