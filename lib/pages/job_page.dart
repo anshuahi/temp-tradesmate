@@ -13,7 +13,7 @@ class JobsPage extends StatefulWidget {
 }
 
 class _JobsPageState extends State<JobsPage> {
-  final List<String> statusOptions = ['SCHEDULED', 'IN_PROGRESS', 'COMPLETED'];
+  final List<String> statusOptions = ['IN_REVIEW', 'IN_PROGRESS', 'COMPLETED'];
   late List<Job> jobs;
 
   @override
@@ -102,14 +102,7 @@ class _JobsPageState extends State<JobsPage> {
                 color: Colors.white,
                 size: 18,
               ),
-              label: Text(
-                'Add Job',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
+              label: const SizedBox.shrink(), // Replacing Text with SizedBox.shrink()
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepPurpleAccent,
                 foregroundColor: Colors.white,
@@ -160,10 +153,10 @@ class _JobsPageState extends State<JobsPage> {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: Colors.blueAccent.shade100,
+                      backgroundColor: Colors.deepPurpleAccent,
                       child: Icon(
                         LucideIcons.briefcase,
-                        color: isDarkMode ? Colors.black : Colors.blueAccent,
+                        color: isDarkMode ? Colors.black : Colors.black45,
                       ),
                     ),
                     const SizedBox(width: 12),

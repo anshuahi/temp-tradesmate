@@ -41,14 +41,7 @@ class CustomersPage extends StatelessWidget {
                 color: Colors.white,
                 size: 18,
               ),
-              label: Text(
-                'Add Customer',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
+              label: const SizedBox.shrink(), // Replacing Text with SizedBox.shrink()
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepPurpleAccent,
                 foregroundColor: Colors.white,

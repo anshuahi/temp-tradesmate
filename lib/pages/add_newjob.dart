@@ -69,7 +69,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             customer: _customerController.text,
             agentId: UserService().user?.agent_id ?? "",
             email: UserService().user!.email, //added agent's email instead
-            status: "Scheduled",
+            status: "IN_REVIEW",
             createdAt: DateTime.now().toIso8601String(),
             updatedAt: DateTime.now().toIso8601String(),
           );
