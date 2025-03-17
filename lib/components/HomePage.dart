@@ -6,12 +6,13 @@ import 'package:tradesmate_flutter/models/user.dart';
 import 'package:tradesmate_flutter/pages/job_page.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
+import '../auth/Login.dart';
 import '../pages/Add_customer.dart';
 import '../pages/Payment.dart';
 import '../pages/add_newjob.dart';
 import '../pages/chatpage.dart';
-import '../pages/customers.dart';
-import '../pages/total_call.dart';
+  import '../pages/customers.dart';
+  import '../pages/total_call.dart';
 
 void main() {
   runApp(const MyApp());
@@ -56,7 +57,7 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _pages = [
     const DashboardPage(),
-    const ChatPage(),
+    TotalCallPage(),
     const JobsPage(),
     const CustomersPage(),
     const MorePage(),
@@ -74,7 +75,7 @@ class _MainScreenState extends State<MainScreen> {
     setState(() {
       _isDarkMode =
           prefs.getBool('isDarkMode') ??
-          false; // Default to false if no preference is saved
+              false; // Default to false if no preference is saved
     });
   }
 
@@ -102,9 +103,9 @@ class _MainScreenState extends State<MainScreen> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme:
-          _isDarkMode
-              ? ThemeData.dark()
-              : ThemeData.light(), // Apply the selected theme
+      _isDarkMode
+          ? ThemeData.dark()
+          : ThemeData.light(), // Apply the selected theme
       home: Scaffold(
         body: _pages[_selectedIndex],
         bottomNavigationBar: _buildBottomNavigationBar(),
@@ -139,8 +140,8 @@ class _MainScreenState extends State<MainScreen> {
               label: 'Dashboard',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.chat_outlined),
-              label: 'Chat',
+              icon: Icon(Icons.call),
+              label: 'Call History',
             ),
             BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Job'),
             BottomNavigationBarItem(
@@ -243,10 +244,10 @@ class DashboardPage extends StatelessWidget {
               MaterialPageRoute(
                 builder:
                     (context) => AddCustomerPage(
-                      onCustomerAdded: (Map<String, String> customer) {
-                        // Handle customer addition logic here
-                      },
-                    ),
+                  onCustomerAdded: (Map<String, String> customer) {
+                    // Handle customer addition logic here
+                  },
+                ),
               ),
             );
           },
@@ -278,11 +279,11 @@ class DashboardPage extends StatelessWidget {
   }
 
   Widget _buildQuickAction(
-    IconData icon,
-    String label,
-    BuildContext context, {
-    VoidCallback? onTap,
-  }) {
+      IconData icon,
+      String label,
+      BuildContext context, {
+        VoidCallback? onTap,
+      }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -303,7 +304,7 @@ class DashboardPage extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 color:
-                    Theme.of(context).textTheme.bodyLarge?.color, // Text color
+                Theme.of(context).textTheme.bodyLarge?.color, // Text color
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -412,6 +413,8 @@ class DashboardPage extends StatelessWidget {
   }
 }
 
+
+
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -420,40 +423,68 @@ class MorePage extends StatelessWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: _buildAppBar(context, 'More', ''),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      appBar: AppBar(
+        title: Text(
+          'More',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.deepPurpleAccent,
+      ),
+      body: Column(
         children: [
-          _buildMoreItem(Icons.settings, 'Settings', context),
-          _buildMoreItem(Icons.payment, 'Billing', context),
-          _buildMoreItem(Icons.bar_chart, 'Reports', context),
-          _buildMoreItem(Icons.people, 'Team', context),
-          _buildMoreItem(Icons.build, 'Services', context),
-          _buildMoreItem(
-            Icons.person,
-            'Profile',
-            context,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ProfilePage()),
-              );
-            },
-          ),
-          SwitchListTile(
-            title: Text(
-              'Dark Mode',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-              ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _buildMoreItem(Icons.settings, 'Settings', context),
+                _buildMoreItem(Icons.payment, 'Billing', context),
+                _buildMoreItem(Icons.person, 'Active Agents', context),
+                _buildMoreItem(Icons.email, 'Email', context),
+                _buildMoreItem(
+                  Icons.person,
+                  'Profile',
+                  context,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const ProfilePage()),
+                    );
+                  },
+                ),
+                // Logout Button
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: ListTile(
+                    leading: Icon(Icons.logout, color: Colors.deepPurpleAccent),
+                    title: Text(
+                      'Logout',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                      ),
+                    ),
+                    onTap: () {
+                      _logout(context);
+                    },
+                  ),
+                ),
+                SwitchListTile(
+                  title: Text(
+                    'Dark Mode',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    ),
+                  ),
+                  value: isDarkMode,
+                  onChanged: (value) {
+                    final mainScreenState =
+                    context.findAncestorStateOfType<_MainScreenState>();
+                    mainScreenState?._toggleDarkMode(value); // Update the theme state
+                  },
+                ),
+              ],
             ),
-            value: isDarkMode,
-            onChanged: (value) {
-              final mainScreenState =
-                  context.findAncestorStateOfType<_MainScreenState>();
-              mainScreenState?._toggleDarkMode(value); // Update the theme state
-            },
           ),
         ],
       ),
@@ -461,11 +492,11 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildMoreItem(
-    IconData icon,
-    String label,
-    BuildContext context, {
-    VoidCallback? onTap,
-  }) {
+      IconData icon,
+      String label,
+      BuildContext context, {
+        VoidCallback? onTap,
+      }) {
     return ListTile(
       leading: Icon(icon, color: Colors.deepPurpleAccent),
       title: Text(
@@ -478,14 +509,22 @@ class MorePage extends StatelessWidget {
       onTap: onTap,
     );
   }
-}
 
+  void _logout(BuildContext context) {
+    // Add your logout logic here
+    // For example, clear user session and navigate to the login page
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginPage()),
+    );
+  }
+}
 // Reusable AppBar Widget
 PreferredSizeWidget _buildAppBar(
-  BuildContext context,
-  String title,
-  String subtitle,
-) {
+    BuildContext context,
+    String title,
+    String subtitle,
+    ) {
   return AppBar(
     title: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
