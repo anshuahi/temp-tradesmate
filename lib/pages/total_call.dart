@@ -1,63 +1,497 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/call.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
-class TotalCallPage extends StatelessWidget {
+class TotalCallPage extends StatefulWidget {
+  @override
+  _TotalCallPageState createState() => _TotalCallPageState();
+}
+
+class _TotalCallPageState extends State<TotalCallPage> {
+  String _searchQuery = '';
+
+  String _formatTimestamp(String timestamp) {
+    // Convert timestamp to readable time format
+    try {
+      int timeInt = int.parse(timestamp);
+      DateTime dateTime = DateTime.fromMillisecondsSinceEpoch(timeInt);
+      return DateFormat('h:mm a, MMM d').format(dateTime);
+    } catch (e) {
+      return timestamp;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     AllCall? allCalls = UserService().getAllCall;
     List<Call> calls = allCalls?.calls ?? [];
+
+    // Filter calls based on search query
+    if (_searchQuery.isNotEmpty) {
+      calls =
+          calls
+              .where(
+                (call) =>
+                    call.fromNumber.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    ) ||
+                    call.callSummary.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    ),
+              )
+              .toList();
+    }
+
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? Colors.black : Colors.white,
+      backgroundColor: isDarkMode ? Color(0xFF121212) : Colors.grey[50],
       appBar: AppBar(
-        title: const Text(
-          'Recents',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          'Recent Calls',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            letterSpacing: 0.3,
+          ),
         ),
-        backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 2,
-        iconTheme: const IconThemeData(color: Colors.deepPurpleAccent),
+        backgroundColor: isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: Colors.deepPurpleAccent),
       ),
       body: Column(
         children: [
+          // Stats Card
+          Container(
+            margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDarkMode ? Color(0xFF2D2D2D) : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildStatItem(
+                  context,
+                  calls
+                      .where((c) => c.sentiment == 'Positive')
+                      .length
+                      .toString(),
+                  'Positive',
+                  Colors.green,
+                  Icons.thumb_up_outlined,
+                  isDarkMode,
+                ),
+                _buildStatItem(
+                  context,
+                  calls
+                      .where((c) => c.sentiment == 'Neutral')
+                      .length
+                      .toString(),
+                  'Neutral',
+                  Colors.orange,
+                  Icons.thumbs_up_down_outlined,
+                  isDarkMode,
+                ),
+                _buildStatItem(
+                  context,
+                  calls
+                      .where((c) => c.sentiment == 'Negative')
+                      .length
+                      .toString(),
+                  'Negative',
+                  Colors.red,
+                  Icons.thumb_down_outlined,
+                  isDarkMode,
+                ),
+              ],
+            ),
+          ),
+
+          // Search Bar
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+              },
               decoration: InputDecoration(
-                hintText: 'Search',
-                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search by number or summary',
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                ),
+                prefixIcon: Icon(Icons.search, color: Colors.deepPurpleAccent),
+                suffixIcon:
+                    _searchQuery.isNotEmpty
+                        ? IconButton(
+                          icon: Icon(Icons.clear, color: Colors.grey),
+                          onPressed: () {
+                            setState(() {
+                              _searchQuery = '';
+                            });
+                          },
+                        )
+                        : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: isDarkMode ? Colors.grey[800] : Colors.grey[200],
+                fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
+
+          // Call List Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 16, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'RECENT CALLS',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  '${calls.length} calls',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Call List
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: calls.length,
-              itemBuilder: (context, index) {
-                final call = calls[index];
-                return CallEntry(
-                  name: call.fromNumber,
-                  number: call.fromNumber,
-                  time: call.startTimestamp,
-                  sentiment: call.sentiment,
-                  summary: call.callSummary,
-                  recordingUrl: call.recordingUrl,
-                  transcript: call.transcript,
-                  isDarkMode: isDarkMode,
-                );
-              },
+            child:
+                calls.isEmpty
+                    ? _buildEmptyState(isDarkMode)
+                    : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: calls.length,
+                      itemBuilder: (context, index) {
+                        final call = calls[index];
+                        return CallEntry(
+                          name: call.fromNumber,
+                          number: call.fromNumber,
+                          time: _formatTimestamp(call.startTimestamp),
+                          sentiment: call.sentiment,
+                          summary: call.callSummary,
+                          recordingUrl: call.recordingUrl,
+                          transcript: call.transcript,
+                          isDarkMode: isDarkMode,
+                        );
+                      },
+                    ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.deepPurpleAccent,
+        child: Icon(Icons.filter_list),
+        onPressed: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            builder: (context) => _buildFilterSheet(context, isDarkMode),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStatItem(
+    BuildContext context,
+    String count,
+    String label,
+    Color color,
+    IconData icon,
+    bool isDarkMode,
+  ) {
+    return Column(
+      children: [
+        Container(
+          padding: EdgeInsets.all(8), // Reduce from 10 to 8
+          decoration: BoxDecoration(
+            // ignore: deprecated_member_use
+            color: color.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            color: color,
+            size: 16,
+          ), // Reduce icon size from default to 16
+        ),
+        SizedBox(height: 4), // Reduce spacing from 8 to 4
+        Text(
+          count,
+          style: TextStyle(
+            fontSize: 16, // Reduce from 18 to 16
+            fontWeight: FontWeight.bold,
+            color: isDarkMode ? Colors.white : Colors.black87,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11, // Reduce from 12 to 11
+            color: color,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState(bool isDarkMode) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.call_end,
+            size: 70,
+            color: isDarkMode ? Colors.grey[700] : Colors.grey[400],
+          ),
+          SizedBox(height: 16),
+          Text(
+            'No calls found',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isDarkMode ? Colors.grey[400] : Colors.grey[700],
+            ),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Try adjusting your search or filters',
+            style: TextStyle(
+              fontSize: 14,
+              color: isDarkMode ? Colors.grey[500] : Colors.grey[600],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFilterSheet(BuildContext context, bool isDarkMode) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        16,
+      ), // Reduce bottom padding from 24 to 16
+      height: MediaQuery.of(context).size.height * 0.5,
+      decoration: BoxDecoration(
+        color: isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Filter Calls',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: isDarkMode ? Colors.white : Colors.black,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+                color: isDarkMode ? Colors.white : Colors.black,
+              ),
+            ],
+          ),
+          SizedBox(height: 16),
+          Text(
+            'By Sentiment',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          SizedBox(height: 8),
+          _buildFilterChips(isDarkMode),
+          SizedBox(height: 16),
+          Text(
+            'By Date Range',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          SizedBox(height: 8),
+          _buildDateRangeSelector(isDarkMode),
+          Spacer(),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {},
+                  child: Text('Reset Filters'),
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: isDarkMode ? Colors.white : Colors.black87,
+                    backgroundColor:
+                        isDarkMode ? Colors.grey[800] : Colors.grey[300],
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {},
+                  child: Text('Apply Filters'),
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.deepPurpleAccent,
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChips(bool isDarkMode) {
+    return Wrap(
+      spacing: 8,
+      children: [
+        _buildFilterChip('Positive', Colors.green, isDarkMode),
+        _buildFilterChip('Neutral', Colors.orange, isDarkMode),
+        _buildFilterChip('Negative', Colors.red, isDarkMode),
+      ],
+    );
+  }
+
+  Widget _buildFilterChip(String label, Color color, bool isDarkMode) {
+    return FilterChip(
+      label: Text(label),
+      labelStyle: TextStyle(color: isDarkMode ? Colors.white : Colors.black87),
+      selected: false,
+      onSelected: (selected) {},
+      backgroundColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+      selectedColor: color.withOpacity(0.2),
+      checkmarkColor: color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: color.withOpacity(0.5), width: 1),
+      ),
+    );
+  }
+
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  Widget _buildDateRangeSelector(bool isDarkMode) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            readOnly: true,
+            controller: TextEditingController(
+              text:
+                  _startDate == null
+                      ? 'From'
+                      : DateFormat('MMM d, yyyy').format(_startDate!),
+            ),
+            decoration: InputDecoration(
+              hintText: 'From',
+              prefixIcon: Icon(
+                Icons.calendar_today,
+                size: 18, // Reduced from 20
+                color: Colors.deepPurpleAccent,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+              fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+              contentPadding: EdgeInsets.symmetric(
+                vertical: 10,
+              ), // Reduced from 12
+            ),
+            // Rest of the code remains the same
+          ),
+        ),
+        SizedBox(width: 16),
+        Expanded(
+          child: TextField(
+            // Same changes for the "To" field
+            readOnly: true,
+            controller: TextEditingController(
+              text:
+                  _endDate == null
+                      ? 'To'
+                      : DateFormat('MMM d, yyyy').format(_endDate!),
+            ),
+            decoration: InputDecoration(
+              hintText: 'To',
+              prefixIcon: Icon(
+                Icons.calendar_today,
+                size: 18, // Reduced from 20
+                color: Colors.deepPurpleAccent,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+              fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+              contentPadding: EdgeInsets.symmetric(
+                vertical: 10,
+              ), // Reduced from 12
+            ),
+            // Rest of the code remains the same
+          ),
+        ),
+      ],
     );
   }
 }
@@ -88,144 +522,409 @@ class CallEntry extends StatefulWidget {
   _CallEntryState createState() => _CallEntryState();
 }
 
-class _CallEntryState extends State<CallEntry> {
+class _CallEntryState extends State<CallEntry>
+    with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
   bool _showTranscript = false;
   bool _isPlaying = false;
   double _currentPosition = 0.0;
   final double _totalDuration = 72.0;
+  late AnimationController _animationController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: 300),
+    );
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: widget.isDarkMode ? Colors.grey[900] : Colors.grey[200],
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ExpansionTile(
-        title: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.name == widget.number ? 'Unknown' : widget.number,
-                    style: TextStyle(
-                      color:
-                          widget.isDarkMode ? Colors.white70 : Colors.black54,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    widget.number,
-                    style: TextStyle(
-                      color:
-                          widget.isDarkMode ? Colors.white70 : Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              widget.time,
-              style: TextStyle(
-                color: widget.isDarkMode ? Colors.white70 : Colors.black54,
-              ),
-            ),
-          ],
-        ),
-        subtitle: Text(
-          widget.sentiment,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color:
-                widget.sentiment == 'Positive'
-                    ? Colors.green
-                    : widget.sentiment == 'Negative'
-                    ? Colors.red
-                    : widget.sentiment == 'Neutral'
-                    ? Colors.orange
-                    : Colors.grey,
+    Color sentimentColor =
+        widget.sentiment == 'Positive'
+            ? Colors.green
+            : widget.sentiment == 'Negative'
+            ? Colors.red
+            : widget.sentiment == 'Neutral'
+            ? Colors.orange
+            : Colors.grey;
+
+    IconData sentimentIcon =
+        widget.sentiment == 'Positive'
+            ? Icons.sentiment_satisfied_alt
+            : widget.sentiment == 'Negative'
+            ? Icons.sentiment_dissatisfied
+            : Icons.sentiment_neutral;
+
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 300),
+      margin: EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: widget.isDarkMode ? Color(0xFF2D2D2D) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
-        ),
-        trailing: Icon(
-          _isExpanded ? Icons.arrow_drop_up : Icons.arrow_drop_down,
-          color: Colors.deepPurpleAccent,
-        ),
-        onExpansionChanged: (expanded) {
-          setState(() => _isExpanded = expanded);
-        },
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Summary Section
-                const Text(
-                  'Summary:',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.summary,
-                  style: TextStyle(
-                    color: widget.isDarkMode ? Colors.white : Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 0.0),
-
-                // Recording & Transcript Section
-                const Text(
-                  '',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                _buildAudioPlayer(),
-
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _showTranscript = !_showTranscript;
-                    });
-                  },
-                  child: const Text(
-                    'Transcript',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
-                ),
-                if (_showTranscript)
-                  Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color:
-                          widget.isDarkMode
-                              ? Colors.grey[800]
-                              : Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    height: 100,
-                    width: 700, // Adjust height as needed
-                    child: SingleChildScrollView(
-                      child: Text(
-                        widget.transcript,
-                        style: TextStyle(
-                          color:
-                              widget.isDarkMode ? Colors.white : Colors.black,
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            // Main call info
+            InkWell(
+              onTap: () {
+                setState(() {
+                  _isExpanded = !_isExpanded;
+                  if (_isExpanded) {
+                    _animationController.forward();
+                  } else {
+                    _animationController.reverse();
+                    _showTranscript = false;
+                  }
+                });
+              },
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    // Avatar or Icon
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: sentimentColor.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          sentimentIcon,
+                          color: sentimentColor,
+                          size: 24,
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    SizedBox(width: 16),
+                    // Call details
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.name == widget.number
+                                ? 'Unknown'
+                                : widget.name,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color:
+                                  widget.isDarkMode
+                                      ? Colors.white
+                                      : Colors.black87,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            widget.number,
+                            style: TextStyle(
+                              color:
+                                  widget.isDarkMode
+                                      ? Colors.white70
+                                      : Colors.black54,
+                              fontSize: 14,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.access_time,
+                                size: 14,
+                                color:
+                                    widget.isDarkMode
+                                        ? Colors.white60
+                                        : Colors.grey,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                widget.time,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color:
+                                      widget.isDarkMode
+                                          ? Colors.white60
+                                          : Colors.grey[600],
+                                ),
+                              ),
+                              SizedBox(width: 12),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: sentimentColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  widget.sentiment,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: sentimentColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Expand icon
+                    RotationTransition(
+                      turns: Tween(
+                        begin: 0.0,
+                        end: 0.5,
+                      ).animate(_animationController),
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Colors.deepPurpleAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+
+            // Expanded content
+            AnimatedCrossFade(
+              firstChild: Container(height: 0),
+              secondChild: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Divider(
+                      color:
+                          widget.isDarkMode
+                              ? Colors.grey[700]
+                              : Colors.grey[300],
+                    ),
+                    SizedBox(height: 8),
+                    // Summary Section
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.summarize,
+                          size: 16,
+                          color: Colors.deepPurpleAccent,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Summary',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color:
+                                widget.isDarkMode
+                                    ? Colors.white
+                                    : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color:
+                            widget.isDarkMode
+                                ? Color(0xFF252525)
+                                : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        widget.summary,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color:
+                              widget.isDarkMode ? Colors.white : Colors.black87,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 16),
+
+                    // Recording Section
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.mic,
+                          size: 16,
+                          color: Colors.deepPurpleAccent,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Recording',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color:
+                                widget.isDarkMode
+                                    ? Colors.white
+                                    : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color:
+                            widget.isDarkMode
+                                ? Color(0xFF252525)
+                                : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: _buildAudioPlayer(),
+                    ),
+                    SizedBox(height: 16),
+
+                    // Transcript Section
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _showTranscript = !_showTranscript;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              widget.isDarkMode
+                                  ? Color(0xFF252525)
+                                  : Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.text_snippet,
+                                  size: 16,
+                                  color: Colors.deepPurpleAccent,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Transcript',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color:
+                                        widget.isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Icon(
+                              _showTranscript
+                                  ? Icons.keyboard_arrow_up
+                                  : Icons.keyboard_arrow_down,
+                              color: Colors.deepPurpleAccent,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_showTranscript)
+                      AnimatedContainer(
+                        duration: Duration(milliseconds: 300),
+                        margin: EdgeInsets.only(top: 8),
+                        padding: EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color:
+                              widget.isDarkMode
+                                  ? Color(0xFF252525)
+                                  : Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        height: 150,
+                        child: SingleChildScrollView(
+                          child: Text(
+                            widget.transcript,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color:
+                                  widget.isDarkMode
+                                      ? Colors.white
+                                      : Colors.black87,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    SizedBox(height: 8),
+
+                    // Actions section
+                    Container(
+                      margin: EdgeInsets.only(top: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          _buildActionButton(
+                            icon: Icons.share,
+                            label: 'Share',
+                            onTap: () {},
+                            isDarkMode: widget.isDarkMode,
+                          ),
+                          SizedBox(width: 16),
+                          _buildActionButton(
+                            icon: Icons.download,
+                            label: 'Download',
+                            onTap: () {},
+                            isDarkMode: widget.isDarkMode,
+                          ),
+                          SizedBox(width: 16),
+                          _buildActionButton(
+                            icon: Icons.star_border,
+                            label: 'Save',
+                            onTap: () {},
+                            isDarkMode: widget.isDarkMode,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              crossFadeState:
+                  _isExpanded
+                      ? CrossFadeState.showSecond
+                      : CrossFadeState.showFirst,
+              duration: Duration(milliseconds: 300),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -233,17 +932,26 @@ class _CallEntryState extends State<CallEntry> {
   Widget _buildAudioPlayer() {
     return Column(
       children: [
-        Slider(
-          value: _currentPosition,
-          min: 0,
-          max: _totalDuration,
-          onChanged: (value) {
-            setState(() {
-              _currentPosition = value;
-            });
-          },
-          activeColor: Colors.deepPurpleAccent,
-          inactiveColor: Colors.grey,
+        SliderTheme(
+          data: SliderThemeData(
+            trackHeight: 4,
+            thumbShape: RoundSliderThumbShape(enabledThumbRadius: 8),
+            overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
+            thumbColor: Colors.deepPurpleAccent,
+            activeTrackColor: Colors.deepPurpleAccent,
+            inactiveTrackColor:
+                widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
+          ),
+          child: Slider(
+            value: _currentPosition,
+            min: 0,
+            max: _totalDuration,
+            onChanged: (value) {
+              setState(() {
+                _currentPosition = value;
+              });
+            },
+          ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -251,28 +959,57 @@ class _CallEntryState extends State<CallEntry> {
             Text(
               _formatTime(_currentPosition),
               style: TextStyle(
-                color: widget.isDarkMode ? Colors.white : Colors.black,
+                fontSize: 12,
+                color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
               ),
             ),
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.skip_previous),
-                  onPressed: () {},
-                  color: Colors.deepPurpleAccent,
-                ),
-                IconButton(
-                  icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                  iconSize: 20,
+                  padding: EdgeInsets.all(8),
+                  icon: Icon(Icons.replay_10),
                   onPressed: () {
                     setState(() {
-                      _isPlaying = !_isPlaying;
+                      _currentPosition = (_currentPosition - 10).clamp(
+                        0,
+                        _totalDuration,
+                      );
                     });
                   },
                   color: Colors.deepPurpleAccent,
                 ),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.deepPurpleAccent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    iconSize: 20,
+                    padding: EdgeInsets.zero,
+                    icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                    onPressed: () {
+                      setState(() {
+                        _isPlaying = !_isPlaying;
+                      });
+                    },
+                    color: Colors.white,
+                  ),
+                ),
                 IconButton(
-                  icon: const Icon(Icons.skip_next),
-                  onPressed: () {},
+                  iconSize: 20,
+                  padding: EdgeInsets.all(8),
+                  icon: Icon(Icons.forward_10),
+                  onPressed: () {
+                    setState(() {
+                      _currentPosition = (_currentPosition + 10).clamp(
+                        0,
+                        _totalDuration,
+                      );
+                    });
+                  },
                   color: Colors.deepPurpleAccent,
                 ),
               ],
@@ -280,12 +1017,96 @@ class _CallEntryState extends State<CallEntry> {
             Text(
               _formatTime(_totalDuration),
               style: TextStyle(
-                color: widget.isDarkMode ? Colors.white : Colors.black,
+                fontSize: 12,
+                color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
               ),
             ),
           ],
         ),
+        // Playback speed control
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Speed: ',
+              style: TextStyle(
+                fontSize: 12,
+                color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
+              ),
+            ),
+            _buildSpeedChip('0.5x', false),
+            _buildSpeedChip('1x', true),
+            _buildSpeedChip('1.5x', false),
+            _buildSpeedChip('2x', false),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildSpeedChip(String text, bool isSelected) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 4),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color:
+            isSelected
+                ? Colors.deepPurpleAccent
+                : widget.isDarkMode
+                ? Colors.grey[800]
+                : Colors.grey[200],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          color:
+              isSelected
+                  ? Colors.white
+                  : widget.isDarkMode
+                  ? Colors.white70
+                  : Colors.black87,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required Function() onTap,
+    required bool isDarkMode,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isDarkMode ? Color(0xFF252525) : Colors.grey[100],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isDarkMode ? Colors.grey[700]! : Colors.grey[300]!,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: Colors.deepPurpleAccent),
+            SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
