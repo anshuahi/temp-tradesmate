@@ -50,8 +50,6 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         var response = await addCustomer(customer);
 
         if (response != null) {
-          print("add customer response ${response.toString()}");
-
           String agentId = UserService().user?.agent_id ?? "";
           await getAllCustomers(agentId);
 

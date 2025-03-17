@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:tradesmate_flutter/api-integration/get-all-calls.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
@@ -11,12 +9,10 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 void saveUserData(Map<String, dynamic> data) {
   UserService().setUserData(data);
   String agentId = data["agent_id"] ?? "";
-  print("agentId $agentId");
   if (agentId != "") {
     getAllCalls(agentId);
     getAllJobs(agentId);
     getAllCustomers(agentId);
-    print("call agent ID, api calls ${UserService().agentId}");
   }
 }
 
