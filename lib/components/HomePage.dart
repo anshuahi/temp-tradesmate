@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/components/ProfilePage.dart';
 import 'package:tradesmate_flutter/models/user.dart';
+import 'package:tradesmate_flutter/pages/estimate.dart';
+import 'package:tradesmate_flutter/pages/invoice.dart';
 import 'package:tradesmate_flutter/pages/job_page.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
 import '../auth/Login.dart';
 import '../pages/Add_customer.dart';
-import '../pages/Payment.dart';
+// import '../pages/Payment.dart';
 import '../pages/add_newjob.dart';
-import '../pages/chatpage.dart';
-  import '../pages/customers.dart';
-  import '../pages/total_call.dart';
+import '../pages/customers.dart';
+import '../pages/total_call.dart';
 
 void main() {
   runApp(const MyApp());
@@ -75,7 +77,7 @@ class _MainScreenState extends State<MainScreen> {
     setState(() {
       _isDarkMode =
           prefs.getBool('isDarkMode') ??
-              false; // Default to false if no preference is saved
+          false; // Default to false if no preference is saved
     });
   }
 
@@ -103,9 +105,9 @@ class _MainScreenState extends State<MainScreen> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme:
-      _isDarkMode
-          ? ThemeData.dark()
-          : ThemeData.light(), // Apply the selected theme
+          _isDarkMode
+              ? ThemeData.dark()
+              : ThemeData.light(), // Apply the selected theme
       home: Scaffold(
         body: _pages[_selectedIndex],
         bottomNavigationBar: _buildBottomNavigationBar(),
@@ -176,12 +178,16 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     User? user = UserService().getUser;
+    // Get current date dynamically
+    final now = DateTime.now();
+    final formattedDate = DateFormat('EEEE, MMMM d').format(now);
+
     return Scaffold(
-      appBar: _buildAppBar(
-        context,
-        'Good morning, ${user!.name}',
-        'Monday, February 24',
-      ),
+      backgroundColor:
+          Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[900]
+              : Colors.grey[50],
+      appBar: _buildModernAppBar(context, 'Hi, ${user!.name}', formattedDate),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -189,12 +195,12 @@ class DashboardPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildSectionTitle(context, 'Quick Actions'),
+              const SizedBox(height: 20),
+              _buildModernQuickActions(context),
+              const SizedBox(height: 30),
+              _buildSectionTitle(context, "Today's Schedule"),
               const SizedBox(height: 16),
-              _buildQuickActions(context), // Updated Quick Actions
-              const SizedBox(height: 24),
-              _buildSectionTitle(context, "Today’s Schedule"),
-              const SizedBox(height: 16),
-              _buildScheduleCard(context),
+              _buildModernScheduleList(context),
             ],
           ),
         ),
@@ -203,74 +209,82 @@ class DashboardPage extends StatelessWidget {
   }
 
   Widget _buildSectionTitle(BuildContext context, String title) {
-    return Text(
-      title,
-      style: GoogleFonts.poppins(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Theme.of(context).textTheme.bodyLarge?.color,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Text(
+        title,
+        style: GoogleFonts.poppins(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+        ),
       ),
     );
   }
 
-  Widget _buildQuickActions(BuildContext context) {
+  Widget _buildModernQuickActions(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GridView.count(
-      crossAxisCount: 2, // Two buttons per row
+      crossAxisCount: 2,
       shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(), // Disable scrolling
-      padding: const EdgeInsets.all(16),
+      physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 16,
       crossAxisSpacing: 16,
-      childAspectRatio: 1.2, // Adjusted to make grid items smaller
+      childAspectRatio: 1.2,
       children: [
-        _buildQuickAction(
-          Icons.work,
-          'Add New Job',
+        _buildModernActionCard(
           context,
-          onTap: () {
+          Icons.work_outline,
+          'Add New Job',
+          isDark ? Colors.deepPurple.shade300 : Colors.deepPurple.shade100,
+          () {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const AddNewJobPage()),
             );
           },
         ),
-        _buildQuickAction(
-          Icons.person_add,
-          'Add Customer',
+        _buildModernActionCard(
           context,
-          onTap: () {
+          Icons.person_add_alt_outlined,
+          'Add Customer',
+          isDark ? Colors.indigo.shade300 : Colors.indigo.shade100,
+          () {
             Navigator.push(
               context,
               MaterialPageRoute(
                 builder:
                     (context) => AddCustomerPage(
-                  onCustomerAdded: (Map<String, String> customer) {
-                    // Handle customer addition logic here
-                  },
-                ),
+                      onCustomerAdded: (Map<String, String> customer) {
+                        // Handle customer addition logic
+                      },
+                    ),
               ),
             );
           },
         ),
-        _buildQuickAction(
-          Icons.call,
-          'Call History',
+        _buildModernActionCard(
           context,
-          onTap: () {
+          Icons.calculate_outlined,
+          'Estimate',
+          isDark ? Colors.blue.shade300 : Colors.blue.shade100,
+          () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => TotalCallPage()),
+              MaterialPageRoute(builder: (context) => const EstimatePage()),
             );
           },
         ),
-        _buildQuickAction(
-          Icons.receipt,
-          'Invoice',
+        _buildModernActionCard(
           context,
-          onTap: () {
+          Icons.receipt_outlined,
+          'Invoice',
+          isDark ? Colors.purple.shade300 : Colors.purple.shade100,
+          () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const InvoicePage()),
+              MaterialPageRoute(builder: (context) => InvoicePage()),
             );
           },
         ),
@@ -278,34 +292,47 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickAction(
-      IconData icon,
-      String label,
-      BuildContext context, {
-        VoidCallback? onTap,
-      }) {
+  Widget _buildModernActionCard(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Color backgroundColor,
+    VoidCallback onTap,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(
-            color: Colors.deepPurpleAccent, // Border color
-            width: 2,
-          ),
-          borderRadius: BorderRadius.circular(12),
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: Colors.deepPurpleAccent, size: 32), // Icon color
-            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(isDark ? 0.2 : 0.6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: Colors.deepPurpleAccent, size: 32),
+            ),
+            const SizedBox(height: 12),
             Text(
               label,
               style: GoogleFonts.poppins(
                 fontSize: 16,
-                color:
-                Theme.of(context).textTheme.bodyLarge?.color, // Text color
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : Colors.black87,
               ),
             ),
           ],
@@ -314,7 +341,8 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildScheduleCard(BuildContext context) {
+  Widget _buildModernScheduleList(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final List<Map<String, String>> scheduleItems = [
       {
         'time': '10:30 AM',
@@ -336,84 +364,168 @@ class DashboardPage extends StatelessWidget {
       },
     ];
 
-    return Column(
-      children: [
-        for (var item in scheduleItems) _buildScheduleItem(item, context),
-      ],
-    );
-  }
-
-  Widget _buildScheduleItem(Map<String, String> item, BuildContext context) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.only(bottom: 16),
-      child: ExpansionTile(
-        title: Row(
-          children: [
-            Icon(Icons.access_time, color: Colors.deepPurpleAccent, size: 18),
-            const SizedBox(width: 8),
-            Text(
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: scheduleItems.length,
+      itemBuilder: (context, index) {
+        final item = scheduleItems[index];
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.grey[850] : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 8,
+            ),
+            leading: Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color:
+                    isDark
+                        ? Colors.deepPurpleAccent.withOpacity(0.2)
+                        : Colors.deepPurpleAccent.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.access_time,
+                  color: Colors.deepPurpleAccent,
+                  size: 24,
+                ),
+              ),
+            ),
+            title: Text(
               item['time']!,
               style: GoogleFonts.poppins(
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: Theme.of(context).textTheme.bodyLarge?.color,
               ),
             ),
-          ],
-        ),
-        subtitle: Text(
-          item['title']!,
-          style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.location_on, color: Colors.red, size: 18),
-                    const SizedBox(width: 8),
-                    Text(
-                      '📍 ${item['address']!}',
+            subtitle: Text(
+              item['title']!,
+              style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            children: [
+              const Divider(),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.location_on,
+                      color: Colors.red,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item['address']!,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         color: Theme.of(context).textTheme.bodyLarge?.color,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
                       Icons.description,
                       color: Colors.green,
                       size: 18,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '📝 ${item['description']!}',
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item['description']!,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         color: Theme.of(context).textTheme.bodyLarge?.color,
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
+PreferredSizeWidget _buildModernAppBar(
+  BuildContext context,
+  String title,
+  String subtitle,
+) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
 
+  return AppBar(
+    backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
+    elevation: 0,
+    title: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+          ),
+        ),
+        Text(
+          subtitle,
+          style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
+        ),
+      ],
+    ),
+    actions: [
+      Container(
+        margin: const EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.grey[800] : Colors.grey[200],
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: IconButton(
+          icon: const Icon(Icons.notifications_outlined),
+          color: Colors.deepPurpleAccent,
+          onPressed: () {},
+        ),
+      ),
+    ],
+  );
+}
 
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
@@ -447,7 +559,9 @@ class MorePage extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ProfilePage()),
+                      MaterialPageRoute(
+                        builder: (context) => const ProfilePage(),
+                      ),
                     );
                   },
                 ),
@@ -479,8 +593,10 @@ class MorePage extends StatelessWidget {
                   value: isDarkMode,
                   onChanged: (value) {
                     final mainScreenState =
-                    context.findAncestorStateOfType<_MainScreenState>();
-                    mainScreenState?._toggleDarkMode(value); // Update the theme state
+                        context.findAncestorStateOfType<_MainScreenState>();
+                    mainScreenState?._toggleDarkMode(
+                      value,
+                    ); // Update the theme state
                   },
                 ),
               ],
@@ -492,11 +608,11 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildMoreItem(
-      IconData icon,
-      String label,
-      BuildContext context, {
-        VoidCallback? onTap,
-      }) {
+    IconData icon,
+    String label,
+    BuildContext context, {
+    VoidCallback? onTap,
+  }) {
     return ListTile(
       leading: Icon(icon, color: Colors.deepPurpleAccent),
       title: Text(
@@ -518,36 +634,4 @@ class MorePage extends StatelessWidget {
       MaterialPageRoute(builder: (context) => const LoginPage()),
     );
   }
-}
-// Reusable AppBar Widget
-PreferredSizeWidget _buildAppBar(
-    BuildContext context,
-    String title,
-    String subtitle,
-    ) {
-  return AppBar(
-    title: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.poppins(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).textTheme.bodyLarge?.color,
-          ),
-        ),
-        if (subtitle.isNotEmpty)
-          Text(
-            subtitle,
-            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
-          ),
-      ],
-    ),
-    actions: [
-      IconButton(icon: const Icon(Icons.notifications), onPressed: () {}),
-    ],
-    backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-    elevation: 0,
-  );
 }
