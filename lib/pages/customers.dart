@@ -40,7 +40,6 @@ class _CustomersPageState extends State<CustomersPage> {
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
-    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     return Scaffold(
       appBar: AppBar(

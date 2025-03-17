@@ -10,6 +10,7 @@ class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
 
   @override
+  // ignore: library_private_types_in_public_api
   _AddNewJobPageState createState() => _AddNewJobPageState();
 }
 
@@ -19,7 +20,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   final _descriptionController = TextEditingController();
   final _assignToController = TextEditingController();
   final _customerController = TextEditingController();
-  final _emailController = TextEditingController(); // Added email controller
+  // final _emailController = TextEditingController(); // Added email controller
   DateTime? _selectedDate;
   bool _isSubmitting = false;
 
@@ -31,15 +32,16 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       lastDate: DateTime(2100),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).brightness == Brightness.dark
-              ? ThemeData.dark().copyWith(
-            primaryColor: Colors.deepPurple,
-            colorScheme: ColorScheme.dark(primary: Colors.deepPurple),
-          )
-              : ThemeData.light().copyWith(
-            primaryColor: Colors.deepPurple,
-            colorScheme: ColorScheme.light(primary: Colors.deepPurple),
-          ),
+          data:
+              Theme.of(context).brightness == Brightness.dark
+                  ? ThemeData.dark().copyWith(
+                    primaryColor: Colors.deepPurple,
+                    colorScheme: ColorScheme.dark(primary: Colors.deepPurple),
+                  )
+                  : ThemeData.light().copyWith(
+                    primaryColor: Colors.deepPurple,
+                    colorScheme: ColorScheme.light(primary: Colors.deepPurple),
+                  ),
           child: child!,
         );
       },
@@ -165,10 +167,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       color: isDarkMode ? Colors.grey[900] : Colors.white,
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: child,
-      ),
+      child: Padding(padding: const EdgeInsets.all(12.0), child: child),
     );
   }
 
@@ -201,7 +200,10 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       readOnly: true,
       onTap: () => _selectDate(context),
       decoration: InputDecoration(
-        labelText: _selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : 'Select Date',
+        labelText:
+            _selectedDate != null
+                ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
+                : 'Select Date',
         prefixIcon: Icon(Icons.calendar_today, color: Colors.deepPurpleAccent),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -229,27 +231,29 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 2,
-        iconTheme: IconThemeData(color: isDarkMode ? Colors.deepPurple : Colors.deepPurple),
+        iconTheme: IconThemeData(
+          color: isDarkMode ? Colors.deepPurple : Colors.deepPurple,
+        ),
         actions: [
           _isSubmitting
               ? Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Center(
-              child: SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  color: Colors.deepPurple,
-                  strokeWidth: 2,
+                padding: const EdgeInsets.all(8.0),
+                child: Center(
+                  child: SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.deepPurple,
+                      strokeWidth: 2,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          )
+              )
               : IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _submitForm,
-            color: Colors.deepPurple,
-          ),
+                icon: const Icon(Icons.check),
+                onPressed: _submitForm,
+                color: Colors.deepPurple,
+              ),
         ],
       ),
       body: Padding(
@@ -318,24 +322,33 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                     onPressed: _isSubmitting ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.deepPurple,
-                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 40,
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       elevation: isDarkMode ? 10 : 5,
                       disabledBackgroundColor: Colors.grey,
                     ),
-                    child: _isSubmitting
-                        ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                        : const Text(
-                      'Submit Job',
-                      style: TextStyle(fontSize: 16, color: Colors.white),
-                    ),
+                    child:
+                        _isSubmitting
+                            ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                            : const Text(
+                              'Submit Job',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
                   ),
                 ),
               ],
