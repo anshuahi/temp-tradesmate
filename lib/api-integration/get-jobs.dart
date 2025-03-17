@@ -14,7 +14,6 @@ Future<List<Job>> getAllJobs(String agentId) async {
       url,
       headers: {'Content-Type': 'application/json'},
     );
-    // print("anshu");÷
 
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
@@ -37,7 +36,6 @@ Future<Map<String, dynamic>?> addJob(Job job) async {
     // 'https://tradesmate-backend.onrender.com/api/jobs/all?agent_id=$agentId',
     '${UserService().baseUrl}api/jobs/add',
   ); // Replace with actual API URL
-  print(job);
   try {
     final response = await http.post(
       url,
@@ -46,11 +44,8 @@ Future<Map<String, dynamic>?> addJob(Job job) async {
     );
 
     if (response.statusCode == 201) {
-      // print("success add job -@_@_@------- ${response.body}");
-
       return jsonDecode(response.body); // Handle token or response data
     } else {
-      // print('add job failed: ${response.body}');
       return null;
     }
   } catch (e) {

@@ -38,12 +38,10 @@ class UserService {
   User? get getUser => user;
 
   void setAllCalls(AllCall allCalls) {
-    // print(allCalls.todaysCalls);
     allCall = allCalls;
   }
 
   void setAllCustomers(List<Customer> customers) {
-    // print("customers --------------       $customers");
     allCustomers = customers;
   }
 

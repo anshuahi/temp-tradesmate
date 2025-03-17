@@ -15,14 +15,11 @@ Future<Map<String, dynamic>?> login(String user_id, String password) async {
     );
 
     if (response.statusCode == 200) {
-      // print("success response ${response.body}");
       return jsonDecode(response.body); // Handle token or response data
     } else {
-      // print('Login failed: ${response.body}');
       return null;
     }
   } catch (e) {
-    // print('Error: $e');
     return null;
   }
 }

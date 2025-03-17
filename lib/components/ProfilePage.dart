@@ -73,9 +73,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     User? user = UserService().getUser;
-    final theme = _isDarkMode ? ThemeData.dark() : ThemeData.light();
     final backgroundColor = _isDarkMode ? Colors.grey[900] : Colors.white;
-    final textColor = _isDarkMode ? Colors.white : Colors.black;
     final gradientColors =
         _isDarkMode
             ? [Color(0xFF1E1E1E), Color(0xFF3A3A3A)]

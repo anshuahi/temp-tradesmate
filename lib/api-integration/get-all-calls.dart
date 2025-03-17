@@ -22,7 +22,6 @@ Future<AllCall?> getAllCalls(String agentId) async {
       return null;
     }
   } catch (e) {
-    print('Error: $e');
     return null;
   }
 }

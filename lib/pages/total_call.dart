@@ -45,7 +45,6 @@ class _TotalCallPageState extends State<TotalCallPage> {
     }
 
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       backgroundColor: isDarkMode ? Color(0xFF121212) : Colors.grey[50],
