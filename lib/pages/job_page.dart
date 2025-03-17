@@ -148,8 +148,10 @@ class _JobsPageState extends State<JobsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
+        // ignore: deprecated_member_use
         color: color.withOpacity(0.08),
         borderRadius: BorderRadius.circular(8),
+        // ignore: deprecated_member_use
         border: Border.all(color: color.withOpacity(0.4), width: 0.8),
       ),
       child: Row(
@@ -183,7 +185,6 @@ class _JobsPageState extends State<JobsPage> {
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
-    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
@@ -253,9 +254,9 @@ class _JobsPageState extends State<JobsPage> {
         scrollDirection: Axis.horizontal,
         children: [
           _buildFilterChip('ALL', textColor, isDarkMode),
-          ...statusOptions
-              .map((status) => _buildFilterChip(status, textColor, isDarkMode))
-              .toList(),
+          ...statusOptions.map(
+            (status) => _buildFilterChip(status, textColor, isDarkMode),
+          ),
         ],
       ),
     );
@@ -344,7 +345,7 @@ class _JobsPageState extends State<JobsPage> {
       'COMPLETED': Colors.green,
     };
 
-    Color statusColor = statusColors[job.status!] ?? Colors.blue;
+    Color statusColor = statusColors[job.status] ?? Colors.blue;
     final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     return Container(
@@ -354,6 +355,7 @@ class _JobsPageState extends State<JobsPage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
@@ -375,6 +377,7 @@ class _JobsPageState extends State<JobsPage> {
             title: Row(
               children: [
                 CircleAvatar(
+                  // ignore: deprecated_member_use
                   backgroundColor: statusColor.withOpacity(0.15),
                   radius: 24,
                   child: Icon(
@@ -389,7 +392,7 @@ class _JobsPageState extends State<JobsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        job.title!,
+                        job.title,
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -398,7 +401,7 @@ class _JobsPageState extends State<JobsPage> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        job.customer!,
+                        job.customer,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           color: isDarkMode ? Colors.white70 : Colors.black54,
@@ -414,7 +417,7 @@ class _JobsPageState extends State<JobsPage> {
               onTap: () {
                 _showStatusDialog(context, index);
               },
-              child: _buildStatusChip(job.status!, statusColor),
+              child: _buildStatusChip(job.status, statusColor),
             ),
             children: [
               Padding(
@@ -478,8 +481,10 @@ class _JobsPageState extends State<JobsPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
+          // ignore: deprecated_member_use
           color: color.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
+          // ignore: deprecated_member_use
           border: Border.all(color: color.withOpacity(0.3)),
         ),
         child: Row(

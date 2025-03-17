@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/call.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
@@ -113,14 +111,16 @@ class _CallEntryState extends State<CallEntry> {
                   Text(
                     widget.name == widget.number ? 'Unknown' : widget.number,
                     style: TextStyle(
-                      color: widget.isDarkMode ? Colors.white70 : Colors.black54,
+                      color:
+                          widget.isDarkMode ? Colors.white70 : Colors.black54,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
                     widget.number,
                     style: TextStyle(
-                      color: widget.isDarkMode ? Colors.white70 : Colors.black54,
+                      color:
+                          widget.isDarkMode ? Colors.white70 : Colors.black54,
                     ),
                   ),
                 ],
@@ -138,13 +138,14 @@ class _CallEntryState extends State<CallEntry> {
           widget.sentiment,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: widget.sentiment == 'Positive'
-                ? Colors.green
-                : widget.sentiment == 'Negative'
-                ? Colors.red
-                : widget.sentiment == 'Neutral'
-                ? Colors.orange
-                : Colors.grey,
+            color:
+                widget.sentiment == 'Positive'
+                    ? Colors.green
+                    : widget.sentiment == 'Negative'
+                    ? Colors.red
+                    : widget.sentiment == 'Neutral'
+                    ? Colors.orange
+                    : Colors.grey,
           ),
         ),
         trailing: Icon(
@@ -203,16 +204,20 @@ class _CallEntryState extends State<CallEntry> {
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: widget.isDarkMode ? Colors.grey[800] : Colors.grey[100],
+                      color:
+                          widget.isDarkMode
+                              ? Colors.grey[800]
+                              : Colors.grey[100],
                       borderRadius: BorderRadius.circular(8),
                     ),
                     height: 100,
-                    width: 700,// Adjust height as needed
+                    width: 700, // Adjust height as needed
                     child: SingleChildScrollView(
                       child: Text(
                         widget.transcript,
                         style: TextStyle(
-                          color: widget.isDarkMode ? Colors.white : Colors.black,
+                          color:
+                              widget.isDarkMode ? Colors.white : Colors.black,
                         ),
                       ),
                     ),
