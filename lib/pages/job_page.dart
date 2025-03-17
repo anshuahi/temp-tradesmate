@@ -13,8 +13,14 @@ class JobsPage extends StatefulWidget {
 }
 
 class _JobsPageState extends State<JobsPage> {
-  final List<String> statusOptions = ['SCHEDULED', 'IN_PROGRESS', 'COMPLETED'];
+  final List<String> statusOptions = [
+    'SCHEDULED',
+    'IN_PROGRESS',
+    'IN_REVIEW',
+    'COMPLETED',
+  ];
   late List<Job> jobs;
+  String _filterStatus = 'ALL';
 
   @override
   void initState() {
@@ -31,182 +37,462 @@ class _JobsPageState extends State<JobsPage> {
   void _showStatusDialog(BuildContext context, int index) {
     showDialog(
       context: context,
+      barrierColor: Colors.black54,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: Text(
-            'Update Job Status',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          content: SingleChildScrollView(
+          elevation: 0,
+          backgroundColor: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: statusOptions.map((status) {
-                return ListTile(
-                  title: Text(
-                    status,
-                    style: GoogleFonts.poppins(
-                      color: status == 'COMPLETED'
-                          ? Colors.green
-                          : status == "IN_PROGRESS"
-                          ? Colors.orange
-                          : Colors.blue,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Update Status',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    letterSpacing: -0.5,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ...statusOptions.map((status) {
+                  return _buildStatusOption(status, index, dialogContext);
+                }).toList(),
+                const SizedBox(height: 16),
+                Center(
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                    },
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 24,
+                      ),
+                      backgroundColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: GoogleFonts.inter(
+                        color: Colors.black45,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
-                  onTap: () {
-                    _updateJobStatus(index, status);
-                    Navigator.of(dialogContext).pop();
-                  },
-                );
-              }).toList(),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(
-                'Cancel',
-                style: GoogleFonts.poppins(),
-              ),
-            ),
-          ],
         );
       },
     );
   }
 
+  Widget _buildStatusOption(
+    String status,
+    int index,
+    BuildContext dialogContext,
+  ) {
+    Map<String, Color> statusColors = {
+      'SCHEDULED': const Color(0xFF4A89DC),
+      'IN_PROGRESS': const Color(0xFFF6B042),
+      'IN_REVIEW': const Color(0xFF7B61FF),
+      'COMPLETED': const Color(0xFF37BC9B),
+    };
+
+    Color color = statusColors[status] ?? const Color(0xFF4A89DC);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: () {
+          _updateJobStatus(index, status);
+          Navigator.of(dialogContext).pop();
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color.withOpacity(0.1),
+          foregroundColor: color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+        ),
+        child: Text(
+          status.replaceAll('_', ' '),
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+            letterSpacing: 0.2,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusChip(String status, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.4), width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            status.replaceAll('_', ' '),
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: color,
+              letterSpacing: 0.1,
+            ),
+          ),
+          const SizedBox(width: 3),
+          Icon(Icons.edit, size: 10, color: color),
+        ],
+      ),
+    );
+  }
+
+  List<Job> get filteredJobs {
+    if (_filterStatus == 'ALL') {
+      return jobs;
+    } else {
+      return jobs.where((job) => job.status == _filterStatus).toList();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
           'Jobs',
           style: GoogleFonts.poppins(
-            fontSize: 22,
+            fontSize: 24,
             fontWeight: FontWeight.bold,
             color: isDarkMode ? Colors.white : Colors.black,
           ),
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 2,
-        actions: [
-          // Add Job button
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: ElevatedButton.icon(
-              icon: const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 18,
-              ),
-              label: Text(
-                'Add Job',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurpleAccent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 2,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AddNewJobPage()),
-                );
-              },
-            ),
+        elevation: 0,
+      ),
+      backgroundColor: bgColor,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddNewJobPage()),
+          );
+        },
+        backgroundColor: const Color(0xFF7B61FF),
+        elevation: 4,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(
+          'Add Job',
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          _buildStatusFilter(isDarkMode),
+          Expanded(
+            child:
+                filteredJobs.isEmpty
+                    ? _buildEmptyState(isDarkMode)
+                    : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                      itemCount: filteredJobs.length,
+                      itemBuilder: (context, index) {
+                        return _buildJobCard(
+                          filteredJobs[index],
+                          context,
+                          isDarkMode,
+                          jobs.indexOf(filteredJobs[index]),
+                        );
+                      },
+                    ),
           ),
         ],
       ),
-      backgroundColor: isDarkMode ? Colors.black : Colors.white,
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ListView.builder(
-          itemCount: jobs.length,
-          itemBuilder: (context, index) {
-            return _buildJobCard(jobs[index], context, isDarkMode, index);
-          },
+    );
+  }
+
+  Widget _buildStatusFilter(bool isDarkMode) {
+    final textColor = isDarkMode ? Colors.white : Colors.black;
+
+    return Container(
+      height: 48,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        children: [
+          _buildFilterChip('ALL', textColor, isDarkMode),
+          ...statusOptions
+              .map((status) => _buildFilterChip(status, textColor, isDarkMode))
+              .toList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String status, Color textColor, bool isDarkMode) {
+    final isSelected = _filterStatus == status;
+    final bgColor =
+        isSelected
+            ? const Color(0xFF7B61FF)
+            : isDarkMode
+            ? Colors.grey[800]
+            : Colors.grey[200];
+    final labelColor = isSelected ? Colors.white : textColor;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _filterStatus = status;
+        });
+      },
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          status == 'ALL' ? 'All Jobs' : status.replaceAll('_', ' '),
+          style: GoogleFonts.poppins(
+            color: labelColor,
+            fontWeight: FontWeight.w500,
+            fontSize: 14,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildJobCard(Job job, BuildContext context, bool isDarkMode, int index) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      margin: const EdgeInsets.only(bottom: 16),
-      color: isDarkMode ? Colors.grey[850] : Colors.white,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          iconColor: isDarkMode ? Colors.white : Colors.black,
-          collapsedIconColor: isDarkMode ? Colors.white : Colors.black,
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.blueAccent.shade100,
-                      child: Icon(
-                        LucideIcons.briefcase,
-                        color: isDarkMode ? Colors.black : Colors.blueAccent,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
+  Widget _buildEmptyState(bool isDarkMode) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            LucideIcons.clipboardList,
+            size: 64,
+            color: isDarkMode ? Colors.grey[400] : Colors.grey[350],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No jobs found',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _filterStatus == 'ALL'
+                ? 'Add your first job to get started'
+                : 'No jobs with this status',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: isDarkMode ? Colors.grey[500] : Colors.grey[500],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJobCard(
+    Job job,
+    BuildContext context,
+    bool isDarkMode,
+    int index,
+  ) {
+    Map<String, Color> statusColors = {
+      'SCHEDULED': Colors.blue,
+      'IN_PROGRESS': Colors.orange,
+      'IN_REVIEW': const Color(0xFF7B61FF),
+      'COMPLETED': Colors.green,
+    };
+
+    Color statusColor = statusColors[job.status!] ?? Colors.blue;
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            childrenPadding: EdgeInsets.zero,
+            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
+            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
+            title: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: statusColor.withOpacity(0.15),
+                  radius: 24,
+                  child: Icon(
+                    LucideIcons.briefcase,
+                    color: statusColor,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         job.title!,
                         style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: isDarkMode ? Colors.white : Colors.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: isDarkMode ? Colors.white : Colors.black87,
                         ),
                         overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
                       ),
+                      Text(
+                        job.customer!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: isDarkMode ? Colors.white70 : Colors.black54,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            trailing: GestureDetector(
+              onTap: () {
+                _showStatusDialog(context, index);
+              },
+              child: _buildStatusChip(job.status!, statusColor),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    _buildDetailRow(LucideIcons.calendar, job.date, isDarkMode),
+                    const SizedBox(height: 8),
+                    _buildDetailRow(
+                      LucideIcons.mapPin,
+                      job.description,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        _buildActionButton(
+                          'Edit',
+                          LucideIcons.edit,
+                          const Color(0xFF7B61FF),
+                          isDarkMode,
+                          () {
+                            // Edit functionality
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildActionButton(
+                          'Delete',
+                          LucideIcons.trash2,
+                          Colors.red.shade300,
+                          isDarkMode,
+                          () {
+                            // Delete functionality
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              Flexible(
-                child: GestureDetector(
-                  onTap: () {
-                    _showStatusDialog(context, index);
-                  },
-                  child: _buildStatusChip(job.status!),
-                ),
-              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(
+    String label,
+    IconData icon,
+    Color color,
+    bool isDarkMode,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: isDarkMode ? Colors.grey[800] : Colors.grey[200],
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.all(16.0),
-              margin: const EdgeInsets.only(bottom: 16.0, left: 16.0, right: 16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildDetailRow(LucideIcons.user, job.customer, isDarkMode),
-                  _buildDetailRow(LucideIcons.calendar, job.date, isDarkMode),
-                  _buildDetailRow(LucideIcons.mapPin, job.description, isDarkMode),
-                ],
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: color,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -216,66 +502,21 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.blueAccent.shade100, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              detail,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: isDarkMode ? Colors.white70 : Colors.black87,
-              ),
-              softWrap: true,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusChip(String status) {
-    Color textColor;
-    Color bgColor;
-
-    if (status == 'COMPLETED') {
-      textColor = Colors.green;
-      bgColor = Colors.green.withOpacity(0.2);
-    } else if (status == 'IN_PROGRESS') {
-      textColor = Colors.orange;
-      bgColor = Colors.orange.withOpacity(0.2);
-    } else {
-      textColor = Colors.blue;
-      bgColor = Colors.blue.withOpacity(0.2);
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: textColor, width: 1.0),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            status,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF7B61FF), size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            detail,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: textColor,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
             ),
           ),
-          const SizedBox(width: 4),
-          Icon(Icons.edit, size: 14, color: textColor),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
