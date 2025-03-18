@@ -23,11 +23,24 @@ class _TotalCallPageState extends State<TotalCallPage> {
     }
   }
 
+  AllCall? allCalls = UserService().getAllCall;
+  List<Call> calls = UserService().getAllCall?.calls ?? [];
+  Future<void> _refreshCalls() async {
+    UserService().fetchAllCalls();
+    print("refresh calls");
+    // Implement refresh logic here, for example:
+    // await UserService().fetchAllCalls();
+    setState(() {
+      calls = UserService().getAllCall?.calls ?? [];
+      // print("calls fetched ${calls.length}");
+      // Call call = calls.removeLast();
+      // calls = List.of([call]);
+      // print("calls updated ${calls.length}");
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    AllCall? allCalls = UserService().getAllCall;
-    List<Call> calls = allCalls?.calls ?? [];
-
     // Filter calls based on search query
     if (_searchQuery.isNotEmpty) {
       calls =
@@ -50,7 +63,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
       backgroundColor: isDarkMode ? Color(0xFF121212) : Colors.grey[50],
       appBar: AppBar(
         title: Text(
-          'Recent Calls',
+          'All Calls',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 22,
@@ -163,14 +176,31 @@ class _TotalCallPageState extends State<TotalCallPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'RECENT CALLS',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
-                    letterSpacing: 1.2,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      'RECENT CALLS',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    InkWell(
+                      onTap: _refreshCalls,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4.0),
+                        child: Icon(
+                          Icons.refresh,
+                          size: 16,
+                          color: Colors.deepPurpleAccent,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   '${calls.length} calls',
