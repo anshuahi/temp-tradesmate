@@ -198,9 +198,9 @@ class DashboardPage extends StatelessWidget {
               const SizedBox(height: 20),
               _buildModernQuickActions(context),
               const SizedBox(height: 30),
-              _buildSectionTitle(context, "Today's Schedule"),
+              _buildSectionTitle(context, "Upcoming Jobs"),
               const SizedBox(height: 16),
-              _buildModernScheduleList(context),
+              buildScheduledJobsList(context),
             ],
           ),
         ),
@@ -481,6 +481,203 @@ class DashboardPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  Widget buildScheduledJobsList(BuildContext context) {
+    // Filter only scheduled jobs
+    final scheduledJobs = UserService().upcomingSceduledJobs;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return scheduledJobs.isEmpty
+        ? Center(
+          child: Text(
+            'No scheduled jobs found',
+            style: GoogleFonts.poppins(fontSize: 16),
+          ),
+        )
+        : ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: scheduledJobs.length,
+          itemBuilder: (context, index) {
+            final job = scheduledJobs[index];
+            // Format date nicely if possible
+            String formattedDate = '';
+            try {
+              final dateTime = DateTime.parse(job.date);
+              formattedDate =
+                  '${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')} ${dateTime.hour >= 12 ? 'PM' : 'AM'}';
+            } catch (e) {
+              formattedDate = job.date; // Use as is if parsing fails
+            }
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.grey[850] : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                leading: Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color:
+                        isDark
+                            ? Colors.deepPurpleAccent.withOpacity(0.2)
+                            : Colors.deepPurpleAccent.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.access_time,
+                      color: Colors.deepPurpleAccent,
+                      size: 24,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  formattedDate,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  ),
+                ),
+                subtitle: Text(
+                  job.title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                children: [
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.person,
+                          color: Colors.blue,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          "Customer: ${job.customer}",
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.assignment_ind,
+                          color: Colors.red,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          "Assigned to: ${job.assignTo}",
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.description,
+                          color: Colors.green,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          job.description,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.email,
+                          color: Colors.orange,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          job.email,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
   }
 }
 
