@@ -9,6 +9,7 @@ class UserService {
   User? user;
   List<Customer> allCustomers = List.empty();
   List<Job> allJobs = List.empty();
+  List<Job> upcomingSceduledJobs = List.empty();
   String agentId = "";
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -51,10 +52,17 @@ class UserService {
 
   void setAllJobs(List<Job> jobs) {
     allJobs = jobs;
+    setScheduledJobs();
+  }
+
+  void setScheduledJobs() {
+    upcomingSceduledJobs =
+        allJobs.where((job) => job.status == "SCHEDULED").toList();
   }
 
   void addNewJob(Job job) {
     allJobs.add(job);
+    setScheduledJobs();
   }
 
   List<Customer> get getCustomers => allCustomers;
