@@ -548,7 +548,7 @@ class DashboardPage extends StatelessWidget {
                   ),
                 ),
                 title: Text(
-                  formattedDate,
+                  job.customer,
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,

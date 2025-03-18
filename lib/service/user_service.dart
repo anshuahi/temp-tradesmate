@@ -1,3 +1,4 @@
+import 'package:tradesmate_flutter/api-integration/get-all-calls.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/models/job.dart';
@@ -21,6 +22,10 @@ class UserService {
   // "http://localhost:5001/";
   factory UserService() {
     return _instance;
+  }
+
+  fetchAllCalls() {
+    getAllCalls(agentId);
   }
 
   UserService._internal();
