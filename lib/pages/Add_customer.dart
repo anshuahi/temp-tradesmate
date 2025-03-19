@@ -50,8 +50,6 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         var response = await addCustomer(customer);
 
         if (response != null) {
-          print("add customer response ${response.toString()}");
-
           String agentId = UserService().user?.agent_id ?? "";
           await getAllCustomers(agentId);
 
@@ -142,17 +140,18 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         children: [
           Container(
             decoration: BoxDecoration(
-              gradient: isDarkMode
-                  ? LinearGradient(
-                colors: [Colors.black, Colors.grey[900]!],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              )
-                  : LinearGradient(
-                colors: [Colors.white, Colors.grey[200]!],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
+              gradient:
+                  isDarkMode
+                      ? LinearGradient(
+                        colors: [Colors.black, Colors.grey[900]!],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      )
+                      : LinearGradient(
+                        colors: [Colors.white, Colors.grey[200]!],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
             ),
           ),
           Center(
@@ -163,7 +162,10 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 elevation: 8,
-                color: isDarkMode ? Colors.grey[900]!.withOpacity(0.95) : Colors.white,
+                color:
+                    isDarkMode
+                        ? Colors.grey[900]!.withOpacity(0.95)
+                        : Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Form(
@@ -176,7 +178,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: isDarkMode ? Colors.white : Colors.deepPurple,
+                            color:
+                                isDarkMode ? Colors.white : Colors.deepPurple,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -209,31 +212,48 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                             controller: _addressController,
                             keyboardType: TextInputType.multiline,
                             maxLines: 3,
-                            style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
+                            style: TextStyle(
+                              color: isDarkMode ? Colors.white : Colors.black,
+                            ),
                             decoration: InputDecoration(
                               labelText: 'Address',
                               labelStyle: TextStyle(
-                                color: isDarkMode ? Colors.white70 : Colors.black54,
+                                color:
+                                    isDarkMode
+                                        ? Colors.white70
+                                        : Colors.black54,
                               ),
-                              prefixIcon: Icon(Icons.location_on, color: Colors.deepPurpleAccent),
+                              prefixIcon: Icon(
+                                Icons.location_on,
+                                color: Colors.deepPurpleAccent,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
-                                  color: isDarkMode ? Colors.white70 : Colors.black54,
+                                  color:
+                                      isDarkMode
+                                          ? Colors.white70
+                                          : Colors.black54,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
-                                  color: isDarkMode ? Colors.white24 : Colors.black26,
+                                  color:
+                                      isDarkMode
+                                          ? Colors.white24
+                                          : Colors.black26,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.deepPurpleAccent),
+                                borderSide: BorderSide(
+                                  color: Colors.deepPurpleAccent,
+                                ),
                               ),
                               filled: true,
-                              fillColor: isDarkMode ? Colors.grey[850] : Colors.white,
+                              fillColor:
+                                  isDarkMode ? Colors.grey[850] : Colors.white,
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {

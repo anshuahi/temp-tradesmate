@@ -1,3 +1,4 @@
+import 'package:tradesmate_flutter/api-integration/get-all-calls.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/models/job.dart';
@@ -9,12 +10,22 @@ class UserService {
   User? user;
   List<Customer> allCustomers = List.empty();
   List<Job> allJobs = List.empty();
+  List<Job> upcomingSceduledJobs = List.empty();
   String agentId = "";
-  AllCall? allCall;
+  AllCall allCall = AllCall(
+    calls: List.empty(),
+    totalCalls: 0,
+    todaysCalls: 0,
+    creditsUsed: 0,
+  );
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
   // "http://localhost:5001/";
   factory UserService() {
     return _instance;
+  }
+
+  fetchAllCalls() {
+    getAllCalls(agentId);
   }
 
   UserService._internal();
@@ -33,12 +44,10 @@ class UserService {
   User? get getUser => user;
 
   void setAllCalls(AllCall allCalls) {
-    // print(allCalls.todaysCalls);
     allCall = allCalls;
   }
 
   void setAllCustomers(List<Customer> customers) {
-    // print("customers --------------       $customers");
     allCustomers = customers;
   }
 
@@ -48,10 +57,17 @@ class UserService {
 
   void setAllJobs(List<Job> jobs) {
     allJobs = jobs;
+    setScheduledJobs();
+  }
+
+  void setScheduledJobs() {
+    upcomingSceduledJobs =
+        allJobs.where((job) => job.status == "SCHEDULED").toList();
   }
 
   void addNewJob(Job job) {
     allJobs.add(job);
+    setScheduledJobs();
   }
 
   List<Customer> get getCustomers => allCustomers;

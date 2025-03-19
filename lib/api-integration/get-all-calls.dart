@@ -16,13 +16,13 @@ Future<AllCall?> getAllCalls(String agentId) async {
 
     if (response.statusCode == 200) {
       AllCall allCall = AllCall.fromJson(jsonDecode(response.body));
+      // print(allCall.calls.length);
       UserService().setAllCalls(allCall);
       return allCall;
     } else {
       return null;
     }
   } catch (e) {
-    print('Error: $e');
     return null;
   }
 }
