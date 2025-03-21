@@ -851,22 +851,40 @@ class _CallEntryState extends State<CallEntry>
                                     : Colors.black87,
                           ),
                         ),
+                        SizedBox(width: 8),
+                        Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: Colors.deepPurpleAccent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            iconSize: 20,
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              widget.isPlaying ? Icons.pause : Icons.play_arrow,
+                            ),
+                            onPressed: widget.onPlayPause,
+                            color: Colors.white,
+                          ),
+                        ),
                       ],
                     ),
+                    // SizedBox(height: 8),
+                    // Container(
+                    //   padding: EdgeInsets.all(12),
+                    //   decoration: BoxDecoration(
+                    //     color:
+                    //         widget.isDarkMode
+                    //             ? Color(0xFF252525)
+                    //             : Colors.grey[100],
+                    //     borderRadius: BorderRadius.circular(8),
+                    //   ),
+                    //   child: _buildAudioPlayer(),
+                    // ),
+                    // SizedBox(height: 16),
                     SizedBox(height: 8),
-                    Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color:
-                            widget.isDarkMode
-                                ? Color(0xFF252525)
-                                : Colors.grey[100],
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: _buildAudioPlayer(),
-                    ),
-                    SizedBox(height: 16),
-
                     // Transcript Section
                     InkWell(
                       onTap: () {
