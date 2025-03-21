@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/call.dart';
@@ -11,7 +12,8 @@ class TotalCallPage extends StatefulWidget {
 
 class _TotalCallPageState extends State<TotalCallPage> {
   String _searchQuery = '';
-
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  int currentlyPlayingIndex = -1;
   String _formatTimestamp(String timestamp) {
     // Convert timestamp to readable time format
     try {
@@ -23,8 +25,34 @@ class _TotalCallPageState extends State<TotalCallPage> {
     }
   }
 
+  void _togglePlayPause(int index, String url) async {
+    if (currentlyPlayingIndex == index) {
+      // If the same recording is playing, pause it
+      await _audioPlayer.pause();
+      setState(() {
+        currentlyPlayingIndex = -1;
+      });
+    } else {
+      // Stop any currently playing audio first
+      await _audioPlayer.stop();
+      await _audioPlayer.play(UrlSource(url));
+
+      setState(() {
+        currentlyPlayingIndex = index;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
   AllCall? allCalls = UserService().getAllCall;
   List<Call> calls = UserService().getAllCall?.calls ?? [];
+  // final AudioPlayer _audioPlayer = AudioPlayer();
+  // bool isPlaying = false;
   Future<void> _refreshCalls() async {
     UserService().fetchAllCalls();
     print("refresh calls");
@@ -222,6 +250,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: calls.length,
                       itemBuilder: (context, index) {
+                        bool isPlaying = (currentlyPlayingIndex == index);
                         final call = calls[index];
                         return CallEntry(
                           name: call.fromNumber,
@@ -232,6 +261,9 @@ class _TotalCallPageState extends State<TotalCallPage> {
                           recordingUrl: call.recordingUrl,
                           transcript: call.transcript,
                           isDarkMode: isDarkMode,
+                          isPlaying: isPlaying,
+                          onPlayPause:
+                              () => _togglePlayPause(index, call.recordingUrl),
                         );
                       },
                     ),
@@ -534,6 +566,8 @@ class CallEntry extends StatefulWidget {
   final String recordingUrl;
   final String transcript;
   final bool isDarkMode;
+  final bool isPlaying;
+  final VoidCallback onPlayPause;
 
   const CallEntry({
     super.key,
@@ -545,6 +579,8 @@ class CallEntry extends StatefulWidget {
     required this.recordingUrl,
     required this.transcript,
     required this.isDarkMode,
+    required this.isPlaying,
+    required this.onPlayPause,
   });
 
   @override
@@ -1018,12 +1054,10 @@ class _CallEntryState extends State<CallEntry>
                   child: IconButton(
                     iconSize: 20,
                     padding: EdgeInsets.zero,
-                    icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
-                    onPressed: () {
-                      setState(() {
-                        _isPlaying = !_isPlaying;
-                      });
-                    },
+                    icon: Icon(
+                      widget.isPlaying ? Icons.pause : Icons.play_arrow,
+                    ),
+                    onPressed: widget.onPlayPause,
                     color: Colors.white,
                   ),
                 ),
@@ -1053,22 +1087,18 @@ class _CallEntryState extends State<CallEntry>
           ],
         ),
         // Playback speed control
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Speed: ',
-              style: TextStyle(
-                fontSize: 12,
-                color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
-              ),
-            ),
-            _buildSpeedChip('0.5x', false),
-            _buildSpeedChip('1x', true),
-            _buildSpeedChip('1.5x', false),
-            _buildSpeedChip('2x', false),
-          ],
-        ),
+        // Row(
+        //   mainAxisAlignment: MainAxisAlignment.center,
+        //   children: [
+        //     Text(
+        //       'Speed: ',
+        //       style: TextStyle(
+        //         fontSize: 12,
+        //         color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
+        //       ),
+        //     ),
+        //   ],
+        // ),
       ],
     );
   }
