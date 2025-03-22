@@ -75,13 +75,13 @@ class _TotalCallPageState extends State<TotalCallPage> {
           calls
               .where(
                 (call) =>
-            call.fromNumber.toLowerCase().contains(
-              _searchQuery.toLowerCase(),
-            ) ||
-                call.callSummary.toLowerCase().contains(
-                  _searchQuery.toLowerCase(),
-                ),
-          )
+                    call.fromNumber.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    ) ||
+                    call.callSummary.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    ),
+              )
               .toList();
     }
 
@@ -177,16 +177,16 @@ class _TotalCallPageState extends State<TotalCallPage> {
                 ),
                 prefixIcon: Icon(Icons.search, color: Colors.deepPurpleAccent),
                 suffixIcon:
-                _searchQuery.isNotEmpty
-                    ? IconButton(
-                  icon: Icon(Icons.clear, color: Colors.grey),
-                  onPressed: () {
-                    setState(() {
-                      _searchQuery = '';
-                    });
-                  },
-                )
-                    : null,
+                    _searchQuery.isNotEmpty
+                        ? IconButton(
+                          icon: Icon(Icons.clear, color: Colors.grey),
+                          onPressed: () {
+                            setState(() {
+                              _searchQuery = '';
+                            });
+                          },
+                        )
+                        : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -244,29 +244,29 @@ class _TotalCallPageState extends State<TotalCallPage> {
           // Call List
           Expanded(
             child:
-            calls.isEmpty
-                ? _buildEmptyState(isDarkMode)
-                : ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: calls.length,
-              itemBuilder: (context, index) {
-                bool isPlaying = (currentlyPlayingIndex == index);
-                final call = calls[index];
-                return CallEntry(
-                  name: call.fromNumber,
-                  number: call.fromNumber,
-                  time: _formatTimestamp(call.startTimestamp),
-                  sentiment: call.sentiment,
-                  summary: call.callSummary,
-                  recordingUrl: call.recordingUrl,
-                  transcript: call.transcript,
-                  isDarkMode: isDarkMode,
-                  isPlaying: isPlaying,
-                  onPlayPause:
-                      () => _togglePlayPause(index, call.recordingUrl),
-                );
-              },
-            ),
+                calls.isEmpty
+                    ? _buildEmptyState(isDarkMode)
+                    : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: calls.length,
+                      itemBuilder: (context, index) {
+                        bool isPlaying = (currentlyPlayingIndex == index);
+                        final call = calls[index];
+                        return CallEntry(
+                          name: call.fromNumber,
+                          number: call.fromNumber,
+                          time: _formatTimestamp(call.startTimestamp),
+                          sentiment: call.sentiment,
+                          summary: call.callSummary,
+                          recordingUrl: call.recordingUrl,
+                          transcript: call.transcript,
+                          isDarkMode: isDarkMode,
+                          isPlaying: isPlaying,
+                          onPlayPause:
+                              () => _togglePlayPause(index, call.recordingUrl),
+                        );
+                      },
+                    ),
           ),
         ],
       ),
@@ -288,13 +288,13 @@ class _TotalCallPageState extends State<TotalCallPage> {
   }
 
   Widget _buildStatItem(
-      BuildContext context,
-      String count,
-      String label,
-      Color color,
-      IconData icon,
-      bool isDarkMode,
-      ) {
+    BuildContext context,
+    String count,
+    String label,
+    Color color,
+    IconData icon,
+    bool isDarkMode,
+  ) {
     return Column(
       children: [
         Container(
@@ -429,7 +429,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
                   style: ElevatedButton.styleFrom(
                     foregroundColor: isDarkMode ? Colors.white : Colors.black87,
                     backgroundColor:
-                    isDarkMode ? Colors.grey[800] : Colors.grey[300],
+                        isDarkMode ? Colors.grey[800] : Colors.grey[300],
                     padding: EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -497,9 +497,9 @@ class _TotalCallPageState extends State<TotalCallPage> {
             readOnly: true,
             controller: TextEditingController(
               text:
-              _startDate == null
-                  ? 'From'
-                  : DateFormat('MMM d, yyyy').format(_startDate!),
+                  _startDate == null
+                      ? 'From'
+                      : DateFormat('MMM d, yyyy').format(_startDate!),
             ),
             decoration: InputDecoration(
               hintText: 'From',
@@ -528,9 +528,9 @@ class _TotalCallPageState extends State<TotalCallPage> {
             readOnly: true,
             controller: TextEditingController(
               text:
-              _endDate == null
-                  ? 'To'
-                  : DateFormat('MMM d, yyyy').format(_endDate!),
+                  _endDate == null
+                      ? 'To'
+                      : DateFormat('MMM d, yyyy').format(_endDate!),
             ),
             decoration: InputDecoration(
               hintText: 'To',
@@ -614,20 +614,20 @@ class _CallEntryState extends State<CallEntry>
   @override
   Widget build(BuildContext context) {
     Color sentimentColor =
-    widget.sentiment == 'Positive'
-        ? Colors.green
-        : widget.sentiment == 'Negative'
-        ? Colors.red
-        : widget.sentiment == 'Neutral'
-        ? Colors.orange
-        : Colors.grey;
+        widget.sentiment == 'Positive'
+            ? Colors.green
+            : widget.sentiment == 'Negative'
+            ? Colors.red
+            : widget.sentiment == 'Neutral'
+            ? Colors.orange
+            : Colors.grey;
 
     IconData sentimentIcon =
-    widget.sentiment == 'Positive'
-        ? Icons.sentiment_satisfied_alt
-        : widget.sentiment == 'Negative'
-        ? Icons.sentiment_dissatisfied
-        : Icons.sentiment_neutral;
+        widget.sentiment == 'Positive'
+            ? Icons.sentiment_satisfied_alt
+            : widget.sentiment == 'Negative'
+            ? Icons.sentiment_dissatisfied
+            : Icons.sentiment_neutral;
 
     return AnimatedContainer(
       duration: Duration(milliseconds: 300),
@@ -694,9 +694,9 @@ class _CallEntryState extends State<CallEntry>
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color:
-                              widget.isDarkMode
-                                  ? Colors.white
-                                  : Colors.black87,
+                                  widget.isDarkMode
+                                      ? Colors.white
+                                      : Colors.black87,
                             ),
                           ),
                           SizedBox(height: 4),
@@ -704,9 +704,9 @@ class _CallEntryState extends State<CallEntry>
                             widget.number,
                             style: TextStyle(
                               color:
-                              widget.isDarkMode
-                                  ? Colors.white70
-                                  : Colors.black54,
+                                  widget.isDarkMode
+                                      ? Colors.white70
+                                      : Colors.black54,
                               fontSize: 14,
                             ),
                           ),
@@ -717,9 +717,9 @@ class _CallEntryState extends State<CallEntry>
                                 Icons.access_time,
                                 size: 14,
                                 color:
-                                widget.isDarkMode
-                                    ? Colors.white60
-                                    : Colors.grey,
+                                    widget.isDarkMode
+                                        ? Colors.white60
+                                        : Colors.grey,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -727,9 +727,9 @@ class _CallEntryState extends State<CallEntry>
                                 style: TextStyle(
                                   fontSize: 12,
                                   color:
-                                  widget.isDarkMode
-                                      ? Colors.white60
-                                      : Colors.grey[600],
+                                      widget.isDarkMode
+                                          ? Colors.white60
+                                          : Colors.grey[600],
                                 ),
                               ),
                               SizedBox(width: 12),
@@ -782,9 +782,9 @@ class _CallEntryState extends State<CallEntry>
                   children: [
                     Divider(
                       color:
-                      widget.isDarkMode
-                          ? Colors.grey[700]
-                          : Colors.grey[300],
+                          widget.isDarkMode
+                              ? Colors.grey[700]
+                              : Colors.grey[300],
                     ),
                     SizedBox(height: 8),
                     // Summary Section
@@ -802,9 +802,9 @@ class _CallEntryState extends State<CallEntry>
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color:
-                            widget.isDarkMode
-                                ? Colors.white
-                                : Colors.black87,
+                                widget.isDarkMode
+                                    ? Colors.white
+                                    : Colors.black87,
                           ),
                         ),
                       ],
@@ -814,9 +814,9 @@ class _CallEntryState extends State<CallEntry>
                       padding: EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color:
-                        widget.isDarkMode
-                            ? Color(0xFF252525)
-                            : Colors.grey[100],
+                            widget.isDarkMode
+                                ? Color(0xFF252525)
+                                : Colors.grey[100],
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -824,7 +824,7 @@ class _CallEntryState extends State<CallEntry>
                         style: TextStyle(
                           fontSize: 14,
                           color:
-                          widget.isDarkMode ? Colors.white : Colors.black87,
+                              widget.isDarkMode ? Colors.white : Colors.black87,
                           height: 1.4,
                         ),
                       ),
@@ -846,9 +846,9 @@ class _CallEntryState extends State<CallEntry>
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color:
-                            widget.isDarkMode
-                                ? Colors.white
-                                : Colors.black87,
+                                widget.isDarkMode
+                                    ? Colors.white
+                                    : Colors.black87,
                           ),
                         ),
                         SizedBox(width: 8),
@@ -900,9 +900,9 @@ class _CallEntryState extends State<CallEntry>
                         ),
                         decoration: BoxDecoration(
                           color:
-                          widget.isDarkMode
-                              ? Color(0xFF252525)
-                              : Colors.grey[100],
+                              widget.isDarkMode
+                                  ? Color(0xFF252525)
+                                  : Colors.grey[100],
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -922,9 +922,9 @@ class _CallEntryState extends State<CallEntry>
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     color:
-                                    widget.isDarkMode
-                                        ? Colors.white
-                                        : Colors.black87,
+                                        widget.isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
                                   ),
                                 ),
                               ],
@@ -946,9 +946,9 @@ class _CallEntryState extends State<CallEntry>
                         padding: EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color:
-                          widget.isDarkMode
-                              ? Color(0xFF252525)
-                              : Colors.grey[100],
+                              widget.isDarkMode
+                                  ? Color(0xFF252525)
+                                  : Colors.grey[100],
                           borderRadius: BorderRadius.circular(8),
                         ),
                         height: 150,
@@ -958,9 +958,9 @@ class _CallEntryState extends State<CallEntry>
                             style: TextStyle(
                               fontSize: 14,
                               color:
-                              widget.isDarkMode
-                                  ? Colors.white
-                                  : Colors.black87,
+                                  widget.isDarkMode
+                                      ? Colors.white
+                                      : Colors.black87,
                               height: 1.5,
                             ),
                           ),
@@ -1001,9 +1001,9 @@ class _CallEntryState extends State<CallEntry>
                 ),
               ),
               crossFadeState:
-              _isExpanded
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
+                  _isExpanded
+                      ? CrossFadeState.showSecond
+                      : CrossFadeState.showFirst,
               duration: Duration(milliseconds: 300),
             ),
           ],
@@ -1023,7 +1023,7 @@ class _CallEntryState extends State<CallEntry>
             thumbColor: Colors.deepPurpleAccent,
             activeTrackColor: Colors.deepPurpleAccent,
             inactiveTrackColor:
-            widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
+                widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
           ),
           child: Slider(
             value: _currentPosition,
@@ -1127,11 +1127,11 @@ class _CallEntryState extends State<CallEntry>
       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color:
-        isSelected
-            ? Colors.deepPurpleAccent
-            : widget.isDarkMode
-            ? Colors.grey[800]
-            : Colors.grey[200],
+            isSelected
+                ? Colors.deepPurpleAccent
+                : widget.isDarkMode
+                ? Colors.grey[800]
+                : Colors.grey[200],
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -1140,11 +1140,11 @@ class _CallEntryState extends State<CallEntry>
           fontSize: 10,
           fontWeight: FontWeight.bold,
           color:
-          isSelected
-              ? Colors.white
-              : widget.isDarkMode
-              ? Colors.white70
-              : Colors.black87,
+              isSelected
+                  ? Colors.white
+                  : widget.isDarkMode
+                  ? Colors.white70
+                  : Colors.black87,
         ),
       ),
     );
