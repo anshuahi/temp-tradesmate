@@ -1,17 +1,19 @@
 class Customer {
+  String? id; //to ensure differentiation of customer objects
   String name;
   String phone;
   String email;
   String address;
-  String notes;
+  String? notes;
   String agentId;
 
   Customer({
+    this.id,
     required this.name,
     required this.phone,
     required this.email,
     required this.address,
-    required this.notes,
+    this.notes,
     required this.agentId,
   });
 

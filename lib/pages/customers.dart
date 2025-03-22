@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
+import 'package:tradesmate_flutter/pages/editCustomerPage.dart';
 
 class CustomersPage extends StatefulWidget {
   const CustomersPage({super.key});
@@ -29,17 +30,35 @@ class _CustomersPageState extends State<CustomersPage> {
       return customers
           .where(
             (customer) => customer.name.toLowerCase().contains(
-              _searchQuery.toLowerCase(),
-            ),
-          )
+          _searchQuery.toLowerCase(),
+        ),
+      )
           .toList();
     }
+  }
+
+  // Function to navigate to edit customer page
+  void _navigateToEditCustomer(Customer customer) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditCustomerPage(customer: customer),
+      ),
+    ).then((result) {
+      // If customer was edited successfully, refresh the list
+      if (result == true) {
+        setState(() {
+          customers = UserService().getCustomers;
+        });
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
@@ -62,12 +81,17 @@ class _CustomersPageState extends State<CustomersPage> {
             MaterialPageRoute(
               builder:
                   (context) => AddCustomerPage(
-                    onCustomerAdded: (Map<String, String> customer) {
-                      // Handle customer addition logic here
-                    },
-                  ),
+                onCustomerAdded: (Map<String, String> customer) {
+                  // Handle customer addition logic here
+                },
+              ),
             ),
-          );
+          ).then((_) {
+            // Refresh customer list after adding new customer
+            setState(() {
+              customers = UserService().getCustomers;
+            });
+          });
         },
         backgroundColor: const Color(0xFF7B61FF),
         elevation: 4,
@@ -79,67 +103,25 @@ class _CustomersPageState extends State<CustomersPage> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        actions: [
-          // Add Customer button
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: ElevatedButton.icon(
-              icon: const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 18,
-              ),
-              label: Text(
-                'Add Customer',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurpleAccent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 2,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => AddCustomerPage(
-                      onCustomerAdded: (Map<String, String> customer) {
-                        // Handle customer addition logic here
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
       ),
       body: Column(
         children: [
           _buildSearchBar(isDarkMode),
           Expanded(
             child:
-                filteredCustomers.isEmpty
-                    ? _buildEmptyState(isDarkMode)
-                    : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                      itemCount: filteredCustomers.length,
-                      itemBuilder: (context, index) {
-                        return _buildCustomerCard(
-                          filteredCustomers[index],
-                          context,
-                          isDarkMode,
-                        );
-                      },
-                    ),
+            filteredCustomers.isEmpty
+                ? _buildEmptyState(isDarkMode)
+                : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+              itemCount: filteredCustomers.length,
+              itemBuilder: (context, index) {
+                return _buildCustomerCard(
+                  filteredCustomers[index],
+                  context,
+                  isDarkMode,
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -225,21 +207,21 @@ class _CustomersPageState extends State<CustomersPage> {
   }
 
   Widget _buildCustomerCard(
-    Customer customer,
-    BuildContext context,
-    bool isDarkMode,
-  ) {
+      Customer customer,
+      BuildContext context,
+      bool isDarkMode,
+      ) {
     final mainColor = const Color(0xFF7B61FF);
     final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
     // Get initials for avatar
     final initials =
-        customer.name.isNotEmpty
-            ? customer.name
-                .split(' ')
-                .map((e) => e.isNotEmpty ? e[0] : '')
-                .join('')
-            : '?';
+    customer.name.isNotEmpty
+        ? customer.name
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .join('')
+        : '?';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -318,6 +300,14 @@ class _CustomersPageState extends State<CustomersPage> {
                       customer.address,
                       isDarkMode,
                     ),
+                    // if (customer.notes.isNotEmpty) ...[
+                    //   const SizedBox(height: 12),
+                    //   _buildDetailRow(
+                    //     LucideIcons.fileText,
+                    //     customer.notes,
+                    //     isDarkMode,
+                    //   ),
+                    // ],
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -327,8 +317,8 @@ class _CustomersPageState extends State<CustomersPage> {
                           LucideIcons.phoneCall,
                           mainColor,
                           isDarkMode,
-                          () {
-                            // Call functionality
+                              () {
+                            // Call functionality (you can implement this later)
                           },
                         ),
                         const SizedBox(width: 8),
@@ -337,8 +327,9 @@ class _CustomersPageState extends State<CustomersPage> {
                           LucideIcons.edit,
                           mainColor,
                           isDarkMode,
-                          () {
-                            // Edit functionality
+                              () {
+                            // Navigate to edit customer page
+                            _navigateToEditCustomer(customer);
                           },
                         ),
                       ],
@@ -373,12 +364,12 @@ class _CustomersPageState extends State<CustomersPage> {
   }
 
   Widget _buildActionButton(
-    String label,
-    IconData icon,
-    Color color,
-    bool isDarkMode,
-    VoidCallback onTap,
-  ) {
+      String label,
+      IconData icon,
+      Color color,
+      bool isDarkMode,
+      VoidCallback onTap,
+      ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
