@@ -10,7 +10,12 @@ class UserService {
   List<Customer> allCustomers = List.empty();
   List<Job> allJobs = List.empty();
   String agentId = "";
-  AllCall? allCall;
+  AllCall allCall = AllCall(
+    calls: List.empty(),
+    totalCalls: 0,
+    todaysCalls: 0,
+    creditsUsed: 0,
+  );
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
   // "http://localhost:5001/";
   factory UserService() {
