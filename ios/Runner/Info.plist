@@ -2,6 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+
+	  <!-- Add these new keys at the end of the dict before the closing tag -->
+    <key>UISupportsDocumentBrowser</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>This app needs access to save invoices to your photos.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>This app needs access to save invoices to your photos.</string>
+
+        <!-- Keep existing closing tag -->
+
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

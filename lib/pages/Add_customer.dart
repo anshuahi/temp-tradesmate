@@ -33,10 +33,10 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           'notes': _notesController.text,
         };
 
-        // Call the callback function if provided
+        // callback function if provided
         widget.onCustomerAdded?.call(customerData);
 
-        // Create customer object for API
+        // customer object for API
         Customer customer = Customer(
           name: _nameController.text,
           email: _emailController.text,
@@ -46,23 +46,23 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           agentId: UserService().user?.agent_id ?? "",
         );
 
-        // Call API to add customer
+        // API to add customer
         var response = await addCustomer(customer);
 
         if (response != null) {
           String agentId = UserService().user?.agent_id ?? "";
           await getAllCustomers(agentId);
 
-          // Show success popup
+          // success popup
           _showSuccessDialog();
 
-          // Navigate to HomePage after successful submission
+          // navigate to HomePage after successful submission
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const MainScreen()),
           );
         } else {
-          // Show error message if API call fails
+          // error message if API fails
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Failed to add customer. Please try again.'),
@@ -81,7 +81,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     }
   }
 
-  // Success dialog method
+  // success dialog
   void _showSuccessDialog() {
     showDialog(
       context: context,
@@ -93,7 +93,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           title: const Text(
             "Success!",
             style: TextStyle(
-              color: Colors.deepPurple,
+              color: Color(0xFF7B61FF),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -127,7 +127,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           'Add Customer',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: isDarkMode ? Colors.white : Colors.deepPurple,
+            color: isDarkMode ? Colors.white : Color(0xFF7B61FF),
           ),
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
@@ -141,17 +141,17 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           Container(
             decoration: BoxDecoration(
               gradient:
-                  isDarkMode
-                      ? LinearGradient(
-                        colors: [Colors.black, Colors.grey[900]!],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )
-                      : LinearGradient(
-                        colors: [Colors.white, Colors.grey[200]!],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
+              isDarkMode
+                  ? LinearGradient(
+                colors: [Colors.black, Colors.grey[900]!],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
+                  : LinearGradient(
+                colors: [Colors.white, Colors.grey[200]!],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
           Center(
@@ -163,9 +163,9 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                 ),
                 elevation: 8,
                 color:
-                    isDarkMode
-                        ? Colors.grey[900]!.withOpacity(0.95)
-                        : Colors.white,
+                isDarkMode
+                    ? Colors.grey[900]!.withOpacity(0.95)
+                    : Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Form(
@@ -219,41 +219,41 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                               labelText: 'Address',
                               labelStyle: TextStyle(
                                 color:
-                                    isDarkMode
-                                        ? Colors.white70
-                                        : Colors.black54,
+                                isDarkMode
+                                    ? Colors.white70
+                                    : Colors.black54,
                               ),
                               prefixIcon: Icon(
                                 Icons.location_on,
-                                color: Colors.deepPurpleAccent,
+                                color: Color(0xFF7B61FF),
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
                                   color:
-                                      isDarkMode
-                                          ? Colors.white70
-                                          : Colors.black54,
+                                  isDarkMode
+                                      ? Colors.white70
+                                      : Colors.black54,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
                                   color:
-                                      isDarkMode
-                                          ? Colors.white24
-                                          : Colors.black26,
+                                  isDarkMode
+                                      ? Colors.white24
+                                      : Colors.black26,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
-                                  color: Colors.deepPurpleAccent,
+                                  color: Color(0xFF7B61FF),
                                 ),
                               ),
                               filled: true,
                               fillColor:
-                                  isDarkMode ? Colors.grey[850] : Colors.white,
+                              isDarkMode ? Colors.grey[850] : Colors.white,
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
@@ -322,7 +322,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         labelStyle: TextStyle(
           color: isDarkMode ? Colors.white70 : Colors.black54,
         ),
-        prefixIcon: Icon(icon, color: Colors.deepPurpleAccent),
+        prefixIcon: Icon(icon, color: Color(0xFF7B61FF)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
@@ -337,7 +337,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.deepPurpleAccent),
+          borderSide: BorderSide(color: Color(0xFF7B61FF)),
         ),
         filled: true,
         fillColor: isDarkMode ? Colors.grey[850] : Colors.white,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:tradesmate_flutter/components/invoice_pdf_generator.dart';
 
 class InvoiceItem {
   final String description;
@@ -23,15 +24,13 @@ class InvoicePage extends StatefulWidget {
 class _InvoicePageState extends State<InvoicePage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _customerNameController = TextEditingController();
-  final TextEditingController _customerEmailController =
-      TextEditingController();
-  final TextEditingController _customerAddressController =
-      TextEditingController();
-  final TextEditingController _invoiceNumberController =
-      TextEditingController();
+  final TextEditingController _customerEmailController = TextEditingController();
+  final TextEditingController _customerAddressController = TextEditingController();
+  final TextEditingController _invoiceNumberController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _unitPriceController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
 
   DateTime _invoiceDate = DateTime.now();
   DateTime _dueDate = DateTime.now().add(Duration(days: 30));
@@ -42,7 +41,7 @@ class _InvoicePageState extends State<InvoicePage> {
   void initState() {
     super.initState();
     _invoiceNumberController.text =
-        'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(0, 10)}';
+    'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(0, 10)}';
   }
 
   @override
@@ -54,26 +53,88 @@ class _InvoicePageState extends State<InvoicePage> {
     _descriptionController.dispose();
     _quantityController.dispose();
     _unitPriceController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
   void _addItem() {
-    if (_descriptionController.text.isNotEmpty &&
-        _quantityController.text.isNotEmpty &&
-        _unitPriceController.text.isNotEmpty) {
-      setState(() {
-        _items.add(
-          InvoiceItem(
-            description: _descriptionController.text,
-            quantity: int.parse(_quantityController.text),
-            unitPrice: double.parse(_unitPriceController.text),
-          ),
-        );
-        _descriptionController.clear();
-        _quantityController.clear();
-        _unitPriceController.clear();
-      });
+    // First check if fields are empty
+    if (_descriptionController.text.isEmpty ||
+        _quantityController.text.isEmpty ||
+        _unitPriceController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please fill in all item fields'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
     }
+
+    // Parse values with error handling
+    int? quantity;
+    double? unitPrice;
+
+    try {
+      quantity = int.parse(_quantityController.text);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Quantity must be a valid whole number'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Replace any comma with period to handle different locale formats
+      String priceText = _unitPriceController.text.replaceAll(',', '.');
+      unitPrice = double.parse(priceText);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unit price must be a valid number'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    // Validate positive values
+    if (quantity <= 0 || unitPrice <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Quantity and price must be greater than zero'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    // If all validations pass, add the item
+    setState(() {
+      _items.add(
+        InvoiceItem(
+          description: _descriptionController.text,
+          quantity: quantity!,
+          unitPrice: unitPrice!,
+        ),
+      );
+
+      // Clear input fields
+      _descriptionController.clear();
+      _quantityController.clear();
+      _unitPriceController.clear();
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Item added successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    });
   }
 
   void _removeItem(int index) {
@@ -104,16 +165,87 @@ class _InvoicePageState extends State<InvoicePage> {
     }
   }
 
-  void _generatePDF() {
-    // PDF generation logic would go here
-    // This would typically use a package like pdf or printing
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Invoice PDF generated!')));
+  void _generatePDF() async {
+    // Check if form is valid
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please fill in all required fields')),
+      );
+      return;
+    }
+
+    // Check if we have items
+    if (_items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Add at least one item to generate invoice')),
+      );
+      return;
+    }
+
+    try {
+      // Create the PDF generator
+      final pdfGenerator = InvoicePdfGenerator(
+        customerName: _customerNameController.text,
+        customerEmail: _customerEmailController.text,
+        customerAddress: _customerAddressController.text,
+        invoiceNumber: _invoiceNumberController.text,
+        invoiceDate: _invoiceDate,
+        dueDate: _dueDate,
+        items: _items,
+        notes: _notesController.text,
+        companyName: 'TradesMate', // Set your company name
+        companyAddress: '123 Business St, Business City, 12345',
+        companyPhone: '(123) 456-7890',
+        companyEmail: 'info@tradesmate.com',
+        companyLogo: 'assets/images/logo.jpg',
+      );
+
+      // Show a success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invoice generated successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Show options dialog
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text('Your Invoice is Ready'),
+            content: Text('What would you like to do with your invoice?'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  pdfGenerator.generateAndView();
+                },
+                child: Text('Open PDF'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  pdfGenerator.generateAndPrint();
+                },
+                child: Text('Print'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error generating PDF: $e')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Invoice Generator'),
@@ -177,168 +309,220 @@ class _InvoicePageState extends State<InvoicePage> {
 
                           SizedBox(height: 16),
                           if (_items.isNotEmpty) ...[
-                            // Item headers with scrollable container
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Container(
-                                width:
-                                    constraints.maxWidth > 600
-                                        ? constraints.maxWidth - 64
-                                        : 600,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[200],
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.all(8.0),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        flex: 3,
-                                        child: Text(
-                                          'Description',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                            // Item headers
+                            Container(
+                              decoration: BoxDecoration(
+                                color: isDarkMode ? Colors.grey[800] : Colors.grey[200],
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              padding: EdgeInsets.all(8.0),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Text(
+                                      'Description',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
                                       ),
-                                      Expanded(
-                                        child: Text(
-                                          'Quantity',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          'Unit Price',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.right,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          'Total',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.right,
-                                        ),
-                                      ),
-                                      SizedBox(width: 48),
-                                    ],
+                                    ),
                                   ),
-                                ),
+                                  SizedBox(
+                                    width: 60,
+                                    child: Text(
+                                      'Quantity',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'Unit Price',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.right,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'Total',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.right,
+                                    ),
+                                  ),
+                                  SizedBox(width: 40),
+                                ],
                               ),
                             ),
-                            // Item list with horizontal scrolling
+                            // Item list
                             ListView.builder(
                               shrinkWrap: true,
                               physics: NeverScrollableScrollPhysics(),
                               itemCount: _items.length,
                               itemBuilder: (context, index) {
                                 final item = _items[index];
-                                return SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Container(
-                                    width:
-                                        constraints.maxWidth > 600
-                                            ? constraints.maxWidth - 64
-                                            : 600,
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: 8.0,
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: isDarkMode ? Colors.grey[700]! : Colors.grey[300]!,
+                                        width: 1,
+                                      ),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          flex: 3,
-                                          child: Text(item.description),
+                                  ),
+                                  padding: EdgeInsets.symmetric(vertical: 8.0),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 3,
+                                        child: Text(
+                                          item.description,
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        Expanded(
-                                          child: Text(
-                                            item.quantity.toString(),
-                                            textAlign: TextAlign.center,
+                                      ),
+                                      SizedBox(
+                                        width: 60,
+                                        child: Text(
+                                          item.quantity.toString(),
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
                                           ),
                                         ),
-                                        Expanded(
-                                          child: Text(
-                                            _currencyFormat.format(
-                                              item.unitPrice,
-                                            ),
-                                            textAlign: TextAlign.right,
+                                      ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(
+                                          _currencyFormat.format(item.unitPrice),
+                                          textAlign: TextAlign.right,
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
                                           ),
                                         ),
-                                        Expanded(
-                                          child: Text(
-                                            _currencyFormat.format(item.total),
-                                            textAlign: TextAlign.right,
+                                      ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(
+                                          _currencyFormat.format(item.total),
+                                          textAlign: TextAlign.right,
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
                                           ),
                                         ),
-                                        IconButton(
+                                      ),
+                                      SizedBox(
+                                        width: 40,
+                                        child: IconButton(
                                           icon: Icon(
                                             Icons.delete,
                                             color: Colors.red,
+                                            size: 20,
                                           ),
                                           onPressed: () => _removeItem(index),
+                                          padding: EdgeInsets.zero,
+                                          constraints: BoxConstraints(),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 );
                               },
                             ),
-                            Divider(),
+                            Divider(
+                              color: isDarkMode ? Colors.grey[600] : Colors.grey[300],
+                            ),
                             Padding(
                               padding: EdgeInsets.all(8.0),
                               child: Column(
                                 children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      Text('Subtotal: '),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        _currencyFormat.format(_subtotal),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
+                                      Spacer(),
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          'Subtotal: ',
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          _currencyFormat.format(_subtotal),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
                                         ),
                                       ),
                                     ],
                                   ),
                                   SizedBox(height: 4),
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      Text('Tax (10%): '),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        _currencyFormat.format(_tax),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
+                                      Spacer(),
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          'Tax (10%): ',
+                                          style: TextStyle(
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          _currencyFormat.format(_tax),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
                                         ),
                                       ),
                                     ],
                                   ),
                                   SizedBox(height: 4),
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      Text(
-                                        'Total: ',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
+                                      Spacer(),
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          'Total: ',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
                                         ),
                                       ),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        _currencyFormat.format(_total),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
+                                      Container(
+                                        width: 100,
+                                        child: Text(
+                                          _currencyFormat.format(_total),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 18,
+                                            color: isDarkMode ? Colors.white : Colors.black87,
+                                          ),
+                                          textAlign: TextAlign.right,
                                         ),
                                       ),
                                     ],
@@ -353,6 +537,7 @@ class _InvoicePageState extends State<InvoicePage> {
                   ),
                   SizedBox(height: 20),
                   TextFormField(
+                    controller: _notesController,
                     maxLines: 3,
                     decoration: InputDecoration(
                       labelText: 'Notes',
@@ -559,6 +744,7 @@ class _InvoicePageState extends State<InvoicePage> {
             decoration: InputDecoration(
               labelText: 'Unit Price',
               border: OutlineInputBorder(),
+              prefixText: '\$',
             ),
             keyboardType: TextInputType.number,
           ),
@@ -573,7 +759,7 @@ class _InvoicePageState extends State<InvoicePage> {
     );
   }
 
-  // Narrow layout for item input
+  // Narrow layout for item input optimized for mobile
   Widget _buildNarrowItemInput() {
     return Column(
       children: [
@@ -604,8 +790,9 @@ class _InvoicePageState extends State<InvoicePage> {
                 decoration: InputDecoration(
                   labelText: 'Unit Price',
                   border: OutlineInputBorder(),
+                  prefixText: '\$',
                 ),
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
               ),
             ),
           ],
