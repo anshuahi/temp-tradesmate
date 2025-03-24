@@ -53,3 +53,139 @@ Future<Map<String, dynamic>?> addJob(Job job) async {
     return null;
   }
 }
+
+// Update job status using index
+Future<bool> updateJobStatusByIndex(int index, String newStatus) async {
+  final job = UserService().getJobs[index];
+  final jobId = job.id;
+
+  if (jobId == null || jobId.isEmpty) {
+    return false;
+  }
+
+  return await updateJobStatus(jobId, newStatus);
+}
+
+// helper method that does the actual API call with the job ID
+Future<bool> updateJobStatus(String jobId, String newStatus) async {
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/jobs/update-status/$jobId',
+  );
+
+  try {
+    final response = await http.put(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'status': newStatus}),
+    );
+
+    if (response.statusCode == 200) {
+      UserService().updateJobStatus(jobId, newStatus);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}
+
+// Delete job by index
+Future<bool> deleteJobByIndex(int index) async {
+  final job = UserService().getJobs[index];
+  final jobId = job.id;
+
+  if (jobId == null || jobId.isEmpty) {
+    return false;
+  }
+
+  return await deleteJob(jobId);
+}
+
+// helper method that does the actual API call to delete a job
+Future<bool> deleteJob(String jobId) async {
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/jobs/delete/$jobId',
+  );
+
+  try {
+    final response = await http.delete(
+      url,
+      headers: {'Content-Type': 'application/json'},
+    );
+
+    if (response.statusCode == 200) {
+      UserService().removeJob(jobId);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}
+
+Future<bool> updateJobByIndex(int index, {
+  required String title,
+  required String description,
+  required String assignTo,
+  required String customer,
+  required String date,
+}) async {
+  final job = UserService().getJobs[index];
+  final jobId = job.id;
+
+  if (jobId == null || jobId.isEmpty) {
+    return false;
+  }
+
+  return await updateJob(
+    jobId,
+    title: title,
+    description: description,
+    assignTo: assignTo,
+    customer: customer,
+    date: date,
+  );
+}
+
+// NEW: Update job details
+Future<bool> updateJob(String jobId, {
+  required String title,
+  required String description,
+  required String assignTo,
+  required String customer,
+  required String date,
+}) async {
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/jobs/update/$jobId',
+  );
+
+  final updateData = {
+    'title': title,
+    'description': description,
+    'assignTo': assignTo,
+    'customer': customer,
+    'date': date,
+  };
+
+  try {
+    final response = await http.put(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(updateData),
+    );
+
+    if (response.statusCode == 200) {
+      // Update the job in UserService
+      Map<String, dynamic> responseData = jsonDecode(response.body);
+      final updatedJob = Job.fromJson(responseData['job']);
+      UserService().updateJobDetails(jobId, updatedJob);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}

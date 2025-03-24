@@ -1,4 +1,5 @@
 class Job {
+  String? id; //to ensure differentiation of job objects
   String title;
   String description;
   String assignTo;
@@ -11,6 +12,7 @@ class Job {
   String updatedAt;
 
   Job({
+    this.id,
     required this.title,
     required this.description,
     required this.assignTo,
@@ -25,6 +27,7 @@ class Job {
 
   factory Job.fromJson(Map<String, dynamic> json) {
     return Job(
+      id: json['_id'] ?? '',
       title: json["title"],
       description: json["description"],
       assignTo: json["assignTo"],

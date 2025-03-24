@@ -11,6 +11,8 @@ class UserService {
   List<Customer> allCustomers = List.empty();
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
+  Map<int, String> jobIds = {};   // map to store job id's
+  Map<int, String> customerIds = {}; // mpa to store customer id's
   String agentId = "";
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -20,7 +22,7 @@ class UserService {
   );
 
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-  // "http://localhost:5001/";
+   //"http://localhost:5001/";
   factory UserService() {
     return _instance;
   }
@@ -70,6 +72,43 @@ class UserService {
   void addNewJob(Job job) {
     allJobs.add(job);
     setScheduledJobs();
+  }
+
+  // method to update a job's status in the local list
+  void updateJobStatus(String jobId, String newStatus) {
+    final index = allJobs.indexWhere((job) => job.id == jobId);
+    if (index != -1) {
+      allJobs[index].status = newStatus;
+      setScheduledJobs();
+    }
+  }
+
+  // method to remove a job from the local list
+  void removeJob(String? jobId) {
+    if (jobId == null || jobId.isEmpty) return;
+
+    allJobs.removeWhere((job) => job.id == jobId);
+    setScheduledJobs();
+  }
+
+  void updateJobDetails(String? jobId, Job updatedJob) {
+    if (jobId == null || jobId.isEmpty) return;
+
+    final index = allJobs.indexWhere((job) => job.id == jobId);
+    if (index != -1) {
+      allJobs[index] = updatedJob;
+      setScheduledJobs();
+    }
+  }
+
+  // method to update customer details
+  void updateCustomerDetails(String? customerId, Customer updatedCustomer) {
+    if (customerId == null || customerId.isEmpty) return;
+
+    final index = allCustomers.indexWhere((customer) => customer.id == customerId);
+    if (index != -1) {
+      allCustomers[index] = updatedCustomer;
+    }
   }
 
   List<Customer> get getCustomers => allCustomers;

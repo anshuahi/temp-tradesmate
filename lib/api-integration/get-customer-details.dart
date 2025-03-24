@@ -51,3 +51,46 @@ Future<Map<String, dynamic>?> addCustomer(Customer customer) async {
     return null;
   }
 }
+
+// update customer by id
+Future<bool> updateCustomer(String? customerId, {
+  required String name,
+  required String email,
+  required String phone,
+  required String address,
+}) async {
+  if (customerId == null || customerId.isEmpty) {
+    return false;
+  }
+
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/customers/update/$customerId',
+  );
+
+  final updateData = {
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'address': address,
+  };
+
+  try {
+    final response = await http.put(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(updateData),
+    );
+
+    if (response.statusCode == 200) {
+      // update the customer in user_service
+      Map<String, dynamic> responseData = jsonDecode(response.body);
+      final updatedCustomer = Customer.fromJson(responseData['customer']);
+      UserService().updateCustomerDetails(customerId, updatedCustomer);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}
