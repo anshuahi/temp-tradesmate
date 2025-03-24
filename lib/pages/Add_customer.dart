@@ -103,10 +103,10 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text(
+              child:  Text(
                 "OK",
                 style: TextStyle(
-                  color: Colors.deepPurpleAccent,
+                  color: Colors.deepPurple.shade300,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -133,7 +133,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 0,
         iconTheme: IconThemeData(
-          color: isDarkMode ? Colors.white : Colors.deepPurple,
+          color: isDarkMode ? Colors.white : Colors.deepPurple.shade300,
         ),
       ),
       body: Stack(
@@ -179,7 +179,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             color:
-                                isDarkMode ? Colors.white : Colors.deepPurple,
+                                isDarkMode ? Colors.white : Colors.deepPurple.shade300,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -277,7 +277,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           child: ElevatedButton(
                             onPressed: _submitForm,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepPurpleAccent,
+                              backgroundColor: Colors.deepPurple.shade300,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),

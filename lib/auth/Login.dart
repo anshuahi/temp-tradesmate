@@ -103,7 +103,7 @@ class _LoginPageState extends State<LoginPage> {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.deepPurple.withOpacity(0.1),
+                              color: Colors.deepPurple.shade300 .withOpacity(0.1),
                               blurRadius: 15,
                               offset: const Offset(0, 5),
                             ),
@@ -115,20 +115,20 @@ class _LoginPageState extends State<LoginPage> {
                           errorBuilder: (context, error, stackTrace) {
                             return Icon(
                               Icons.build_rounded,
-                              color: Colors.deepPurple.shade600,
+                              color: Colors.deepPurple.shade300 ,
                               size: 60,
                             );
                           },
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const Text(
+                       Text(
                         'TradesMate',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,
-                          color: Colors.deepPurple,
+                          color: Colors.deepPurple.shade900 ,
                         ),
                       ),
                     ],
@@ -241,7 +241,7 @@ class _LoginPageState extends State<LoginPage> {
                   child: TextButton(
                     onPressed: () {},
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.deepPurple,
+                      foregroundColor: Colors.deepPurple.shade300 ,
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(0, 36),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -265,13 +265,13 @@ class _LoginPageState extends State<LoginPage> {
                   child: ElevatedButton(
                     onPressed: isLoading ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.deepPurple,
+                      backgroundColor: Colors.deepPurple.shade300 ,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      disabledBackgroundColor: Colors.deepPurple.withOpacity(
+                      disabledBackgroundColor: Colors.deepPurple.shade300 .withOpacity(
                         0.7,
                       ),
                     ),
@@ -316,7 +316,7 @@ class _LoginPageState extends State<LoginPage> {
                           TextButton(
                             onPressed: () {},
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.deepPurple.shade300 ,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
@@ -341,7 +341,7 @@ class _LoginPageState extends State<LoginPage> {
                           TextButton(
                             onPressed: () {},
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.deepPurple.shade300 ,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),

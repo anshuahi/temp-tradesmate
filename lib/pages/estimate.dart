@@ -46,11 +46,11 @@ class _EstimatePageState extends State<EstimatePage> {
         actions: [
           TextButton.icon(
             onPressed: _saveEstimate,
-            icon: Icon(Icons.save_outlined, color: Colors.deepPurpleAccent),
+            icon: Icon(Icons.save_outlined, color: Colors.deepPurple.shade300),
             label: Text(
               'Save',
               style: GoogleFonts.poppins(
-                color: Colors.deepPurpleAccent,
+                color: Colors.deepPurple.shade300,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -335,7 +335,7 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.deepPurpleAccent,
+        backgroundColor: Colors.deepPurple.shade300,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
