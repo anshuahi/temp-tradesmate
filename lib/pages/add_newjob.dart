@@ -147,6 +147,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             agentId: UserService().user?.agent_id ?? "",
             email: UserService().user!.email,
             status: "SCHEDULED",
+
             createdAt: DateTime.now().toIso8601String(),
             updatedAt: DateTime.now().toIso8601String(),
           );

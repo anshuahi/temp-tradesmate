@@ -385,6 +385,7 @@ class _JobsPageState extends State<JobsPage> {
           ),
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
+
         elevation: 0,
       ),
       backgroundColor: bgColor,
