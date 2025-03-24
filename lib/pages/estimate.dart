@@ -26,10 +26,10 @@ class _EstimatePageState extends State<EstimatePage> {
   List<EstimateItem> _items = [];
   bool _isAddingItem = false;
   final TextEditingController _itemDescriptionController =
-  TextEditingController();
+      TextEditingController();
   final TextEditingController _itemQuantityController = TextEditingController();
   final TextEditingController _itemUnitPriceController =
-  TextEditingController();
+      TextEditingController();
 
   double get _subtotal => _items.fold(0, (sum, item) => sum + item.total);
   double get _tax => _subtotal * 0.1; // 10% tax rate
@@ -95,11 +95,11 @@ class _EstimatePageState extends State<EstimatePage> {
           ),
           TextButton.icon(
             onPressed: _saveEstimate,
-            icon: Icon(Icons.save_outlined, color: Colors.deepPurple.shade300),
+            icon: Icon(Icons.save_outlined, color: kPrimaryColor),
             label: Text(
               'Save',
               style: GoogleFonts.poppins(
-                color: Colors.deepPurple.shade300,
+                color: kPrimaryColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -245,20 +245,14 @@ class _EstimatePageState extends State<EstimatePage> {
                   Navigator.of(context).pop();
                   pdfGenerator.generateAndView();
                 },
-                child: Text(
-                  'Open PDF',
-                  style: GoogleFonts.poppins(),
-                ),
+                child: Text('Open PDF', style: GoogleFonts.poppins()),
               ),
               TextButton(
                 onPressed: () {
                   Navigator.of(context).pop();
                   pdfGenerator.generateAndPrint();
                 },
-                child: Text(
-                  'Print',
-                  style: GoogleFonts.poppins(),
-                ),
+                child: Text('Print', style: GoogleFonts.poppins()),
               ),
             ],
           );
@@ -331,10 +325,7 @@ class _EstimatePageState extends State<EstimatePage> {
                   onPressed: () {
                     // Show customer selection dialog
                   },
-                  icon: const Icon(
-                    Icons.people_outline,
-                    color: kPrimaryColor,
-                  ),
+                  icon: const Icon(Icons.people_outline, color: kPrimaryColor),
                   label: Text(
                     'Select Existing Customer',
                     style: GoogleFonts.poppins(color: kPrimaryColor),
@@ -384,8 +375,9 @@ class _EstimatePageState extends State<EstimatePage> {
               ),
               prefixIcon: Icon(Icons.tag, color: kPrimaryColor),
             ),
-            validator: (value) =>
-            value!.isEmpty ? 'Please enter estimate number' : null,
+            validator:
+                (value) =>
+                    value!.isEmpty ? 'Please enter estimate number' : null,
           ),
           const SizedBox(height: 16),
           Row(
@@ -399,7 +391,10 @@ class _EstimatePageState extends State<EstimatePage> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    prefixIcon: Icon(Icons.calendar_today, color: kPrimaryColor),
+                    prefixIcon: Icon(
+                      Icons.calendar_today,
+                      color: kPrimaryColor,
+                    ),
                   ),
                   controller: TextEditingController(
                     text: DateFormat('yyyy-MM-dd').format(_estimateDate),
@@ -484,7 +479,10 @@ class _EstimatePageState extends State<EstimatePage> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
-              prefixIcon: Icon(Icons.description_outlined, color: kPrimaryColor),
+              prefixIcon: Icon(
+                Icons.description_outlined,
+                color: kPrimaryColor,
+              ),
             ),
             maxLines: 3,
           ),
@@ -544,7 +542,7 @@ class _EstimatePageState extends State<EstimatePage> {
         itemCount: _items.length,
         separatorBuilder:
             (context, index) =>
-            Divider(color: Colors.grey.withOpacity(0.2), height: 1),
+                Divider(color: Colors.grey.withOpacity(0.2), height: 1),
         itemBuilder: (context, index) {
           final item = _items[index];
           return ListTile(
@@ -605,7 +603,7 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.deepPurple.shade300,
+        backgroundColor: kPrimaryColor,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -942,10 +940,7 @@ class _EstimatePageState extends State<EstimatePage> {
     // Show success message
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Item added successfully',
-          style: GoogleFonts.poppins(),
-        ),
+        content: Text('Item added successfully', style: GoogleFonts.poppins()),
         backgroundColor: Colors.green,
       ),
     );

@@ -26,7 +26,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   bool _isSubmitting = false;
 
   // Add list of assignees and selected assignee
-  final List<String> _assigneeOptions = ['Myself', 'James', 'Mike'];
+  // final List<String> _assigneeOptions = ['Myself', 'James', 'Mike'];
   String? _selectedAssignee;
 
   Future<void> _selectDate(BuildContext context) async {
@@ -38,15 +38,19 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       builder: (context, child) {
         return Theme(
           data:
-          Theme.of(context).brightness == Brightness.dark
-              ? ThemeData.dark().copyWith(
-            primaryColor: Colors.deepPurple.shade300,
-            colorScheme: ColorScheme.dark(primary: Colors.deepPurple.shade300),
-          )
-              : ThemeData.light().copyWith(
-            primaryColor: Colors.deepPurple.shade300,
-            colorScheme: ColorScheme.light(primary: Colors.deepPurple.shade300),
-          ),
+              Theme.of(context).brightness == Brightness.dark
+                  ? ThemeData.dark().copyWith(
+                    primaryColor: Colors.deepPurple.shade300,
+                    colorScheme: ColorScheme.dark(
+                      primary: Colors.deepPurple.shade300,
+                    ),
+                  )
+                  : ThemeData.light().copyWith(
+                    primaryColor: Colors.deepPurple.shade300,
+                    colorScheme: ColorScheme.light(
+                      primary: Colors.deepPurple.shade300,
+                    ),
+                  ),
           child: child!,
         );
       },
@@ -64,8 +68,10 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       builder: (BuildContext builder) {
         return Container(
           height: MediaQuery.of(context).copyWith().size.height / 3,
-          color: Theme.of(context).brightness == Brightness.dark ?
-          Colors.grey[900] : Colors.white,
+          color:
+              Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[900]
+                  : Colors.white,
           child: Column(
             children: [
               Row(
@@ -77,9 +83,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                     },
                     child: Text(
                       'Cancel',
-                      style: TextStyle(
-                        color: Colors.deepPurple.shade300,
-                      ),
+                      style: TextStyle(color: Colors.deepPurple.shade300),
                     ),
                   ),
                   TextButton(
@@ -100,9 +104,12 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                 child: CupertinoDatePicker(
                   mode: CupertinoDatePickerMode.time,
                   initialDateTime: DateTime(
-                      2023, 1, 1,
-                      _selectedTime?.hour ?? TimeOfDay.now().hour,
-                      (_selectedTime?.minute ?? (TimeOfDay.now().minute ~/ 5) * 5)
+                    2023,
+                    1,
+                    1,
+                    _selectedTime?.hour ?? TimeOfDay.now().hour,
+                    (_selectedTime?.minute ??
+                        (TimeOfDay.now().minute ~/ 5) * 5),
                   ),
                   onDateTimeChanged: (DateTime newDateTime) {
                     setState(() {
@@ -139,9 +146,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           Job job = Job(
             title: _titleController.text,
             description: _descriptionController.text,
-            date: "${(_selectedDate ?? DateTime.now()).toIso8601String().split('T')[0]}T${_selectedTime != null ?
-            '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' :
-            '00:00:00'}",
+            date:
+                "${(_selectedDate ?? DateTime.now()).toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
             assignTo: assignTo,
             customer: _customerController.text,
             agentId: UserService().user?.agent_id ?? "",
@@ -290,9 +296,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         backgroundColor: Colors.deepPurple.shade300,
         elevation: 4,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       icon: const Icon(Icons.add, color: Colors.white, size: 16),
       label: Text(
@@ -357,7 +361,11 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               value: 'Myself',
               child: Row(
                 children: [
-                  Icon(Icons.person_outline, color: Colors.deepPurple.shade300, size: 18),
+                  Icon(
+                    Icons.person_outline,
+                    color: Colors.deepPurple.shade300,
+                    size: 18,
+                  ),
                   SizedBox(width: 10),
                   Text('Myself'),
                 ],
@@ -389,7 +397,11 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               value: 'James',
               child: Row(
                 children: [
-                  Icon(Icons.engineering, color: Colors.deepPurple.shade300, size: 18),
+                  Icon(
+                    Icons.engineering,
+                    color: Colors.deepPurple.shade300,
+                    size: 18,
+                  ),
                   SizedBox(width: 10),
                   Text('James'),
                 ],
@@ -399,7 +411,11 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               value: 'Mike',
               child: Row(
                 children: [
-                  Icon(Icons.engineering, color: Colors.deepPurple.shade300, size: 18),
+                  Icon(
+                    Icons.engineering,
+                    color: Colors.deepPurple.shade300,
+                    size: 18,
+                  ),
                   SizedBox(width: 10),
                   Text('Mike'),
                 ],
@@ -418,10 +434,14 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           readOnly: true,
           onTap: () => _selectDate(context),
           decoration: InputDecoration(
-            labelText: _selectedDate != null
-                ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-                : 'Select Date',
-            prefixIcon: Icon(Icons.calendar_today, color: Colors.deepPurple.shade300),
+            labelText:
+                _selectedDate != null
+                    ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
+                    : 'Select Date',
+            prefixIcon: Icon(
+              Icons.calendar_today,
+              color: Colors.deepPurple.shade300,
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
           validator: (value) {
@@ -436,10 +456,14 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           readOnly: true,
           onTap: () => _selectTime(context),
           decoration: InputDecoration(
-            labelText: _selectedTime != null
-                ? _selectedTime!.format(context)
-                : 'Select Time',
-            prefixIcon: Icon(Icons.access_time, color: Colors.deepPurple.shade300),
+            labelText:
+                _selectedTime != null
+                    ? _selectedTime!.format(context)
+                    : 'Select Time',
+            prefixIcon: Icon(
+              Icons.access_time,
+              color: Colors.deepPurple.shade300,
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
           validator: (value) {
@@ -469,28 +493,31 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 2,
         iconTheme: IconThemeData(
-          color: isDarkMode ? Colors.deepPurple.shade300 : Colors.deepPurple.shade300,
+          color:
+              isDarkMode
+                  ? Colors.deepPurple.shade300
+                  : Colors.deepPurple.shade300,
         ),
         actions: [
           _isSubmitting
               ? Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Center(
-              child: SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  color: Colors.deepPurple.shade300,
-                  strokeWidth: 2,
+                padding: const EdgeInsets.all(8.0),
+                child: Center(
+                  child: SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.deepPurple.shade300,
+                      strokeWidth: 2,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          )
+              )
               : IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _submitForm,
-            color: Colors.deepPurple.shade300,
-          ),
+                icon: const Icon(Icons.check),
+                onPressed: _submitForm,
+                color: Colors.deepPurple.shade300,
+              ),
         ],
       ),
       body: Padding(
@@ -556,22 +583,22 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                       disabledBackgroundColor: Colors.grey,
                     ),
                     child:
-                    _isSubmitting
-                        ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                        : const Text(
-                      'Submit Job',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white,
-                      ),
-                    ),
+                        _isSubmitting
+                            ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                            : const Text(
+                              'Submit Job',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
                   ),
                 ),
               ],
