@@ -45,7 +45,14 @@ dependencies:
   intl: ^0.20.2
   google_fonts:
   animations: ^2.0.8
+  google_sign_in: ^5.4.0
   lucide_icons:
+  url_launcher: ^6.3.1
+  file_picker: ^9.2.1
+
+
+
+
 
   # PDF functionality
   pdf: ^3.10.7
@@ -68,7 +75,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/images/logo.jpg"
+  image_path: "assets/images/icon1.jpg"
+  adaptive_icon_background: "#ffffff"
+
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

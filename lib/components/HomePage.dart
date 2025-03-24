@@ -13,7 +13,9 @@ import '../auth/Login.dart';
 import '../pages/Add_customer.dart';
 // import '../pages/Payment.dart';
 import '../pages/add_newjob.dart';
+import '../pages/billingpage.dart';
 import '../pages/customers.dart';
+import '../pages/emailpage.dart';
 import '../pages/total_call.dart';
 
 void main() {
@@ -747,9 +749,33 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 _buildMoreItem(Icons.settings, 'Settings', context),
-                _buildMoreItem(Icons.payment, 'Billing', context),
+                _buildMoreItem(
+                    Icons.payment,
+                    'Billing',
+                    context,
+                    onTap:(){
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                      builder:(context)=>BillingPage(),
+                      ),
+                      );
+          }
+                ),
                 _buildMoreItem(Icons.person, 'Active Agents', context),
-                _buildMoreItem(Icons.email, 'Email', context),
+                _buildMoreItem(
+                  Icons.person,
+                  'Email',
+                  context,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>  EmailPage (),
+                      ),
+                    );
+                  },
+                ),
                 _buildMoreItem(
                   Icons.person,
                   'Profile',
