@@ -54,8 +54,9 @@ class _TotalCallPageState extends State<TotalCallPage> {
   // final AudioPlayer _audioPlayer = AudioPlayer();
   // bool isPlaying = false;
   Future<void> _refreshCalls() async {
+    calls = [];
     UserService().fetchAllCalls();
-    print("refresh calls");
+    print("refresh calls ${UserService().agentId}");
     // Implement refresh logic here, for example:
     // await UserService().fetchAllCalls();
     setState(() {
