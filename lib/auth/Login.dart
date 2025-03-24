@@ -9,7 +9,7 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 void saveUserData(Map<String, dynamic> data) {
   UserService().setUserData(data);
   String agentId = data["agent_id"] ?? "";
-  print("agentId ---------  $agentId");
+
   if (agentId != "") {
     getAllCalls(agentId);
     getAllJobs(agentId);

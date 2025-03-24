@@ -197,36 +197,47 @@ class _JobsPageState extends State<JobsPage> {
           ),
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 2,
-        actions: [
-          // Add Job button
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.add, color: Colors.white, size: 18),
-              label:
-                  const SizedBox.shrink(), // Replacing Text with SizedBox.shrink()
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurpleAccent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 2,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-              ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const AddNewJobPage(),
-                  ),
-                );
-              },
-            ),
+
+        elevation: 0,
+      ),
+      backgroundColor: bgColor,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddNewJobPage()),
+          );
+        },
+        backgroundColor: const Color(0xFF7B61FF),
+        elevation: 4,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(
+          'Add Job',
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          _buildStatusFilter(isDarkMode),
+          Expanded(
+            child:
+                filteredJobs.isEmpty
+                    ? _buildEmptyState(isDarkMode)
+                    : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                      itemCount: filteredJobs.length,
+                      itemBuilder: (context, index) {
+                        return _buildJobCard(
+                          filteredJobs[index],
+                          context,
+                          isDarkMode,
+                          jobs.indexOf(filteredJobs[index]),
+                        );
+                      },
+                    ),
           ),
         ],
       ),

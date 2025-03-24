@@ -56,7 +56,6 @@ class _TotalCallPageState extends State<TotalCallPage> {
   Future<void> _refreshCalls() async {
     calls = [];
     UserService().fetchAllCalls();
-    print("refresh calls ${UserService().agentId}");
     // Implement refresh logic here, for example:
     // await UserService().fetchAllCalls();
     setState(() {
