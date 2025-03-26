@@ -6,6 +6,8 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import 'package:tradesmate_flutter/pages/editCustomerPage.dart';
 
+import '../components/HomePage.dart';
+
 class CustomersPage extends StatefulWidget {
   const CustomersPage({super.key});
 
@@ -72,6 +74,16 @@ class _CustomersPageState extends State<CustomersPage> {
         ),
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back),
+          color: isDarkMode ? Colors.white : Colors.black,
+          onPressed: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => MainScreen()),
+            );
+          }, // Simple back navigation
+        ),
       ),
       backgroundColor: bgColor,
       floatingActionButton: FloatingActionButton.extended(
