@@ -95,48 +95,48 @@ class _LoginPageState extends State<LoginPage> {
                 Center(
                   child: Column(
                     children: [
-                      Container(
-                        height: 120,
-                        width: 120,
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.deepPurple.shade300 .withOpacity(0.1),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          'assets/images/logo.jpg',
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.build_rounded,
-                              color: Colors.deepPurple.shade300 ,
-                              size: 60,
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 24),
+                      // Container(
+                      //   height: 120,
+                      //   width: 120,
+                      //   padding: const EdgeInsets.all(8),
+                      //   decoration: BoxDecoration(
+                      //     color: Colors.white,
+                      //     borderRadius: BorderRadius.circular(20),
+                      //     boxShadow: [
+                      //       BoxShadow(
+                      //         color: Colors.deepPurple.shade300 .withOpacity(0.1),
+                      //         blurRadius: 15,
+                      //         offset: const Offset(0, 5),
+                      //       ),
+                      //     ],
+                      //   ),
+                        // child: Image.asset(
+                        //   'assets/images/logo.jpg',
+                        //   fit: BoxFit.contain,
+                        //   errorBuilder: (context, error, stackTrace) {
+                        //     return Icon(
+                        //       Icons.build_rounded,
+                        //       color: Colors.deepPurple.shade300 ,
+                        //       size: 60,
+                        //     );
+                        //   },
+                        // ),
+                      // ),
+                       const SizedBox(height: 30),
                        Text(
-                        'TradesMate',
+                        'TradesMate ',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 50,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,
-                          color: Colors.deepPurple.shade900 ,
+                          color: Colors.deepPurple.shade300 ,
                         ),
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 40),
+                const SizedBox(height: 80),
 
                 // Welcome text
                 Text(

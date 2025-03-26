@@ -147,7 +147,7 @@ class _MainScreenState extends State<MainScreen> {
               icon: Icon(Icons.call),
               label: 'Call History',
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Job'),
+            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'All Job'),
             BottomNavigationBarItem(
               icon: Icon(Icons.people),
               label: 'Customers',
