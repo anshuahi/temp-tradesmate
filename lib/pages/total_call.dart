@@ -5,6 +5,8 @@ import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/call.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
+import '../components/HomePage.dart';
+
 class TotalCallPage extends StatefulWidget {
   @override
   _TotalCallPageState createState() => _TotalCallPageState();
@@ -54,8 +56,8 @@ class _TotalCallPageState extends State<TotalCallPage> {
   // final AudioPlayer _audioPlayer = AudioPlayer();
   // bool isPlaying = false;
   Future<void> _refreshCalls() async {
+    calls = [];
     UserService().fetchAllCalls();
-    print("refresh calls");
     // Implement refresh logic here, for example:
     // await UserService().fetchAllCalls();
     setState(() {
@@ -101,7 +103,17 @@ class _TotalCallPageState extends State<TotalCallPage> {
         backgroundColor: isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: Colors.deepPurpleAccent),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back),
+          color: Colors.deepPurpleAccent,
+          onPressed: () {
+            // Navigate to MainScreen instead of just popping
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => MainScreen()),
+            );
+          },
+        ),
       ),
       body: Column(
         children: [

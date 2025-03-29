@@ -13,7 +13,9 @@ import '../auth/Login.dart';
 import '../pages/Add_customer.dart';
 // import '../pages/Payment.dart';
 import '../pages/add_newjob.dart';
+import '../pages/billingpage.dart';
 import '../pages/customers.dart';
+import '../pages/emailpage.dart';
 import '../pages/total_call.dart';
 
 void main() {
@@ -145,7 +147,7 @@ class _MainScreenState extends State<MainScreen> {
               icon: Icon(Icons.call),
               label: 'Call History',
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Job'),
+            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'All Job'),
             BottomNavigationBarItem(
               icon: Icon(Icons.people),
               label: 'Customers',
@@ -346,21 +348,22 @@ class DashboardPage extends StatelessWidget {
     final List<Map<String, String>> scheduleItems = [
       {
         'time': '10:30 AM',
-        'title': 'Meeting with Client',
+        'title': 'Meeting with James',
         'address': '123 Main St, New York, NY',
         'description': 'Discuss project updates and next steps.',
       },
       {
         'time': '2:30 PM',
-        'title': 'Lunch Break',
+        'title': 'Fix AC',
         'address': '456 Elm St, New York, NY',
-        'description': 'Enjoy a quick lunch at the café.',
+        'description': 'HVAC Technician needed. Cooler fan not working.',
       },
       {
         'time': '4:00 PM',
-        'title': 'Team Meeting',
+        'title': 'Garage Door Repair',
         'address': '789 Oak St, New York, NY',
-        'description': 'Review progress and assign tasks.',
+        'description':
+            'Garage door technician required. Garage door opener malfunctioning.',
       },
     ];
 
@@ -746,9 +749,33 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 _buildMoreItem(Icons.settings, 'Settings', context),
-                _buildMoreItem(Icons.payment, 'Billing', context),
+                _buildMoreItem(
+                    Icons.payment,
+                    'Billing',
+                    context,
+                    onTap:(){
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                      builder:(context)=>BillingPage(),
+                      ),
+                      );
+          }
+                ),
                 _buildMoreItem(Icons.person, 'Active Agents', context),
-                _buildMoreItem(Icons.email, 'Email', context),
+                _buildMoreItem(
+                  Icons.person,
+                  'Email',
+                  context,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>  EmailPage (),
+                      ),
+                    );
+                  },
+                ),
                 _buildMoreItem(
                   Icons.person,
                   'Profile',

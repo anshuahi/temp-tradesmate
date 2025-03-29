@@ -20,7 +20,7 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
+  String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
    // "http://localhost:5001/";
   factory UserService() {
     return _instance;

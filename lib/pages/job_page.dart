@@ -7,6 +7,8 @@ import 'package:tradesmate_flutter/pages/add_newjob.dart';
 import 'package:tradesmate_flutter/pages/editJobPage.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 
+import '../components/HomePage.dart';
+
 class JobsPage extends StatefulWidget {
   const JobsPage({Key? key}) : super(key: key);
 
@@ -375,18 +377,28 @@ class _JobsPageState extends State<JobsPage> {
     final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Jobs',
-          style: GoogleFonts.poppins(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+        appBar: AppBar(
+          title: Text(
+            'Jobs',
+            style: GoogleFonts.poppins(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: isDarkMode ? Colors.white : Colors.black,
+            ),
+          ),
+          backgroundColor: isDarkMode ? Colors.black : Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back),
             color: isDarkMode ? Colors.white : Colors.black,
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => MainScreen()),
+              );
+            },
           ),
         ),
-        backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 0,
-      ),
       backgroundColor: bgColor,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
