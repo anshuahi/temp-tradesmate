@@ -58,6 +58,7 @@ Future<bool> updateCustomer(String? customerId, {
   required String email,
   required String phone,
   required String address,
+  required String notes,
 }) async {
   if (customerId == null || customerId.isEmpty) {
     return false;
@@ -72,6 +73,7 @@ Future<bool> updateCustomer(String? customerId, {
     'email': email,
     'phone': phone,
     'address': address,
+    'notes' : notes,
   };
 
   try {
