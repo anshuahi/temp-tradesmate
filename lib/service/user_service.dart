@@ -20,9 +20,8 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-   //"http://localhost:5001/";
+   // "http://localhost:5001/";
   factory UserService() {
     return _instance;
   }
@@ -41,7 +40,6 @@ class UserService {
       email: data['email'],
       credits: data['credit'].toDouble(),
     );
-    agentId = user!.agent_id;
     _userData = data;
   }
 

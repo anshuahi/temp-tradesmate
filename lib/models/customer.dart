@@ -19,6 +19,7 @@ class Customer {
 
   factory Customer.fromJson(Map<String, dynamic> json) {
     return Customer(
+      id: json['_id'] ?? '',
       name: json["name"],
       phone: json["phone"],
       email: json["email"],
