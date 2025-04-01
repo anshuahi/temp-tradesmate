@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/components/invoice_pdf_generator.dart';
+import 'package:tradesmate_flutter/api-integration/get-customer-details.dart'; // Add this import
+import 'package:tradesmate_flutter/models/customer.dart'; // Add this import
+import 'package:tradesmate_flutter/service/user_service.dart'; // Add this import
+import 'package:lucide_icons/lucide_icons.dart'; // Add this import for icons
 
 class InvoiceItem {
   final String description;
@@ -37,11 +41,45 @@ class _InvoicePageState extends State<InvoicePage> {
   List<InvoiceItem> _items = [];
   final _currencyFormat = NumberFormat.currency(symbol: '\$');
 
+  // Add customer selection variables
+  bool _isLoadingCustomers = true;
+  List<Customer> _customers = [];
+  Customer? _selectedCustomer;
+  bool _isUsingExistingCustomer = false;
+
   @override
   void initState() {
     super.initState();
     _invoiceNumberController.text =
     'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(0, 10)}';
+    _loadCustomers(); // Load customers when the page initializes
+  }
+
+  // Add method to load customers
+  Future<void> _loadCustomers() async {
+    setState(() {
+      _isLoadingCustomers = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final customersList = await getAllCustomers(agentId);
+        setState(() {
+          _customers = customersList;
+          _isLoadingCustomers = false;
+        });
+      } else {
+        setState(() {
+          _isLoadingCustomers = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading customers: $e");
+      setState(() {
+        _isLoadingCustomers = false;
+      });
+    }
   }
 
   @override
@@ -240,6 +278,185 @@ class _InvoicePageState extends State<InvoicePage> {
         SnackBar(content: Text('Error generating PDF: $e')),
       );
     }
+  }
+
+  // Add customer dropdown widget
+  Widget _buildCustomerDropdown(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Select Existing Customer',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+              ),
+            ),
+            TextButton.icon(
+              icon: Icon(
+                _isUsingExistingCustomer ? Icons.add : Icons.people,
+                color: Colors.deepPurple.shade300,
+                size: 16,
+              ),
+              label: Text(
+                _isUsingExistingCustomer ? 'Enter Manually' : 'Use Existing',
+                style: TextStyle(
+                  color: Colors.deepPurple.shade300,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onPressed: () {
+                setState(() {
+                  _isUsingExistingCustomer = !_isUsingExistingCustomer;
+                  // Clear fields if switching to manual entry
+                  if (!_isUsingExistingCustomer) {
+                    _selectedCustomer = null;
+                    _customerNameController.clear();
+                    _customerEmailController.clear();
+                    _customerAddressController.clear();
+                  }
+                });
+              },
+            ),
+          ],
+        ),
+        if (_isUsingExistingCustomer) ...[
+          const SizedBox(height: 12),
+          _isLoadingCustomers
+              ? const Center(
+            child: SizedBox(
+              height: 24,
+              width: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            ),
+          )
+              : DropdownButtonFormField<String>(
+            value: _selectedCustomer?.id,
+            decoration: InputDecoration(
+              hintText: 'Select customer',
+              prefixIcon: Icon(Icons.business, color: Colors.deepPurple.shade300),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            ),
+            icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
+            elevation: 16,
+            isExpanded: true,
+            style: TextStyle(
+              color: isDarkMode ? Colors.white : Colors.black87,
+              fontSize: 16,
+            ),
+            dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
+            validator: (value) {
+              if (_isUsingExistingCustomer && (value == null || value.isEmpty)) {
+                return 'Please select a customer';
+              }
+              return null;
+            },
+            onChanged: (String? newValue) {
+              setState(() {
+                if (newValue != null) {
+                  // Find the customer with the matching ID
+                  _selectedCustomer = _customers.firstWhere(
+                        (customer) => customer.id == newValue,
+                    orElse: () => _customers.first,
+                  );
+                  // Populate the customer fields
+                  _customerNameController.text = _selectedCustomer!.name;
+                  _customerEmailController.text = _selectedCustomer!.email;
+                  _customerAddressController.text = _selectedCustomer!.address;
+                }
+              });
+            },
+            items: [
+              // Customer items
+              ..._customers.map((Customer customer) {
+                return DropdownMenuItem<String>(
+                  value: customer.id,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.business,
+                        color: Colors.deepPurple.shade300,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          customer.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ],
+          ),
+          if (_selectedCustomer != null)
+            _buildCustomerDetails(isDarkMode),
+        ],
+      ],
+    );
+  }
+
+  // Add method to display customer details
+  Widget _buildCustomerDetails(bool isDarkMode) {
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDarkMode ? Colors.grey[850] : Colors.grey[100],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isDarkMode ? Colors.grey[700]! : Colors.grey[300]!,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Customer Details',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildDetailRow(LucideIcons.phone, _selectedCustomer!.phone, isDarkMode),
+          const SizedBox(height: 4),
+          _buildDetailRow(LucideIcons.mail, _selectedCustomer!.email, isDarkMode),
+          const SizedBox(height: 4),
+          _buildDetailRow(LucideIcons.mapPin, _selectedCustomer!.address, isDarkMode),
+        ],
+      ),
+    );
+  }
+
+  // Add method to build detail row for customer info
+  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Colors.deepPurple.shade300, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            detail,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -592,8 +809,10 @@ class _InvoicePageState extends State<InvoicePage> {
     );
   }
 
-  // Customer information block
+  // Modified customer information block to include customer selection
   Widget _buildCustomerInfo() {
+    bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -602,48 +821,56 @@ class _InvoicePageState extends State<InvoicePage> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         SizedBox(height: 8),
-        TextFormField(
-          controller: _customerNameController,
-          decoration: InputDecoration(
-            labelText: 'Customer Name',
-            border: OutlineInputBorder(),
+
+        // Add the customer dropdown here
+        _buildCustomerDropdown(isDarkMode),
+        SizedBox(height: 16),
+
+        // Only show these fields if not using existing customer
+        if (!_isUsingExistingCustomer) ...[
+          TextFormField(
+            controller: _customerNameController,
+            decoration: InputDecoration(
+              labelText: 'Customer Name',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter customer name';
+              }
+              return null;
+            },
           ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter customer name';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _customerEmailController,
-          decoration: InputDecoration(
-            labelText: 'Email',
-            border: OutlineInputBorder(),
+          SizedBox(height: 8),
+          TextFormField(
+            controller: _customerEmailController,
+            decoration: InputDecoration(
+              labelText: 'Email',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter email';
+              }
+              return null;
+            },
           ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter email';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _customerAddressController,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: 'Address',
-            border: OutlineInputBorder(),
+          SizedBox(height: 8),
+          TextFormField(
+            controller: _customerAddressController,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: 'Address',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter address';
+              }
+              return null;
+            },
           ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter address';
-            }
-            return null;
-          },
-        ),
+        ],
       ],
     );
   }
