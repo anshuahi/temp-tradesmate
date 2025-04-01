@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/components/estimate_pdf_generator.dart';
+import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
+import 'package:tradesmate_flutter/models/customer.dart';
+import 'package:tradesmate_flutter/pages/Add_customer.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 class EstimatePage extends StatefulWidget {
   const EstimatePage({Key? key}) : super(key: key);
@@ -31,6 +36,13 @@ class _EstimatePageState extends State<EstimatePage> {
   final TextEditingController _itemUnitPriceController =
       TextEditingController();
 
+
+  // Customer selection variables
+  bool _isLoadingCustomers = true;
+  List<Customer> _customers = [];
+  Customer? _selectedCustomer;
+  String? _customerId;
+
   double get _subtotal => _items.fold(0, (sum, item) => sum + item.total);
   double get _tax => _subtotal * 0.1; // 10% tax rate
   double get _total => _subtotal + _tax;
@@ -38,7 +50,53 @@ class _EstimatePageState extends State<EstimatePage> {
   @override
   void initState() {
     super.initState();
+    _loadCustomers();
   }
+
+  // Load customers from API
+  Future<void> _loadCustomers() async {
+    setState(() {
+      _isLoadingCustomers = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final customersList = await getAllCustomers(agentId);
+        setState(() {
+          _customers = customersList;
+          _isLoadingCustomers = false;
+        });
+      } else {
+        setState(() {
+          _isLoadingCustomers = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading customers: $e");
+      setState(() {
+        _isLoadingCustomers = false;
+      });
+    }
+  }
+
+  // Navigate to add customer page
+  void _navigateToAddCustomer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddCustomerPage(
+          onCustomerAdded: (Map<String, String> customer) {
+            // Handle customer addition logic here
+          },
+        ),
+      ),
+    ).then((_) {
+      // Refresh customer list after adding new customer
+      _loadCustomers();
+    });
+  }
+
 
   @override
   void dispose() {
@@ -114,7 +172,18 @@ class _EstimatePageState extends State<EstimatePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildSectionTitle('Customer Information'),
-              _buildCustomerInfoSection(),
+              // Replace the old customer info section with the new card
+              _isLoadingCustomers
+                  ? _buildFormCard(
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+                isDarkMode: isDark,
+              )
+                  : _buildCustomerCard(isDark),
               const SizedBox(height: 24),
 
               _buildSectionTitle('Estimate Date'),
@@ -285,66 +354,418 @@ class _EstimatePageState extends State<EstimatePage> {
     );
   }
 
-  Widget _buildCustomerInfoSection() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildAddCustomerButton() {
+    return ElevatedButton.icon(
+      onPressed: _navigateToAddCustomer,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.deepPurple.shade300,
+        elevation: 4,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: const Icon(Icons.add, color: Colors.white, size: 16),
+      label: Text(
+        'Add Customer',
+        style: GoogleFonts.inter(
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerInfoSection({required bool isDarkMode}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Customer',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+              ),
+            ),
+            _buildAddCustomerButton(),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _isLoadingCustomers
+            ? const Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          ),
+        )
+            : DropdownButtonFormField<String>(
+          value: _selectedCustomer?.id,
+          decoration: InputDecoration(
+            hintText: 'Select customer',
+            prefixIcon: Icon(Icons.business, color: Colors.deepPurple.shade300),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
+          elevation: 16,
+          isExpanded: true,
+          style: TextStyle(
+            color: isDarkMode ? Colors.white : Colors.black87,
+            fontSize: 16,
+          ),
+          dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please select a customer';
+            }
+            return null;
+          },
+          onChanged: (String? newValue) {
+            setState(() {
+              if (newValue != null) {
+                // Find the customer with the matching ID
+                _selectedCustomer = _customers.firstWhere(
+                      (customer) => customer.id == newValue,
+                  orElse: () => _customers.first,
+                );
+                _customerNameController.text = _selectedCustomer!.name;
+              }
+            });
+          },
+          items: [
+            // Divider when we have customers
+            if (_customers.isNotEmpty)
+              DropdownMenuItem<String>(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Existing Customers:',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Customer items
+            ..._customers.map((Customer customer) {
+              return DropdownMenuItem<String>(
+                value: customer.id,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.business,
+                      color: Colors.deepPurple.shade300,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        customer.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ],
+        ),
+      ],
+    );
+  }
+
+
+  // Build detail row for customer info (similar to customers page)
+  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF7B61FF), size: 16),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            detail,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Build customer card with expandable details
+  Widget _buildCustomerCard(bool isDarkMode) {
+    if (_selectedCustomer == null) {
+      return _buildFormCard(
+        child: _buildCustomerDropdown(isDarkMode),
+        isDarkMode: isDarkMode,
+      );
+    }
+
+    // If a customer is selected, show an expandable card with details
+    final mainColor = const Color(0xFF7B61FF);
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+
+    // Get customer initials for avatar (similar to customers page)
+    final initials = _selectedCustomer!.name.isNotEmpty
+        ? _selectedCustomer!.name
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .join('')
+        : '?';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[850] : Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          TextFormField(
-            controller: _customerNameController,
-            style: GoogleFonts.poppins(),
-            decoration: InputDecoration(
-              labelText: 'Customer Name',
-              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              prefixIcon: Icon(Icons.person_outline, color: kPrimaryColor),
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
             ),
-            validator:
-                (value) => value!.isEmpty ? 'Please enter customer name' : null,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () {
-                    // Show customer selection dialog
-                  },
-                  icon: const Icon(Icons.people_outline, color: kPrimaryColor),
-                  label: Text(
-                    'Select Existing Customer',
-                    style: GoogleFonts.poppins(color: kPrimaryColor),
-                  ),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(color: kPrimaryColor),
+            childrenPadding: EdgeInsets.zero,
+            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
+            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
+            title: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: mainColor,
+                  radius: 24,
+                  child: Text(
+                    initials.length > 2 ? initials.substring(0, 2) : initials,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
                     ),
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _selectedCustomer!.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Customer',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: isDarkMode ? Colors.white54 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.edit, color: mainColor, size: 20),
+                  onPressed: () {
+                    // Clear selection to allow picking a different customer
+                    setState(() {
+                      _selectedCustomer = null;
+                      _customerId = null;
+                      _customerNameController.text = "";
+                    });
+                  },
+                ),
+              ],
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 24),
+                    _buildDetailRow(
+                      LucideIcons.phone,
+                      _selectedCustomer!.phone,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mail,
+                      _selectedCustomer!.email,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mapPin,
+                      _selectedCustomer!.address,
+                      isDarkMode,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  // Add this helper method for form cards
+  Widget _buildFormCard({required Widget child, required bool isDarkMode}) {
+    return Card(
+      color: isDarkMode ? Colors.grey[900] : Colors.white,
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(padding: const EdgeInsets.all(12.0), child: child),
+    );
+  }
+
+  // Update the customer dropdown method
+  Widget _buildCustomerDropdown(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Customer',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+              ),
+            ),
+            _buildAddCustomerButton(),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _isLoadingCustomers
+            ? const Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          ),
+        )
+            : DropdownButtonFormField<String>(
+          value: _selectedCustomer?.id,
+          decoration: InputDecoration(
+            hintText: 'Select customer',
+            prefixIcon: Icon(Icons.business, color: Colors.deepPurple.shade300),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
+          elevation: 16,
+          isExpanded: true,
+          style: TextStyle(
+            color: isDarkMode ? Colors.white : Colors.black87,
+            fontSize: 16,
+          ),
+          dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please select a customer';
+            }
+            return null;
+          },
+          onChanged: (String? newValue) {
+            setState(() {
+              if (newValue != null) {
+                // Find the customer with the matching ID
+                _selectedCustomer = _customers.firstWhere(
+                      (customer) => customer.id == newValue,
+                  orElse: () => _customers.first,
+                );
+                _customerNameController.text = _selectedCustomer!.name;
+              }
+            });
+          },
+          items: [
+            // Divider when we have customers
+            if (_customers.isNotEmpty)
+              DropdownMenuItem<String>(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Existing Customers:',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Customer items
+            ..._customers.map((Customer customer) {
+              return DropdownMenuItem<String>(
+                value: customer.id,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.business,
+                      color: Colors.deepPurple.shade300,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        customer.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ],
+        ),
+      ],
+    );
+  }
+
+
 
   Widget _buildEstimateDetailsSection() {
     final isDark = Theme.of(context).brightness == Brightness.dark;

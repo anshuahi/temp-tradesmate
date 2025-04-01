@@ -96,3 +96,39 @@ Future<bool> updateCustomer(String? customerId, {
     return false;
   }
 }
+
+
+//delete customer
+Future<bool> deleteCustomerByIndex(int index) async {
+  final Customer = UserService().getCustomers[index];
+  final CustomerId = Customer.id;
+
+  if (CustomerId == null || CustomerId.isEmpty) {
+    return false;
+  }
+
+  return await deleteCustomer(CustomerId);
+}
+
+// helper method that does the actual API call to delete a Customer
+Future<bool> deleteCustomer(String CustomerId) async {
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/Customers/delete/$CustomerId',
+  );
+
+  try {
+    final response = await http.delete(
+      url,
+      headers: {'Content-Type': 'application/json'},
+    );
+
+    if (response.statusCode == 200) {
+      UserService().removeCustomer(CustomerId);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}

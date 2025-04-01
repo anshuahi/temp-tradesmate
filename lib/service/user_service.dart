@@ -20,8 +20,8 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-  String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-   // "http://localhost:5001/";
+  String baseUrl = //"https://mern-tradesmate-backend.onrender.com/";
+    "http://localhost:5001/";
   factory UserService() {
     return _instance;
   }
@@ -107,6 +107,14 @@ class UserService {
     if (index != -1) {
       allCustomers[index] = updatedCustomer;
     }
+  }
+
+  // method to remove a customer from the local list
+  void removeCustomer(String? customerId) {
+    if (customerId == null || customerId.isEmpty) return;
+
+    allCustomers.removeWhere((customer) => customer.id == customerId);
+    setScheduledJobs();
   }
 
   List<Customer> get getCustomers => allCustomers;

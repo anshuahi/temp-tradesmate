@@ -16,6 +16,15 @@ class _TotalCallPageState extends State<TotalCallPage> {
   String _searchQuery = '';
   final AudioPlayer _audioPlayer = AudioPlayer();
   int currentlyPlayingIndex = -1;
+  // Filter-related variables
+  Set<String> _selectedSentiments = {};
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  // Add these to the top of your _TotalCallPageState class with other variables
+  final TextEditingController _startDateController = TextEditingController(text: 'From');
+  final TextEditingController _endDateController = TextEditingController(text: 'To');
+
   String _formatTimestamp(String timestamp) {
     // Convert timestamp to readable time format
     try {
@@ -48,43 +57,115 @@ class _TotalCallPageState extends State<TotalCallPage> {
   @override
   void dispose() {
     _audioPlayer.dispose();
+    _startDateController.dispose();
+    _endDateController.dispose();
     super.dispose();
   }
 
   AllCall? allCalls = UserService().getAllCall;
   List<Call> calls = UserService().getAllCall?.calls ?? [];
-  // final AudioPlayer _audioPlayer = AudioPlayer();
-  // bool isPlaying = false;
+
   Future<void> _refreshCalls() async {
-    calls = [];
     UserService().fetchAllCalls();
-    // Implement refresh logic here, for example:
-    // await UserService().fetchAllCalls();
     setState(() {
+      // Get the base call list
       calls = UserService().getAllCall?.calls ?? [];
-      // print("calls fetched ${calls.length}");
-      // Call call = calls.removeLast();
-      // calls = List.of([call]);
-      // print("calls updated ${calls.length}");
     });
   }
+
+  // Method to apply all active filters
+  void _applyFilters() {
+    setState(() {
+      // Start with all calls
+      calls = UserService().getAllCall?.calls ?? [];
+
+      // Filter by sentiment if any are selected
+      if (_selectedSentiments.isNotEmpty) {
+        calls = calls.where((call) => _selectedSentiments.contains(call.sentiment)).toList();
+      }
+
+      // Filter by date range
+      if (_startDate != null) {
+        calls = calls.where((call) {
+          try {
+            int timeInt = int.parse(call.startTimestamp);
+            DateTime callDate = DateTime.fromMillisecondsSinceEpoch(timeInt);
+            return callDate.isAfter(_startDate!) || callDate.isAtSameMomentAs(_startDate!);
+          } catch (e) {
+            return false;
+          }
+        }).toList();
+      }
+
+      if (_endDate != null) {
+        calls = calls.where((call) {
+          try {
+            int timeInt = int.parse(call.startTimestamp);
+            DateTime callDate = DateTime.fromMillisecondsSinceEpoch(timeInt);
+            // Add one day to end date to include the entire day
+            DateTime endDatePlusOne = _endDate!.add(Duration(days: 1));
+            return callDate.isBefore(endDatePlusOne);
+          } catch (e) {
+            return false;
+          }
+        }).toList();
+      }
+
+      // Apply the search query filter if it exists
+      if (_searchQuery.isNotEmpty) {
+        calls = calls.where(
+              (call) =>
+          call.fromNumber.toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
+              call.callSummary.toLowerCase().contains(
+                _searchQuery.toLowerCase(),
+              ),
+        ).toList();
+      }
+    });
+
+    // Close the bottom sheet after applying filters
+    Navigator.pop(context);
+  }
+
+  // Reset all filters
+  void _resetFilters() {
+    setState(() {
+      _selectedSentiments = {};
+      _startDate = null;
+      _endDate = null;
+      _searchQuery = '';
+      calls = UserService().getAllCall?.calls ?? [];
+
+      // Reset the date controllers
+      _startDateController.text = 'From';
+      _endDateController.text = 'To';
+    });
+
+    // Close the bottom sheet after resetting filters
+    Navigator.pop(context);
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
     // Filter calls based on search query
+    List<Call> filteredCalls = calls;
+
     if (_searchQuery.isNotEmpty) {
-      calls =
-          calls
-              .where(
-                (call) =>
-                    call.fromNumber.toLowerCase().contains(
-                      _searchQuery.toLowerCase(),
-                    ) ||
-                    call.callSummary.toLowerCase().contains(
-                      _searchQuery.toLowerCase(),
-                    ),
-              )
-              .toList();
+      filteredCalls = calls
+          .where(
+            (call) =>
+        call.fromNumber.toLowerCase().contains(
+          _searchQuery.toLowerCase(),
+        ) ||
+            call.callSummary.toLowerCase().contains(
+              _searchQuery.toLowerCase(),
+            ),
+      )
+          .toList();
     }
 
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -189,16 +270,16 @@ class _TotalCallPageState extends State<TotalCallPage> {
                 ),
                 prefixIcon: Icon(Icons.search, color: Colors.deepPurpleAccent),
                 suffixIcon:
-                    _searchQuery.isNotEmpty
-                        ? IconButton(
-                          icon: Icon(Icons.clear, color: Colors.grey),
-                          onPressed: () {
-                            setState(() {
-                              _searchQuery = '';
-                            });
-                          },
-                        )
-                        : null,
+                _searchQuery.isNotEmpty
+                    ? IconButton(
+                  icon: Icon(Icons.clear, color: Colors.grey),
+                  onPressed: () {
+                    setState(() {
+                      _searchQuery = '';
+                    });
+                  },
+                )
+                    : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -243,7 +324,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
                   ],
                 ),
                 Text(
-                  '${calls.length} calls',
+                  '${filteredCalls.length} calls',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
@@ -256,29 +337,29 @@ class _TotalCallPageState extends State<TotalCallPage> {
           // Call List
           Expanded(
             child:
-                calls.isEmpty
-                    ? _buildEmptyState(isDarkMode)
-                    : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: calls.length,
-                      itemBuilder: (context, index) {
-                        bool isPlaying = (currentlyPlayingIndex == index);
-                        final call = calls[index];
-                        return CallEntry(
-                          name: call.fromNumber,
-                          number: call.fromNumber,
-                          time: _formatTimestamp(call.startTimestamp),
-                          sentiment: call.sentiment,
-                          summary: call.callSummary,
-                          recordingUrl: call.recordingUrl,
-                          transcript: call.transcript,
-                          isDarkMode: isDarkMode,
-                          isPlaying: isPlaying,
-                          onPlayPause:
-                              () => _togglePlayPause(index, call.recordingUrl),
-                        );
-                      },
-                    ),
+            filteredCalls.isEmpty
+                ? _buildEmptyState(isDarkMode)
+                : ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: filteredCalls.length,
+              itemBuilder: (context, index) {
+                bool isPlaying = (currentlyPlayingIndex == index);
+                final call = filteredCalls[index];
+                return CallEntry(
+                  name: call.fromNumber,
+                  number: call.fromNumber,
+                  time: _formatTimestamp(call.startTimestamp),
+                  sentiment: call.sentiment,
+                  summary: call.callSummary,
+                  recordingUrl: call.recordingUrl,
+                  transcript: call.transcript,
+                  isDarkMode: isDarkMode,
+                  isPlaying: isPlaying,
+                  onPlayPause:
+                      () => _togglePlayPause(index, call.recordingUrl),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -292,7 +373,13 @@ class _TotalCallPageState extends State<TotalCallPage> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
-            builder: (context) => _buildFilterSheet(context, isDarkMode),
+            builder: (context) {
+              return StatefulBuilder(
+                builder: (BuildContext context, StateSetter setModalState) {
+                  return _buildFilterSheet(context, isDarkMode, setModalState);
+                },
+              );
+            },
           );
         },
       ),
@@ -300,13 +387,13 @@ class _TotalCallPageState extends State<TotalCallPage> {
   }
 
   Widget _buildStatItem(
-    BuildContext context,
-    String count,
-    String label,
-    Color color,
-    IconData icon,
-    bool isDarkMode,
-  ) {
+      BuildContext context,
+      String count,
+      String label,
+      Color color,
+      IconData icon,
+      bool isDarkMode,
+      ) {
     return Column(
       children: [
         Container(
@@ -375,14 +462,9 @@ class _TotalCallPageState extends State<TotalCallPage> {
     );
   }
 
-  Widget _buildFilterSheet(BuildContext context, bool isDarkMode) {
+  Widget _buildFilterSheet(BuildContext context, bool isDarkMode, StateSetter setModalState) {
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        24,
-        24,
-        16,
-      ), // Reduce bottom padding from 24 to 16
+      padding: EdgeInsets.fromLTRB(24, 24, 24, 16),
       height: MediaQuery.of(context).size.height * 0.5,
       decoration: BoxDecoration(
         color: isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
@@ -419,7 +501,14 @@ class _TotalCallPageState extends State<TotalCallPage> {
             ),
           ),
           SizedBox(height: 8),
-          _buildFilterChips(isDarkMode),
+          Wrap(
+            spacing: 8,
+            children: [
+              _buildFilterChip('Positive', Colors.green, isDarkMode, setModalState),
+              _buildFilterChip('Neutral', Colors.orange, isDarkMode, setModalState),
+              _buildFilterChip('Negative', Colors.red, isDarkMode, setModalState),
+            ],
+          ),
           SizedBox(height: 16),
           Text(
             'By Date Range',
@@ -430,18 +519,17 @@ class _TotalCallPageState extends State<TotalCallPage> {
             ),
           ),
           SizedBox(height: 8),
-          _buildDateRangeSelector(isDarkMode),
+          _buildDateRangeSelector(isDarkMode, setModalState),
           Spacer(),
           Row(
             children: [
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: _resetFilters,
                   child: Text('Reset Filters'),
                   style: ElevatedButton.styleFrom(
                     foregroundColor: isDarkMode ? Colors.white : Colors.black87,
-                    backgroundColor:
-                        isDarkMode ? Colors.grey[800] : Colors.grey[300],
+                    backgroundColor: isDarkMode ? Colors.grey[800] : Colors.grey[300],
                     padding: EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -452,7 +540,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
               SizedBox(width: 16),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: _applyFilters,
                   child: Text('Apply Filters'),
                   style: ElevatedButton.styleFrom(
                     foregroundColor: Colors.white,
@@ -471,26 +559,33 @@ class _TotalCallPageState extends State<TotalCallPage> {
     );
   }
 
-  Widget _buildFilterChips(bool isDarkMode) {
-    return Wrap(
-      spacing: 8,
-      children: [
-        _buildFilterChip('Positive', Colors.green, isDarkMode),
-        _buildFilterChip('Neutral', Colors.orange, isDarkMode),
-        _buildFilterChip('Negative', Colors.red, isDarkMode),
-      ],
-    );
-  }
+  Widget _buildFilterChip(String label, Color color, bool isDarkMode, StateSetter setModalState) {
+    bool isSelected = _selectedSentiments.contains(label);
 
-  Widget _buildFilterChip(String label, Color color, bool isDarkMode) {
     return FilterChip(
       label: Text(label),
-      labelStyle: TextStyle(color: isDarkMode ? Colors.white : Colors.black87),
-      selected: false,
-      onSelected: (selected) {},
+      labelStyle: TextStyle(
+        color: isSelected ? Colors.white : (isDarkMode ? Colors.white : Colors.black87),
+      ),
+      selected: isSelected,
+      onSelected: (selected) {
+        // Update main state
+        setState(() {
+          if (selected) {
+            _selectedSentiments.add(label);
+          } else {
+            _selectedSentiments.remove(label);
+          }
+        });
+
+        // Also update modal state to refresh UI
+        setModalState(() {
+          // This triggers a rebuild of just the bottom sheet
+        });
+      },
       backgroundColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
-      selectedColor: color.withOpacity(0.2),
-      checkmarkColor: color,
+      selectedColor: color,
+      checkmarkColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: color.withOpacity(0.5), width: 1),
@@ -498,70 +593,121 @@ class _TotalCallPageState extends State<TotalCallPage> {
     );
   }
 
-  DateTime? _startDate;
-  DateTime? _endDate;
-
-  Widget _buildDateRangeSelector(bool isDarkMode) {
+  Widget _buildDateRangeSelector(bool isDarkMode, StateSetter setModalState) {
     return Row(
       children: [
         Expanded(
-          child: TextField(
-            readOnly: true,
-            controller: TextEditingController(
-              text:
-                  _startDate == null
-                      ? 'From'
-                      : DateFormat('MMM d, yyyy').format(_startDate!),
-            ),
-            decoration: InputDecoration(
-              hintText: 'From',
-              prefixIcon: Icon(
-                Icons.calendar_today,
-                size: 18, // Reduced from 20
-                color: Colors.deepPurpleAccent,
+          child: InkWell(
+            onTap: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: _startDate ?? DateTime.now(),
+                firstDate: DateTime(2000),
+                lastDate: DateTime.now(),
+                builder: (context, child) {
+                  return Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: ColorScheme.light(
+                        primary: Colors.deepPurpleAccent,
+                        onPrimary: Colors.white,
+                        surface: isDarkMode ? Color(0xFF2D2D2D) : Colors.white,
+                        onSurface: isDarkMode ? Colors.white : Colors.black,
+                      ),
+                    ),
+                    child: child!,
+                  );
+                },
+              );
+              if (picked != null) {
+                setState(() {
+                  _startDate = picked;
+                  _startDateController.text = DateFormat('MMM d, yyyy').format(_startDate!);
+
+                  if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+                    _endDate = _startDate;
+                    _endDateController.text = DateFormat('MMM d, yyyy').format(_endDate!);
+                  }
+                });
+
+                // Update modal state to refresh UI
+                setModalState(() {});
+              }
+            },
+            child: TextField(
+              enabled: false,
+              readOnly: true,
+              controller: _startDateController,
+              decoration: InputDecoration(
+                hintText: 'From',
+                prefixIcon: Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: Colors.deepPurpleAccent,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+                contentPadding: EdgeInsets.symmetric(vertical: 10),
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
-              contentPadding: EdgeInsets.symmetric(
-                vertical: 10,
-              ), // Reduced from 12
             ),
-            // Rest of the code remains the same
           ),
         ),
         SizedBox(width: 16),
         Expanded(
-          child: TextField(
-            // Same changes for the "To" field
-            readOnly: true,
-            controller: TextEditingController(
-              text:
-                  _endDate == null
-                      ? 'To'
-                      : DateFormat('MMM d, yyyy').format(_endDate!),
-            ),
-            decoration: InputDecoration(
-              hintText: 'To',
-              prefixIcon: Icon(
-                Icons.calendar_today,
-                size: 18, // Reduced from 20
-                color: Colors.deepPurpleAccent,
+          child: InkWell(
+            onTap: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: _endDate ?? DateTime.now(),
+                firstDate: _startDate ?? DateTime(2000),
+                lastDate: DateTime.now(),
+                builder: (context, child) {
+                  return Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: ColorScheme.light(
+                        primary: Colors.deepPurpleAccent,
+                        onPrimary: Colors.white,
+                        surface: isDarkMode ? Color(0xFF2D2D2D) : Colors.white,
+                        onSurface: isDarkMode ? Colors.white : Colors.black,
+                      ),
+                    ),
+                    child: child!,
+                  );
+                },
+              );
+              if (picked != null) {
+                setState(() {
+                  _endDate = picked;
+                  _endDateController.text = DateFormat('MMM d, yyyy').format(_endDate!);
+                });
+
+                // Update modal state to refresh UI
+                setModalState(() {});
+              }
+            },
+            child: TextField(
+              enabled: false,
+              readOnly: true,
+              controller: _endDateController,
+              decoration: InputDecoration(
+                hintText: 'To',
+                prefixIcon: Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: Colors.deepPurpleAccent,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
+                contentPadding: EdgeInsets.symmetric(vertical: 10),
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: isDarkMode ? Color(0xFF2D2D2D) : Colors.grey[200],
-              contentPadding: EdgeInsets.symmetric(
-                vertical: 10,
-              ), // Reduced from 12
             ),
-            // Rest of the code remains the same
           ),
         ),
       ],
@@ -626,20 +772,20 @@ class _CallEntryState extends State<CallEntry>
   @override
   Widget build(BuildContext context) {
     Color sentimentColor =
-        widget.sentiment == 'Positive'
-            ? Colors.green
-            : widget.sentiment == 'Negative'
-            ? Colors.red
-            : widget.sentiment == 'Neutral'
-            ? Colors.orange
-            : Colors.grey;
+    widget.sentiment == 'Positive'
+        ? Colors.green
+        : widget.sentiment == 'Negative'
+        ? Colors.red
+        : widget.sentiment == 'Neutral'
+        ? Colors.orange
+        : Colors.grey;
 
     IconData sentimentIcon =
-        widget.sentiment == 'Positive'
-            ? Icons.sentiment_satisfied_alt
-            : widget.sentiment == 'Negative'
-            ? Icons.sentiment_dissatisfied
-            : Icons.sentiment_neutral;
+    widget.sentiment == 'Positive'
+        ? Icons.sentiment_satisfied_alt
+        : widget.sentiment == 'Negative'
+        ? Icons.sentiment_dissatisfied
+        : Icons.sentiment_neutral;
 
     return AnimatedContainer(
       duration: Duration(milliseconds: 300),
@@ -658,367 +804,384 @@ class _CallEntryState extends State<CallEntry>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Column(
-          children: [
+            children: [
             // Main call info
             InkWell(
-              onTap: () {
-                setState(() {
-                  _isExpanded = !_isExpanded;
-                  if (_isExpanded) {
-                    _animationController.forward();
-                  } else {
-                    _animationController.reverse();
-                    _showTranscript = false;
-                  }
-                });
-              },
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    // Avatar or Icon
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: sentimentColor.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Icon(
-                          sentimentIcon,
-                          color: sentimentColor,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 16),
-                    // Call details
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.name == widget.number
-                                ? 'Unknown'
-                                : widget.name,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white
-                                      : Colors.black87,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            widget.number,
-                            style: TextStyle(
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white70
-                                      : Colors.black54,
-                              fontSize: 14,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.access_time,
-                                size: 14,
-                                color:
-                                    widget.isDarkMode
-                                        ? Colors.white60
-                                        : Colors.grey,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                widget.time,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color:
-                                      widget.isDarkMode
-                                          ? Colors.white60
-                                          : Colors.grey[600],
-                                ),
-                              ),
-                              SizedBox(width: 12),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: sentimentColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  widget.sentiment,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: sentimentColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Expand icon
-                    RotationTransition(
-                      turns: Tween(
-                        begin: 0.0,
-                        end: 0.5,
-                      ).animate(_animationController),
-                      child: Icon(
-                        Icons.keyboard_arrow_down,
-                        color: Colors.deepPurpleAccent,
-                      ),
-                    ),
-                  ],
+            onTap: () {
+      setState(() {
+      _isExpanded = !_isExpanded;
+      if (_isExpanded) {
+      _animationController.forward();
+      } else {
+      _animationController.reverse();
+      _showTranscript = false;
+      }
+      });
+      },
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
+            children: [
+              // Avatar or Icon
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: sentimentColor.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    sentimentIcon,
+                    color: sentimentColor,
+                    size: 24,
+                  ),
                 ),
               ),
-            ),
-
-            // Expanded content
-            AnimatedCrossFade(
-              firstChild: Container(height: 0),
-              secondChild: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              SizedBox(width: 16),
+              // Call details
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Divider(
-                      color:
-                          widget.isDarkMode
-                              ? Colors.grey[700]
-                              : Colors.grey[300],
-                    ),
-                    SizedBox(height: 8),
-                    // Summary Section
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.summarize,
-                          size: 16,
-                          color: Colors.deepPurpleAccent,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Summary',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                widget.isDarkMode
-                                    ? Colors.white
-                                    : Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 8),
-                    Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
+                    Text(
+                      widget.name == widget.number
+                          ? 'New Customer'
+                          : widget.name,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                         color:
-                            widget.isDarkMode
-                                ? Color(0xFF252525)
-                                : Colors.grey[100],
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        widget.summary,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color:
-                              widget.isDarkMode ? Colors.white : Colors.black87,
-                          height: 1.4,
-                        ),
+                        widget.isDarkMode
+                            ? Colors.white
+                            : Colors.black87,
                       ),
                     ),
-                    SizedBox(height: 16),
-
-                    // Recording Section
+                    SizedBox(height: 4),
+                    Text(
+                      widget.number,
+                      style: TextStyle(
+                        color:
+                        widget.isDarkMode
+                            ? Colors.white70
+                            : Colors.black54,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 4),
                     Row(
                       children: [
                         Icon(
-                          Icons.mic,
-                          size: 16,
-                          color: Colors.deepPurpleAccent,
+                          Icons.access_time,
+                          size: 14,
+                          color:
+                          widget.isDarkMode
+                              ? Colors.white60
+                              : Colors.grey,
                         ),
-                        SizedBox(width: 8),
+                        SizedBox(width: 4),
                         Text(
-                          'Recording',
+                          widget.time,
                           style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
                             color:
-                                widget.isDarkMode
-                                    ? Colors.white
-                                    : Colors.black87,
+                            widget.isDarkMode
+                                ? Colors.white60
+                                : Colors.grey[600],
                           ),
                         ),
-                        SizedBox(width: 8),
+                        SizedBox(width: 12),
                         Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: Colors.deepPurpleAccent,
-                            shape: BoxShape.circle,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
                           ),
-                          child: IconButton(
-                            iconSize: 20,
-                            padding: EdgeInsets.zero,
-                            icon: Icon(
-                              widget.isPlaying ? Icons.pause : Icons.play_arrow,
+                          decoration: BoxDecoration(
+                            color: sentimentColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            widget.sentiment,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: sentimentColor,
                             ),
-                            onPressed: widget.onPlayPause,
-                            color: Colors.white,
                           ),
                         ),
                       ],
-                    ),
-                    // SizedBox(height: 8),
-                    // Container(
-                    //   padding: EdgeInsets.all(12),
-                    //   decoration: BoxDecoration(
-                    //     color:
-                    //         widget.isDarkMode
-                    //             ? Color(0xFF252525)
-                    //             : Colors.grey[100],
-                    //     borderRadius: BorderRadius.circular(8),
-                    //   ),
-                    //   child: _buildAudioPlayer(),
-                    // ),
-                    // SizedBox(height: 16),
-                    SizedBox(height: 8),
-                    // Transcript Section
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _showTranscript = !_showTranscript;
-                        });
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          vertical: 12,
-                          horizontal: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              widget.isDarkMode
-                                  ? Color(0xFF252525)
-                                  : Colors.grey[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.text_snippet,
-                                  size: 16,
-                                  color: Colors.deepPurpleAccent,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Transcript',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        widget.isDarkMode
-                                            ? Colors.white
-                                            : Colors.black87,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Icon(
-                              _showTranscript
-                                  ? Icons.keyboard_arrow_up
-                                  : Icons.keyboard_arrow_down,
-                              color: Colors.deepPurpleAccent,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_showTranscript)
-                      AnimatedContainer(
-                        duration: Duration(milliseconds: 300),
-                        margin: EdgeInsets.only(top: 8),
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color:
-                              widget.isDarkMode
-                                  ? Color(0xFF252525)
-                                  : Colors.grey[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        height: 150,
-                        child: SingleChildScrollView(
-                          child: Text(
-                            widget.transcript,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white
-                                      : Colors.black87,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    SizedBox(height: 8),
-
-                    // Actions section
-                    Container(
-                      margin: EdgeInsets.only(top: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          _buildActionButton(
-                            icon: Icons.share,
-                            label: 'Share',
-                            onTap: () {},
-                            isDarkMode: widget.isDarkMode,
-                          ),
-                          SizedBox(width: 16),
-                          _buildActionButton(
-                            icon: Icons.download,
-                            label: 'Download',
-                            onTap: () {},
-                            isDarkMode: widget.isDarkMode,
-                          ),
-                          SizedBox(width: 16),
-                          _buildActionButton(
-                            icon: Icons.star_border,
-                            label: 'Save',
-                            onTap: () {},
-                            isDarkMode: widget.isDarkMode,
-                          ),
-                        ],
-                      ),
                     ),
                   ],
                 ),
               ),
-              crossFadeState:
-                  _isExpanded
-                      ? CrossFadeState.showSecond
-                      : CrossFadeState.showFirst,
-              duration: Duration(milliseconds: 300),
-            ),
-          ],
+              // Expand icon
+              RotationTransition(
+                turns: Tween(
+                  begin: 0.0,
+                  end: 0.5,
+                ).animate(_animationController),
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Colors.deepPurpleAccent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      // Expanded content
+      AnimatedCrossFade(
+          firstChild: Container(height: 0),
+          secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              Divider(
+              color:
+              widget.isDarkMode
+              ? Colors.grey[700]
+                  : Colors.grey[300],
+              ),
+              SizedBox(height: 8),
+
+              // Actions section
+              Container(
+                margin: EdgeInsets.only(top: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _buildActionButton(
+                      icon: Icons.share,
+                      label: 'Share',
+                      onTap: () {},
+                      isDarkMode: widget.isDarkMode,
+                    ),
+                    SizedBox(width: 16),
+                    _buildActionButton(
+                      icon: Icons.download,
+                      label: 'Download',
+                      onTap: () {},
+                      isDarkMode: widget.isDarkMode,
+                    ),
+                    SizedBox(width: 16),
+                    _buildActionButton(
+                      icon: Icons.star_border,
+                      label: 'Save',
+                      onTap: () {},
+                      isDarkMode: widget.isDarkMode,
+                    ),
+                  ],
+                ),
+              ),
+              // Summary Section
+              Row(
+                children: [
+                  Icon(
+                    Icons.summarize,
+                    size: 16,
+                    color: Colors.deepPurpleAccent,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Summary',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color:
+                      widget.isDarkMode
+                          ? Colors.white
+                          : Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color:
+                  widget.isDarkMode
+                      ? Color(0xFF252525)
+                      : Colors.grey[100],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  widget.summary,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color:
+                    widget.isDarkMode ? Colors.white : Colors.black87,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              SizedBox(height: 16),
+
+              // Recording Section
+              Row(
+                children: [
+                  Icon(
+                    Icons.mic,
+                    size: 16,
+                    color: Colors.deepPurpleAccent,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Recording',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color:
+                      widget.isDarkMode
+                          ? Colors.white
+                          : Colors.black87,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.deepPurpleAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      iconSize: 20,
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        widget.isPlaying ? Icons.pause : Icons.play_arrow,
+                      ),
+                      onPressed: widget.onPlayPause,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              // Transcript Section
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    _showTranscript = !_showTranscript;
+                  });
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                    widget.isDarkMode
+                        ? Color(0xFF252525)
+                        : Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.text_snippet,
+                            size: 16,
+                            color: Colors.deepPurpleAccent,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Transcript',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color:
+                              widget.isDarkMode
+                                  ? Colors.white
+                                  : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Icon(
+                        _showTranscript
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        color: Colors.deepPurpleAccent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_showTranscript)
+          AnimatedContainer(
+          duration: Duration(milliseconds: 300),
+      margin: EdgeInsets.only(top: 8),
+      padding: EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color:
+        widget.isDarkMode
+            ? Color(0xFF252525)
+            : Colors.grey[100],
+        borderRadius: BorderRadius.circular(8),
+      ),
+      height: 150,
+      child: SingleChildScrollView(
+        child: Text(
+          widget.transcript,
+          style: TextStyle(
+            fontSize: 14,
+            color:
+            widget.isDarkMode
+                ? Colors.white
+                : Colors.black87,
+            height: 1.5,
+          ),
+        ),
+      ),
+    ),
+    SizedBox(height: 8),
+
+                  // Actions section
+                  Container(
+                    margin: EdgeInsets.only(top: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        _buildActionButton(
+                          icon: Icons.share,
+                          label: 'Share',
+                          onTap: () {},
+                          isDarkMode: widget.isDarkMode,
+                        ),
+                        SizedBox(width: 16),
+                        _buildActionButton(
+                          icon: Icons.download,
+                          label: 'Download',
+                          onTap: () {},
+                          isDarkMode: widget.isDarkMode,
+                        ),
+                        SizedBox(width: 16),
+                        _buildActionButton(
+                          icon: Icons.star_border,
+                          label: 'Save',
+                          onTap: () {},
+                          isDarkMode: widget.isDarkMode,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+          ),
+        crossFadeState:
+        _isExpanded
+            ? CrossFadeState.showSecond
+            : CrossFadeState.showFirst,
+        duration: Duration(milliseconds: 300),
+      ),
+            ],
         ),
       ),
     );
@@ -1035,7 +1198,7 @@ class _CallEntryState extends State<CallEntry>
             thumbColor: Colors.deepPurpleAccent,
             activeTrackColor: Colors.deepPurpleAccent,
             inactiveTrackColor:
-                widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
+            widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
           ),
           child: Slider(
             value: _currentPosition,
@@ -1139,11 +1302,11 @@ class _CallEntryState extends State<CallEntry>
       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color:
-            isSelected
-                ? Colors.deepPurpleAccent
-                : widget.isDarkMode
-                ? Colors.grey[800]
-                : Colors.grey[200],
+        isSelected
+            ? Colors.deepPurpleAccent
+            : widget.isDarkMode
+            ? Colors.grey[800]
+            : Colors.grey[200],
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -1152,11 +1315,11 @@ class _CallEntryState extends State<CallEntry>
           fontSize: 10,
           fontWeight: FontWeight.bold,
           color:
-              isSelected
-                  ? Colors.white
-                  : widget.isDarkMode
-                  ? Colors.white70
-                  : Colors.black87,
+          isSelected
+              ? Colors.white
+              : widget.isDarkMode
+              ? Colors.white70
+              : Colors.black87,
         ),
       ),
     );

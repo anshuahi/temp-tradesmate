@@ -5,6 +5,7 @@ import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import 'package:tradesmate_flutter/pages/editCustomerPage.dart';
+import 'package:tradesmate_flutter/api-integration/get-customer-details.dart'; // Import your API file
 
 import '../components/HomePage.dart';
 
@@ -18,6 +19,7 @@ class CustomersPage extends StatefulWidget {
 class _CustomersPageState extends State<CustomersPage> {
   String _searchQuery = '';
   late List<Customer> customers;
+  bool _isLoading = false; // Add loading state
 
   @override
   void initState() {
@@ -27,7 +29,7 @@ class _CustomersPageState extends State<CustomersPage> {
 
   List<Customer> get filteredCustomers {
     if (_searchQuery.isEmpty) {
-      return customers;
+      return customers.reversed.toList(); //reversing the list
     } else {
       return customers
           .where(
@@ -35,7 +37,9 @@ class _CustomersPageState extends State<CustomersPage> {
           _searchQuery.toLowerCase(),
         ),
       )
-          .toList();
+          .toList()
+          .reversed
+          .toList(); // reverse the filtered list
     }
   }
 
@@ -54,6 +58,114 @@ class _CustomersPageState extends State<CustomersPage> {
         });
       }
     });
+  }
+
+  // Add delete customer function
+  void _deleteCustomer(int index) async {
+    // Show confirmation dialog first
+    bool confirmDelete = await _showDeleteConfirmationDialog();
+
+    if (!confirmDelete) return; // User canceled the delete operation
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Call the API function from get-customer-details.dart
+      final success = await deleteCustomerByIndex(index);
+
+      if (success) {
+        // Remove the customer from the local list
+        setState(() {
+          customers.removeAt(index);
+        });
+
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Customer deleted successfully'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      } else {
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to delete customer'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Add confirmation dialog for delete
+  Future<bool> _showDeleteConfirmationDialog() async {
+    return await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Confirm Delete',
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to delete this customer? This action cannot be undone.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.inter(
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red[400],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              'Delete',
+              style: GoogleFonts.inter(
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ) ?? false; // Return false if dialog is dismissed
   }
 
   @override
@@ -116,25 +228,38 @@ class _CustomersPageState extends State<CustomersPage> {
           ),
         ),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          _buildSearchBar(isDarkMode),
-          Expanded(
-            child:
-            filteredCustomers.isEmpty
-                ? _buildEmptyState(isDarkMode)
-                : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-              itemCount: filteredCustomers.length,
-              itemBuilder: (context, index) {
-                return _buildCustomerCard(
-                  filteredCustomers[index],
-                  context,
-                  isDarkMode,
-                );
-              },
-            ),
+          Column(
+            children: [
+              _buildSearchBar(isDarkMode),
+              Expanded(
+                child:
+                filteredCustomers.isEmpty
+                    ? _buildEmptyState(isDarkMode)
+                    : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                  itemCount: filteredCustomers.length,
+                  itemBuilder: (context, index) {
+                    return _buildCustomerCard(
+                      filteredCustomers[index],
+                      context,
+                      isDarkMode,
+                      customers.indexOf(filteredCustomers[index]), // Pass the original index for deletion
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
+          // Add loading overlay
+          if (_isLoading)
+            Container(
+              color: Colors.black.withOpacity(0.3),
+              child: const Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
         ],
       ),
     );
@@ -222,6 +347,7 @@ class _CustomersPageState extends State<CustomersPage> {
       Customer customer,
       BuildContext context,
       bool isDarkMode,
+      int index, // Add index parameter
       ) {
     final mainColor = const Color(0xFF7B61FF);
     final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
@@ -342,6 +468,18 @@ class _CustomersPageState extends State<CustomersPage> {
                               () {
                             // Navigate to edit customer page
                             _navigateToEditCustomer(customer);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        // Add Delete button
+                        _buildActionButton(
+                          'Delete',
+                          LucideIcons.trash2,
+                          Colors.red.shade300,
+                          isDarkMode,
+                              () {
+                            // Delete customer
+                            _deleteCustomer(index);
                           },
                         ),
                       ],

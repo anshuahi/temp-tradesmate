@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
+import 'package:tradesmate_flutter/api-integration/get-customer-details.dart'; // Import customer API
 import 'package:tradesmate_flutter/models/job.dart';
+import 'package:tradesmate_flutter/models/customer.dart'; // Import Customer model
 import 'package:tradesmate_flutter/service/user_service.dart';
 import '../components/HomePage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart'; // Import Lucide icons to match customers page
+import 'package:tradesmate_flutter/pages/Add_customer.dart'; // Import AddCustomerPage
 
 class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
@@ -24,10 +28,63 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   bool _isSubmitting = false;
+  bool _isLoadingCustomers = true;
+  List<Customer> _customers = [];
+  Customer? _selectedCustomer;
+  String? _customerId; // Store customer ID separately
 
-  // Add list of assignees and selected assignee
-  // final List<String> _assigneeOptions = ['Myself', 'James', 'Mike'];
+  // Assignee selection
   String? _selectedAssignee;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCustomers();
+  }
+
+  // Load customers from API
+  Future<void> _loadCustomers() async {
+    setState(() {
+      _isLoadingCustomers = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final customersList = await getAllCustomers(agentId);
+        setState(() {
+          _customers = customersList;
+          _isLoadingCustomers = false;
+        });
+      } else {
+        setState(() {
+          _isLoadingCustomers = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading customers: $e");
+      setState(() {
+        _isLoadingCustomers = false;
+      });
+    }
+  }
+
+  // Navigate to add customer page
+  void _navigateToAddCustomer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddCustomerPage(
+          onCustomerAdded: (Map<String, String> customer) {
+            // Handle customer addition logic here
+          },
+        ),
+      ),
+    ).then((_) {
+      // Refresh customer list after adding new customer
+      _loadCustomers();
+    });
+  }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -38,19 +95,19 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       builder: (context, child) {
         return Theme(
           data:
-              Theme.of(context).brightness == Brightness.dark
-                  ? ThemeData.dark().copyWith(
-                    primaryColor: Colors.deepPurple.shade300,
-                    colorScheme: ColorScheme.dark(
-                      primary: Colors.deepPurple.shade300,
-                    ),
-                  )
-                  : ThemeData.light().copyWith(
-                    primaryColor: Colors.deepPurple.shade300,
-                    colorScheme: ColorScheme.light(
-                      primary: Colors.deepPurple.shade300,
-                    ),
-                  ),
+          Theme.of(context).brightness == Brightness.dark
+              ? ThemeData.dark().copyWith(
+            primaryColor: Colors.deepPurple.shade300,
+            colorScheme: ColorScheme.dark(
+              primary: Colors.deepPurple.shade300,
+            ),
+          )
+              : ThemeData.light().copyWith(
+            primaryColor: Colors.deepPurple.shade300,
+            colorScheme: ColorScheme.light(
+              primary: Colors.deepPurple.shade300,
+            ),
+          ),
           child: child!,
         );
       },
@@ -69,9 +126,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         return Container(
           height: MediaQuery.of(context).copyWith().size.height / 3,
           color:
-              Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey[900]
-                  : Colors.white,
+          Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[900]
+              : Colors.white,
           child: Column(
             children: [
               Row(
@@ -142,14 +199,17 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           // Use selected assignee value or the text in controller
           String assignTo = _selectedAssignee ?? _assignToController.text;
 
+          // Use selected customer's name or the text in controller
+          String customer = _selectedCustomer?.name ?? _customerController.text;
+
           // Create job object for API with date and time
           Job job = Job(
             title: _titleController.text,
             description: _descriptionController.text,
             date:
-                "${(_selectedDate ?? DateTime.now()).toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
+            "${(_selectedDate ?? DateTime.now()).toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
             assignTo: assignTo,
-            customer: _customerController.text,
+            customer: customer,
             agentId: UserService().user?.agent_id ?? "",
             email: UserService().user!.email,
             status: "SCHEDULED",
@@ -268,10 +328,14 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     required IconData icon,
     bool isDarkMode = false,
     int maxLines = 1,
+    bool readOnly = false,
+    VoidCallback? onTap,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
+      readOnly: readOnly,
+      onTap: onTap,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: Colors.deepPurple.shade300),
@@ -310,6 +374,28 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     );
   }
 
+  // Build "Add Customer" button
+  Widget _buildAddCustomerButton() {
+    return ElevatedButton.icon(
+      onPressed: _navigateToAddCustomer,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.deepPurple.shade300,
+        elevation: 4,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: const Icon(Icons.add, color: Colors.white, size: 16),
+      label: Text(
+        'Add Customer',
+        style: GoogleFonts.inter(
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
   Widget _buildAssignToDropdown(bool isDarkMode) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +421,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             hintText: 'Select assignee',
             prefixIcon: Icon(Icons.person, color: Colors.deepPurple.shade300),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           ),
           icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
           elevation: 16,
@@ -366,8 +452,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                     color: Colors.deepPurple.shade300,
                     size: 18,
                   ),
-                  SizedBox(width: 10),
-                  Text('Myself'),
+                  const SizedBox(width: 10),
+                  const Text('Myself'),
                 ],
               ),
             ),
@@ -377,9 +463,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Divider(height: 1, thickness: 1),
+                  const Divider(height: 1, thickness: 1),
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Technicians:',
                       style: GoogleFonts.inter(
@@ -402,8 +488,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                     color: Colors.deepPurple.shade300,
                     size: 18,
                   ),
-                  SizedBox(width: 10),
-                  Text('James'),
+                  const SizedBox(width: 10),
+                  const Text('James'),
                 ],
               ),
             ),
@@ -416,11 +502,126 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                     color: Colors.deepPurple.shade300,
                     size: 18,
                   ),
-                  SizedBox(width: 10),
-                  Text('Mike'),
+                  const SizedBox(width: 10),
+                  const Text('Mike'),
                 ],
               ),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Build customer dropdown (now with the same style as assign to dropdown)
+  Widget _buildCustomerDropdown(bool isDarkMode) {
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Customer',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+              ),
+            ),
+            _buildAddCustomerButton(),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _isLoadingCustomers
+            ? const Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          ),
+        )
+            : DropdownButtonFormField<String>(
+          value: _selectedCustomer?.id,
+          decoration: InputDecoration(
+            hintText: 'Select customer',
+            prefixIcon: Icon(Icons.business, color: Colors.deepPurple.shade300),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
+          elevation: 16,
+          isExpanded: true,
+          style: TextStyle(
+            color: isDarkMode ? Colors.white : Colors.black87,
+            fontSize: 16,
+          ),
+          dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please select a customer';
+            }
+            return null;
+          },
+          onChanged: (String? newValue) {
+            setState(() {
+              if (newValue != null) {
+                // Find the customer with the matching ID
+                _selectedCustomer = _customers.firstWhere(
+                      (customer) => customer.id == newValue,
+                  orElse: () => _customers.first,
+                );
+                _customerController.text = _selectedCustomer!.name;
+              }
+            });
+          },
+          items: [
+            // Divider when we have customers
+            if (_customers.isNotEmpty)
+              DropdownMenuItem<String>(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Existing Customers:',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Customer items
+            ..._customers.map((Customer customer) {
+              return DropdownMenuItem<String>(
+                value: customer.id,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.business,
+                      color: Colors.deepPurple.shade300,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        customer.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
           ],
         ),
       ],
@@ -435,9 +636,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           onTap: () => _selectDate(context),
           decoration: InputDecoration(
             labelText:
-                _selectedDate != null
-                    ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-                    : 'Select Date',
+            _selectedDate != null
+                ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
+                : 'Select Date',
             prefixIcon: Icon(
               Icons.calendar_today,
               color: Colors.deepPurple.shade300,
@@ -451,15 +652,15 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             return null;
           },
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         TextFormField(
           readOnly: true,
           onTap: () => _selectTime(context),
           decoration: InputDecoration(
             labelText:
-                _selectedTime != null
-                    ? _selectedTime!.format(context)
-                    : 'Select Time',
+            _selectedTime != null
+                ? _selectedTime!.format(context)
+                : 'Select Time',
             prefixIcon: Icon(
               Icons.access_time,
               color: Colors.deepPurple.shade300,
@@ -474,6 +675,158 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           },
         ),
       ],
+    );
+  }
+
+  // Build detail row for customer info (similar to customers page)
+  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF7B61FF), size: 16),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            detail,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Build customer card with expandable details
+  Widget _buildCustomerCard(bool isDarkMode) {
+    if (_selectedCustomer == null) {
+      return _buildFormCard(
+        child: _buildCustomerDropdown(isDarkMode),
+        isDarkMode: isDarkMode,
+      );
+    }
+
+    // If a customer is selected, show an expandable card with details
+    final mainColor = const Color(0xFF7B61FF);
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+
+    // Get customer initials for avatar (similar to customers page)
+    final initials = _selectedCustomer!.name.isNotEmpty
+        ? _selectedCustomer!.name
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .join('')
+        : '?';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            childrenPadding: EdgeInsets.zero,
+            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
+            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
+            title: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: mainColor,
+                  radius: 24,
+                  child: Text(
+                    initials.length > 2 ? initials.substring(0, 2) : initials,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _selectedCustomer!.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Customer',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: isDarkMode ? Colors.white54 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.edit, color: mainColor, size: 20),
+                  onPressed: () {
+                    // Clear selection to allow picking a different customer
+                    setState(() {
+                      _selectedCustomer = null;
+                      _customerId = null;
+                      _customerController.text = "";
+                    });
+                  },
+                ),
+              ],
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 24),
+                    _buildDetailRow(
+                      LucideIcons.phone,
+                      _selectedCustomer!.phone,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mail,
+                      _selectedCustomer!.email,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mapPin,
+                      _selectedCustomer!.address,
+                      isDarkMode,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -493,31 +846,28 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         backgroundColor: isDarkMode ? Colors.black : Colors.white,
         elevation: 2,
         iconTheme: IconThemeData(
-          color:
-              isDarkMode
-                  ? Colors.deepPurple.shade300
-                  : Colors.deepPurple.shade300,
+          color: isDarkMode ? Colors.deepPurple.shade300 : Colors.deepPurple.shade300,
         ),
         actions: [
           _isSubmitting
               ? Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Center(
-                  child: SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.deepPurple.shade300,
-                      strokeWidth: 2,
-                    ),
-                  ),
+            padding: const EdgeInsets.all(8.0),
+            child: Center(
+              child: SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(
+                  color: Colors.deepPurple.shade300,
+                  strokeWidth: 2,
                 ),
-              )
-              : IconButton(
-                icon: const Icon(Icons.check),
-                onPressed: _submitForm,
-                color: Colors.deepPurple.shade300,
               ),
+            ),
+          )
+              : IconButton(
+            icon: const Icon(Icons.check),
+            onPressed: _submitForm,
+            color: Colors.deepPurple.shade300,
+          ),
         ],
       ),
       body: Padding(
@@ -528,6 +878,19 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Customer selection at the top
+                _isLoadingCustomers
+                    ? _buildFormCard(
+                  child: const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                  isDarkMode: isDarkMode,
+                )
+                    : _buildCustomerCard(isDarkMode),
+
                 _buildFormCard(
                   child: _buildTextField(
                     controller: _titleController,
@@ -555,15 +918,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   child: _buildAssignToDropdown(isDarkMode),
                   isDarkMode: isDarkMode,
                 ),
-                _buildFormCard(
-                  child: _buildTextField(
-                    controller: _customerController,
-                    label: 'Customer',
-                    icon: Icons.business,
-                    isDarkMode: isDarkMode,
-                  ),
-                  isDarkMode: isDarkMode,
-                ),
                 const SizedBox(height: 20),
 
                 // Submit Button
@@ -583,22 +937,22 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                       disabledBackgroundColor: Colors.grey,
                     ),
                     child:
-                        _isSubmitting
-                            ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                            : const Text(
-                              'Submit Job',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.white,
-                              ),
-                            ),
+                    _isSubmitting
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text(
+                      'Submit Job',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ],
