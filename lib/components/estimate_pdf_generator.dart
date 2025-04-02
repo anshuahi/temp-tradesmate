@@ -279,7 +279,7 @@ class EstimatePdfGenerator {
                                 _buildSectionTitle('Our Information'),
                                 pw.SizedBox(height: 10),
                                 _buildInfoBox(
-                                  '$companyName\n$companyAddress\n$companyPhone\n$companyEmail',
+                                  '"Nice heating and air"\n$companyAddress\n$companyPhone\n$companyEmail',
                                 ),
 
                                 pw.SizedBox(height: 20),

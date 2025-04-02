@@ -262,7 +262,7 @@ class InvoicePdfGenerator {
                                 _buildSectionTitle('From'),
                                 pw.SizedBox(height: 10),
                                 _buildInfoBox(
-                                  '$companyName\n$companyAddress\n$companyPhone\n$companyEmail',
+                                  '"Nice heating and air"\n$companyAddress\n$companyPhone\n$companyEmail',
                                 ),
                               ],
                             ),
