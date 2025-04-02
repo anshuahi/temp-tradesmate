@@ -5,11 +5,14 @@ import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart'; // Import customer API
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/models/customer.dart'; // Import Customer model
+import 'package:tradesmate_flutter/pages/add_technician.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import '../components/HomePage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart'; // Import Lucide icons to match customers page
 import 'package:tradesmate_flutter/pages/Add_customer.dart'; // Import AddCustomerPage
+import 'package:tradesmate_flutter/api-integration/get-technician-details.dart';
+import 'package:tradesmate_flutter/models/technician.dart';
 
 class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
@@ -29,8 +32,11 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   TimeOfDay? _selectedTime;
   bool _isSubmitting = false;
   bool _isLoadingCustomers = true;
+  bool _isLoadingTechnicians = true;
+  List<Technician> _technicians = [];
   List<Customer> _customers = [];
   Customer? _selectedCustomer;
+  Technician? _selectedTechnicianObj;
   String? _customerId; // Store customer ID separately
 
   // Assignee selection
@@ -40,6 +46,40 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   void initState() {
     super.initState();
     _loadCustomers();
+    _loadTechnicians();
+  }
+
+  // Load technicians from API
+  Future<void> _loadTechnicians() async {
+    setState(() {
+      _isLoadingTechnicians = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final techniciansList = await TechnicianService.getAllTechnicians(agentId);
+
+        setState(() {
+          _technicians = techniciansList;
+          _isLoadingTechnicians = false;
+        });
+      } else {
+        print("No agent ID available");
+        setState(() {
+          _technicians = []; // Ensure it's an empty list, not null
+          _isLoadingTechnicians = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading technicians: $e");
+
+      // Make sure to set an empty list to prevent null issues
+      setState(() {
+        _technicians = []; // Always set to empty list, never null
+        _isLoadingTechnicians = false;
+      });
+    }
   }
 
   // Load customers from API
@@ -83,6 +123,19 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     ).then((_) {
       // Refresh customer list after adding new customer
       _loadCustomers();
+    });
+  }
+
+  // Navigate to add technician page
+  void _navigateToAddTechnician() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddTechnicianPage(
+        ),
+      ),
+    ).then((_) {
+      _loadTechnicians();
     });
   }
 
@@ -353,9 +406,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   // Build "Add Technician" button
   Widget _buildAddTechnicianButton() {
     return ElevatedButton.icon(
-      onPressed: () {
-        // Placeholder for future functionality
-      },
+      onPressed: _navigateToAddTechnician,
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.deepPurple.shade300,
         elevation: 4,
@@ -415,7 +466,17 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           ],
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
+        _isLoadingTechnicians
+            ? const Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          ),
+        )
+            : DropdownButtonFormField<String>(
           value: _selectedAssignee,
           decoration: InputDecoration(
             hintText: 'Select assignee',
@@ -440,78 +501,91 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             setState(() {
               _selectedAssignee = newValue;
               _assignToController.text = newValue ?? '';
+
+              // Find and store the selected technician object
+              if (newValue != null && newValue != 'Myself') {
+                _selectedTechnicianObj = _technicians.firstWhere(
+                      (tech) => tech.name == newValue,
+                );
+              } else {
+                _selectedTechnicianObj = null;
+              }
             });
           },
           items: [
+            // Myself option
             DropdownMenuItem<String>(
               value: 'Myself',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.person_outline,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 10),
-                  const Text('Myself'),
-                ],
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 200),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min, // This is the key fix!
+                  children: [
+                    Icon(
+                      Icons.person_outline,
+                      color: Colors.deepPurple.shade300,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    const Text('Myself'),
+                  ],
+                ),
               ),
             ),
-            // Divider item
-            DropdownMenuItem<String>(
-              enabled: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Divider(height: 1, thickness: 1),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Technicians:',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+            // Divider when we have technicians
+            if (_technicians.isNotEmpty)
+              DropdownMenuItem<String>(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 1, thickness: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Technicians:',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            // Technician items
-            DropdownMenuItem<String>(
-              value: 'James',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.engineering,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
+            // Dynamic technician items
+            ..._technicians.map((Technician technician) {
+              return DropdownMenuItem<String>(
+                value: technician.name,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min, // This is the key fix!
+                    children: [
+                      Icon(
+                        Icons.engineering,
+                        color: Colors.deepPurple.shade300,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          technician.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  const Text('James'),
-                ],
-              ),
-            ),
-            DropdownMenuItem<String>(
-              value: 'Mike',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.engineering,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 10),
-                  const Text('Mike'),
-                ],
-              ),
-            ),
+                ),
+              );
+            }).toList(),
           ],
         ),
       ],
     );
   }
+
 
   // Build customer dropdown (now with the same style as assign to dropdown)
   Widget _buildCustomerDropdown(bool isDarkMode) {
@@ -830,6 +904,150 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     );
   }
 
+  // Create a new method to build the technician card with details
+  Widget _buildTechnicianCard(bool isDarkMode) {
+    if (_selectedTechnicianObj == null || _selectedAssignee == 'Myself') {
+      return _buildFormCard(
+        child: _buildAssignToDropdown(isDarkMode),
+        isDarkMode: isDarkMode,
+      );
+    }
+
+    // If a technician is selected, show an expandable card with details
+    final mainColor = Colors.deepPurple.shade300;
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+
+    // Get technician initials for avatar
+    final initials = _selectedTechnicianObj!.name.isNotEmpty
+        ? _selectedTechnicianObj!.name
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .join('')
+        : '?';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            childrenPadding: EdgeInsets.zero,
+            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
+            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
+            title: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: mainColor,
+                  radius: 24,
+                  child: Text(
+                    initials.length > 2 ? initials.substring(0, 2) : initials,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _selectedTechnicianObj!.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Technician - ${_selectedTechnicianObj!.specialization}',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: isDarkMode ? Colors.white54 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.edit, color: mainColor, size: 20),
+                  onPressed: () {
+                    // Clear selection to allow picking a different technician
+                    setState(() {
+                      _selectedTechnicianObj = null;
+                      _selectedAssignee = null;
+                      _assignToController.text = "";
+                    });
+                  },
+                ),
+              ],
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 24),
+                    _buildDetailRow(
+                      Icons.phone,
+                      _selectedTechnicianObj!.contact,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      Icons.mail,
+                      _selectedTechnicianObj!.email,
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      Icons.engineering,
+                      'Specialization: ${_selectedTechnicianObj!.specialization}',
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      Icons.attach_money,
+                      'Hourly Rate: \$${_selectedTechnicianObj!.hourlyRate.toStringAsFixed(2)}',
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      Icons.timeline,
+                      'Experience: ${_selectedTechnicianObj!.experience} years',
+                      isDarkMode,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -914,10 +1132,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   child: _buildDateTimeField(isDarkMode),
                   isDarkMode: isDarkMode,
                 ),
-                _buildFormCard(
-                  child: _buildAssignToDropdown(isDarkMode),
-                  isDarkMode: isDarkMode,
-                ),
+                _buildTechnicianCard(isDarkMode),
+
                 const SizedBox(height: 20),
 
                 // Submit Button

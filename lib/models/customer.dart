@@ -13,7 +13,7 @@ class Customer {
     required this.phone,
     required this.email,
     required this.address,
-    this.notes,
+    required this.notes,
     required this.agentId,
   });
 
