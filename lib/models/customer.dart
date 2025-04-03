@@ -13,12 +13,13 @@ class Customer {
     required this.phone,
     required this.email,
     required this.address,
-    this.notes,
+    required this.notes,
     required this.agentId,
   });
 
   factory Customer.fromJson(Map<String, dynamic> json) {
     return Customer(
+      id: json['_id'] ?? '',
       name: json["name"],
       phone: json["phone"],
       email: json["email"],

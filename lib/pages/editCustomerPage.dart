@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
+import 'package:tradesmate_flutter/pages/customers.dart';
 
 class EditCustomerPage extends StatefulWidget {
   final Customer customer;
@@ -61,7 +62,7 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
           email: _emailController.text,
           phone: _phoneController.text,
           address: _addressController.text,
-          // notes: _notesController.text,
+          notes: _notesController.text,
         );
 
         if (success) {
@@ -121,7 +122,12 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop(); // close dialog
-                Navigator.pop(context, true); // return to previous screen
+                // Instead of just Navigator.pop(context, true), navigate to CustomerPage
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CustomersPage()),
+                      (route) => false, // This will remove all previous routes from the stack
+                );
               },
               child: const Text(
                 "OK",
@@ -262,16 +268,16 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
                   ),
                   isDarkMode: isDarkMode,
                 ),
-                // _buildFormCard(
-                //   child: _buildTextField(
-                //     controller: _notesController,
-                //     label: 'Notes',
-                //     icon: Icons.note,
-                //     isDarkMode: isDarkMode,
-                //     maxLines: 3,
-                //   ),
-                //   isDarkMode: isDarkMode,
-                // ),
+                _buildFormCard(
+                  child: _buildTextField(
+                    controller: _notesController,
+                    label: 'Notes',
+                    icon: Icons.note,
+                    isDarkMode: isDarkMode,
+                    maxLines: 3,
+                  ),
+                  isDarkMode: isDarkMode,
+                ),
                 const SizedBox(height: 20),
 
                 // Update Button

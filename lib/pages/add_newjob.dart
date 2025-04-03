@@ -814,182 +814,214 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
 
     // Fix: Reset _selectedCustomer if it doesn't exist in the customers list
     if (_selectedCustomer != null &&
-        !customers.any((customer) => customer.name == _selectedCustomer!.name)) {
+        !customers.any(
+              (customer) => customer.name == _selectedCustomer!.name,
+        )) {
       _selectedCustomer = null;
     }
-
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-      Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Customer',
-          style: GoogleFonts.poppins(
-            color: isDarkMode ? Colors.white70 : Colors.black87,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        _buildAddCustomerButton(),
-      ],
-    ),
-    const SizedBox(height: 12),
-    Container(
-    decoration: BoxDecoration(
-    boxShadow: [
-    BoxShadow(
-    color: _primaryColor.withOpacity(0.1),
-    blurRadius: 5,
-    offset: const Offset(0, 2),
-    ),
-    ],
-    ),
-    child: DropdownButtonFormField<Customer>(
-    value: _selectedCustomer,
-    isExpanded: true,
-    isDense: false,
-    icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
-    decoration: InputDecoration(
-    filled: true,
-    fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(
-    color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-    ),
-    ),
-    enabledBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(
-    color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-    ),
-    ),
-    focusedBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(
-    color: _primaryColor,
-    width: 2,
-    ),
-    ),
-    prefixIcon: Icon(
-    LucideIcons.users,
-    color: _primaryColor,
-    size: 20,
-    ),
-    hintText: 'Select Customer',
-    hintStyle: GoogleFonts.poppins(
-    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
-    ),
-    ),
-    dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-    borderRadius: BorderRadius.circular(12),
-    style: GoogleFonts.poppins(
-    color: isDarkMode ? Colors.white : Colors.black87,
-    ),
-    onChanged: (Customer? newValue) {
-    setState(() {
-    _selectedCustomer = newValue;
-    if (newValue != null) {
-    _customerController.text = newValue.name;
-    }
-    });
-    },
-    items: [
-    // If customer list is empty, show a placeholder
-    if (customers.isEmpty)
-    DropdownMenuItem<Customer>(
-    enabled: false,
-    value: null,
-    child: Text(
-    'No customers available',
-    style: GoogleFonts.poppins(
-    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
-    fontStyle: FontStyle.italic,
-    ),
-    ),
-    ),
-    ...customers.map((customer) {
-    return DropdownMenuItem<Customer>(
-    value: customer,
-    child: Row(
-    children: [
-    Container(
-    width: 32,
-    height: 32,
-    decoration: BoxDecoration(
-    color: _getAvatarColor(customer.name).withOpacity(0.2),
-    borderRadius: BorderRadius.circular(8),
-    ),
-    child: Center(
-    child: Text(
-    _getInitials(customer.name),
-    style: GoogleFonts.poppins(
-    color: _getAvatarColor(customer.name),
-    fontWeight: FontWeight.bold,
-    ),
-    ),
-    ),
-    ),
-    const SizedBox(width: 12),
-    Expanded(
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-    Text(
-    customer.name,
-    style: GoogleFonts.poppins(
-    fontWeight: FontWeight.w500,
-    ),
-    overflow: TextOverflow.ellipsis,
-    ),
-    Text(
-    customer.phone,
-    style: GoogleFonts.poppins(
-    fontSize: 12,
-    color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
-    ),
-    overflow: TextOverflow.ellipsis,
-    ),
-    ],
-    ),
-    ),
-    ],
-    ),
-    );
-    }).toList(),
-
-      // Manual entry option
-      const DropdownMenuItem(
-        enabled: false,
-        child: Divider(),
-      ),
-      DropdownMenuItem<Customer>(
-        value: null,
-        child: Row(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Icon(
-              LucideIcons.edit,
-              color: _tertiaryColor,
-              size: 16,
-            ),
-            const SizedBox(width: 8),
             Text(
-              'Enter manually',
+              'Customer',
               style: GoogleFonts.poppins(
-                color: _tertiaryColor,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
                 fontWeight: FontWeight.w500,
               ),
             ),
+            _buildAddCustomerButton(),
           ],
         ),
-      ),
-    ],
-    ),
-    ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: _primaryColor.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: DropdownButtonFormField<Customer>(
+            value: _selectedCustomer,
+            isExpanded: true,
+            isDense: false,
+            icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color:
+                  isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color:
+                  isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: _primaryColor, width: 2),
+              ),
+              prefixIcon: Icon(
+                LucideIcons.users,
+                color: _primaryColor,
+                size: 20,
+              ),
+              hintText: 'Select Customer',
+              hintStyle: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+              ),
+            ),
+            dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            style: GoogleFonts.poppins(
+              color: isDarkMode ? Colors.white : Colors.black87,
+            ),
+            onChanged: (Customer? newValue) {
+              setState(() {
+                _selectedCustomer = newValue;
+                if (newValue != null) {
+                  if (newValue.agentId == "manual_entry") {
+                    // Handle manual entry case
+                    _customerController.text = "";
+                    // You might want to clear _selectedCustomer or keep a reference
+                  } else {
+                    _customerController.text = newValue.name;
+                  }
+                }
+              });
+            },
+            items:
+            customers.isEmpty
+                ? [
+              // If no customers, just show one item
+              DropdownMenuItem<Customer>(
+                enabled: false,
+                value: Customer(
+                  name: "No customers",
+                  phone: "",
+                  email: "",
+                  notes: "",
+                  address: "",
+                  agentId: "empty_placeholder",
+                ),
+                child: Text(
+                  'No customers available',
+                  style: GoogleFonts.poppins(
+                    color:
+                    isDarkMode
+                        ? Colors.grey.shade500
+                        : Colors.grey.shade500,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ]
+                : [
+              // Customer items
+              ...customers.map((customer) {
+                return DropdownMenuItem<Customer>(
+                  value: customer,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: _getAvatarColor(
+                            customer.name,
+                          ).withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _getInitials(customer.name),
+                            style: GoogleFonts.poppins(
+                              color: _getAvatarColor(customer.name),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              customer.name,
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              customer.phone,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color:
+                                isDarkMode
+                                    ? Colors.grey.shade400
+                                    : Colors.grey.shade600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+
+              // Manual entry option - with unique non-null value
+              const DropdownMenuItem(enabled: false, child: Divider()),
+              DropdownMenuItem<Customer>(
+                value: Customer(
+                  name: "Enter manually",
+                  phone: "",
+                  email: "",
+                  address: "",
+                  notes: "",
+                  agentId: "manual_entry",
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.edit,
+                      color: _tertiaryColor,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Enter manually',
+                      style: GoogleFonts.poppins(
+                        color: _tertiaryColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
 
         // Manual entry field - shows only when "Enter manually" is selected
         if (_selectedCustomer == null)
@@ -1015,27 +1047,36 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
                   hintText: 'Customer name',
                   hintStyle: GoogleFonts.poppins(
-                    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                    color:
+                    isDarkMode
+                        ? Colors.grey.shade500
+                        : Colors.grey.shade500,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      color:
+                      isDarkMode
+                          ? Colors.grey.shade800
+                          : Colors.grey.shade300,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      color:
+                      isDarkMode
+                          ? Colors.grey.shade800
+                          : Colors.grey.shade300,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: _primaryColor,
-                      width: 2,
-                    ),
+                    borderSide: BorderSide(color: _primaryColor, width: 2),
                   ),
                   prefixIcon: Icon(
                     LucideIcons.user,
@@ -1044,7 +1085,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   ),
                 ),
                 validator: (value) {
-                  if (_selectedCustomer == null && (value == null || value.isEmpty)) {
+                  if (_selectedCustomer == null &&
+                      (value == null || value.isEmpty)) {
                     return 'Please enter customer name';
                   }
                   return null;
@@ -1055,7 +1097,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       ],
     );
   }
-
   String _getInitials(String name) {
     if (name.isEmpty) return '?';
 
@@ -1480,4 +1521,3 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     );
   }
 }
-

@@ -3,12 +3,14 @@ import 'package:tradesmate_flutter/models/all-calls.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/models/user.dart';
+import 'package:tradesmate_flutter/models/technician.dart';
 
 class UserService {
   static final UserService _instance = UserService._internal();
   Map<String, dynamic>? _userData;
   User? user;
   List<Customer> allCustomers = List.empty();
+  List<Technician> allTechnicians = [];
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
   Map<int, String> jobIds = {};   // map to store job id's
@@ -20,9 +22,8 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-   //"http://localhost:5001/";
+    //"http://localhost:5001/";
   factory UserService() {
     return _instance;
   }
@@ -41,7 +42,6 @@ class UserService {
       email: data['email'],
       credits: data['credit'].toDouble(),
     );
-    agentId = user!.agent_id;
     _userData = data;
   }
 
@@ -72,6 +72,14 @@ class UserService {
   void addNewJob(Job job) {
     allJobs.add(job);
     setScheduledJobs();
+  }
+
+  void setAllTechnicians(List<Technician> technicians) {
+    allTechnicians = List<Technician>.from(technicians);
+  }
+
+  void addTechnician(Technician technician) {
+    allTechnicians.add(technician);
   }
 
   // method to update a job's status in the local list
@@ -111,7 +119,33 @@ class UserService {
     }
   }
 
+  // method to remove a customer from the local list
+  void removeCustomer(String? customerId) {
+    if (customerId == null || customerId.isEmpty) return;
+
+    allCustomers.removeWhere((customer) => customer.id == customerId);
+    setScheduledJobs();
+  }
+
+  void updateTechniciansDetails(String? technicianId, Technician updatedTechnician) {
+    if (technicianId == null || technicianId.isEmpty) return;
+
+    final index = allTechnicians.indexWhere((technician) => technician.id == technicianId);
+    if (index != -1) {
+      allTechnicians[index] = updatedTechnician;
+    }
+  }
+
+// method to remove a customer from the local list
+  void removeTechnician(String? technicianId) {
+    if (technicianId == null || technicianId.isEmpty) return;
+
+    allTechnicians.removeWhere((technician) => technician.id == technicianId);
+  }
+
+
   List<Customer> get getCustomers => allCustomers;
+  List<Technician> get getTechnicians => allTechnicians;
   List<Job> get getJobs => allJobs;
   AllCall? get getAllCall => allCall;
 
@@ -119,3 +153,5 @@ class UserService {
 
   String get getAgentId => agentId;
 }
+
+

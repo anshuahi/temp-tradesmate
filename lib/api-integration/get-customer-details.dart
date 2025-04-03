@@ -58,6 +58,7 @@ Future<bool> updateCustomer(String? customerId, {
   required String email,
   required String phone,
   required String address,
+  required String notes,
 }) async {
   if (customerId == null || customerId.isEmpty) {
     return false;
@@ -72,6 +73,7 @@ Future<bool> updateCustomer(String? customerId, {
     'email': email,
     'phone': phone,
     'address': address,
+    'notes' : notes,
   };
 
   try {
@@ -86,6 +88,42 @@ Future<bool> updateCustomer(String? customerId, {
       Map<String, dynamic> responseData = jsonDecode(response.body);
       final updatedCustomer = Customer.fromJson(responseData['customer']);
       UserService().updateCustomerDetails(customerId, updatedCustomer);
+      return true;
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}
+
+
+//delete customer
+Future<bool> deleteCustomerByIndex(int index) async {
+  final Customer = UserService().getCustomers[index];
+  final CustomerId = Customer.id;
+
+  if (CustomerId == null || CustomerId.isEmpty) {
+    return false;
+  }
+
+  return await deleteCustomer(CustomerId);
+}
+
+// helper method that does the actual API call to delete a Customer
+Future<bool> deleteCustomer(String CustomerId) async {
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/Customers/delete/$CustomerId',
+  );
+
+  try {
+    final response = await http.delete(
+      url,
+      headers: {'Content-Type': 'application/json'},
+    );
+
+    if (response.statusCode == 200) {
+      UserService().removeCustomer(CustomerId);
       return true;
     } else {
       return false;

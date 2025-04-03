@@ -578,469 +578,469 @@ class _InvoicePageState extends State<InvoicePage> {
     final textColor = isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87;
 
     return Scaffold(
-        backgroundColor: backgroundColor,
-        appBar: AppBar(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
         elevation: 0,
         backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
         title: Text(
-        'Invoice Generator',
-        style: TextStyle(
-        fontWeight: FontWeight.w600,
-        color: textColor,
-    ),
-    ),
-    actions: [
-    Padding(
-    padding: const EdgeInsets.only(right: 8.0),
-    child: IconButton(
-    icon: Icon(Icons.save_alt, color: primaryColor),
-    onPressed: _generatePDF,
-    tooltip: 'Generate PDF',
-    ),
-    ),
-    ],
-    ),
-    body: SingleChildScrollView(
-    padding: EdgeInsets.all(16.0),
-    child: LayoutBuilder(
-    builder: (context, constraints) {
-    return Form(
-    key: _formKey,
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-    // Header card
-    Card(
-    elevation: 2,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-    ),
-    color: cardColor,
-    child: Padding(
-    padding: EdgeInsets.all(20.0),
-    child: Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-    Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-    Text(
-    'INVOICE',
-    style: TextStyle(
-    fontSize: 28,
-    fontWeight: FontWeight.bold,
-    color: primaryColor,
-    letterSpacing: 1.2,
-    ),
-    ),
-    SizedBox(height: 4),
-    Text(
-    'Create a professional invoice',
-    style: TextStyle(
-    fontSize: 14,
-    color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
-    ),
-    ),
-    ],
-    ),
-    Container(
-    height: 60,
-    width: 140,
-    decoration: BoxDecoration(
-    color: accentColor.withOpacity(0.1),
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(
-    color: primaryColor.withOpacity(0.2),
-    width: 1,
-    ),
-    ),
-    child: Center(
-    child: Text(
-    'TradesMate',
-    style: TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.bold,
-    color: primaryColor,
-    ),
-    ),
-    ),
-    ),
-    ],
-    ),
-    ),
-    ),
-
-    SizedBox(height: 24),
-
-    // Customer and invoice details - made responsive
-    constraints.maxWidth > 600
-    ? _buildWideLayout(isDarkMode, primaryColor, cardColor)
-        : _buildNarrowLayout(isDarkMode, primaryColor, cardColor),
-
-    SizedBox(height: 24),
-
-    // Items section
-    Card(
-    elevation: 2,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-    ),
-    color: cardColor,
-    child: Padding(
-    padding: EdgeInsets.all(20.0),
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-    Row(
-    children: [
-    Icon(Icons.inventory_2, color: primaryColor, size: 20),
-    SizedBox(width: 8),
-    Text(
-    'Items',
-    style: TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.bold,
-    color: textColor,
-    ),
-    ),
-    ],
-    ),
-    SizedBox(height: 16),
-    // Responsive item input fields
-    constraints.maxWidth > 600
-    ? _buildWideItemInput(isDarkMode, primaryColor)
-        : _buildNarrowItemInput(isDarkMode, primaryColor),
-
-    SizedBox(height: 20),
-    if (_items.isNotEmpty) ...[
-    // Item headers
-    Container(
-    decoration: BoxDecoration(
-    color: isDarkMode ? Colors.grey.shade700.withOpacity(0.5) : primaryColor.withOpacity(0.05),
-    borderRadius: BorderRadius.circular(8),
-    ),
-    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    child: Row(
-    children: [
-    Expanded(
-    flex: 3,
-    child: Text(
-    'Description',
-    style: TextStyle(
-    fontWeight: FontWeight.bold,
-    color: isDarkMode ? Colors.white : primaryColor,
-    ),
-    ),
-    ),
-    SizedBox(
-    width: 70,
-    child: Text(
-    'Quantity',
-    style: TextStyle(
-    fontWeight: FontWeight.bold,
-    color: isDarkMode ? Colors.white : primaryColor,
-    ),
-    textAlign: TextAlign.center,
-    ),
-    ),
-    Expanded(
-    flex: 2,
-    child: Text(
-    'Unit Price',
-    style: TextStyle(
-    fontWeight: FontWeight.bold,
-    color: isDarkMode ? Colors.white : primaryColor,
-    ),
-    textAlign: TextAlign.right,
-    ),
-    ),
-    Expanded(
-    flex: 2,
-    child: Text(
-    'Total',
-    style: TextStyle(
-    fontWeight: FontWeight.bold,
-    color: isDarkMode ? Colors.white : primaryColor,
-    ),
-    textAlign: TextAlign.right,
-    ),
-    ),
-    SizedBox(width: 40),
-    ],
-    ),
-    ),
-
-    // Item list with dividers
-    ListView.separated(
-    shrinkWrap: true,
-    physics: NeverScrollableScrollPhysics(),
-    itemCount: _items.length,
-    separatorBuilder: (context, index) => Divider(
-    color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade200,
-    height: 1,
-    ),
-    itemBuilder: (context, index) {
-    final item = _items[index];
-    return Container(
-    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-    child: Row(
-    children: [
-    Expanded(
-    flex: 3,
-    child: Text(
-    item.description,
-    style: TextStyle(
-    color: textColor,
-    fontWeight: FontWeight.w500,
-    ),
-    overflow: TextOverflow.ellipsis,
-    ),
-    ),
-    SizedBox(
-    width: 50,
-    child: Text(
-    item.quantity.toString(),
-    textAlign: TextAlign.center,
-    style: TextStyle(
-    color: textColor,
-    ),
-    ),
-    ),
-    Expanded(
-    flex: 2,
-    child: Text(
-    _currencyFormat.format(item.unitPrice),
-    textAlign: TextAlign.right,
-    style: TextStyle(
-    color: textColor,
-    ),
-    ),
-    ),
-    Expanded(
-    flex: 2,
-    child: Text(
-    _currencyFormat.format(item.total),
-    textAlign: TextAlign.right,
-    style: TextStyle(
-    color: textColor,
-    fontWeight: FontWeight.w600,
-    ),
-    ),
-    ),
-    SizedBox(
-    width: 40,
-    child: IconButton(
-    icon: Icon(
-    Icons.delete_outline,
-    color: Colors.red.shade400,
-    size: 20,
-    ),
-    onPressed: () => _removeItem(index),
-    padding: EdgeInsets.zero,
-    constraints: BoxConstraints(),
-    splashRadius: 24,
-    ),
-    ),
-    ],
-    ),
-    );
-    },
-    ),
-
-    // Summary section
-    Container(
-    margin: EdgeInsets.only(top: 20),
-    padding: EdgeInsets.all(16),
-    decoration: BoxDecoration(
-    color: isDarkMode ? Colors.grey.shade700.withOpacity(0.3) : Colors.grey.shade50,
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(
-    color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade200,
-    width: 1,
-    ),
-    ),
-    child: Column(
-    children: [
-    Row(
-    children: [
-    Spacer(),
-    Container(
-    width: 120,
-    child: Text(
-    'Subtotal: ',
-    style: TextStyle(
-    color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
-    fontWeight: FontWeight.w500,
-    ),
-    textAlign: TextAlign.right,
-    ),
-    ),
-      Container(
-        width: 120,
-        child: Text(
-          'Tax (10%): ',
+          'Invoice Generator',
           style: TextStyle(
-            color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
-            fontWeight: FontWeight.w500,
-          ),
-          textAlign: TextAlign.right,
-        ),
-      ),
-      Container(
-        width: 60,
-        child: Text(
-          _currencyFormat.format(_tax),
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textColor,
           ),
-          textAlign: TextAlign.right,
         ),
-      ),
-    ],
-    ),
-      Divider(
-        color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade300,
-        height: 24,
-        thickness: 1,
-      ),
-      Row(
-        children: [
-          Spacer(),
-          Container(
-            width: 120,
-            child: Text(
-              'Total: ',
-              style: TextStyle(
-                color: isDarkMode ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-              textAlign: TextAlign.right,
-            ),
-          ),
-          Container(
-            width: 120,
-            child: Text(
-              _currencyFormat.format(_total),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: primaryColor,
-                fontSize: 16,
-              ),
-              textAlign: TextAlign.right,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: IconButton(
+              icon: Icon(Icons.save_alt, color: primaryColor),
+              onPressed: _generatePDF,
+              tooltip: 'Generate PDF',
             ),
           ),
         ],
       ),
-    ],
-    ),
-    ),
-    ],
-    ],
-    ),
-    ),
-    ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(16.0),
+        child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header card
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      color: cardColor,
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'INVOICE',
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryColor,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Create a professional invoice',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              height: 60,
+                              width: 140,
+                              decoration: BoxDecoration(
+                                color: accentColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: primaryColor.withOpacity(0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'TradesMate',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
 
-      SizedBox(height: 24),
+                    SizedBox(height: 24),
 
-      // Notes section
-      Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        color: cardColor,
-        child: Padding(
-          padding: EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.note_alt, color: primaryColor, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Notes',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
+                    // Customer and invoice details - made responsive
+                    constraints.maxWidth > 600
+                        ? _buildWideLayout(isDarkMode, primaryColor, cardColor)
+                        : _buildNarrowLayout(isDarkMode, primaryColor, cardColor),
+
+                    SizedBox(height: 24),
+
+                    // Items section
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      color: cardColor,
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.inventory_2, color: primaryColor, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Items',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 16),
+                            // Responsive item input fields
+                            constraints.maxWidth > 600
+                                ? _buildWideItemInput(isDarkMode, primaryColor)
+                                : _buildNarrowItemInput(isDarkMode, primaryColor),
+
+                            SizedBox(height: 20),
+                            if (_items.isNotEmpty) ...[
+                              // Item headers
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: isDarkMode ? Colors.grey.shade700.withOpacity(0.5) : primaryColor.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        'Description',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: isDarkMode ? Colors.white : primaryColor,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 70,
+                                      child: Text(
+                                        'Quantity',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: isDarkMode ? Colors.white : primaryColor,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'Unit Price',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: isDarkMode ? Colors.white : primaryColor,
+                                        ),
+                                        textAlign: TextAlign.right,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'Total',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: isDarkMode ? Colors.white : primaryColor,
+                                        ),
+                                        textAlign: TextAlign.right,
+                                      ),
+                                    ),
+                                    SizedBox(width: 40),
+                                  ],
+                                ),
+                              ),
+
+                              // Item list with dividers
+                              ListView.separated(
+                                shrinkWrap: true,
+                                physics: NeverScrollableScrollPhysics(),
+                                itemCount: _items.length,
+                                separatorBuilder: (context, index) => Divider(
+                                  color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade200,
+                                  height: 1,
+                                ),
+                                itemBuilder: (context, index) {
+                                  final item = _items[index];
+                                  return Container(
+                                    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          flex: 3,
+                                          child: Text(
+                                            item.description,
+                                            style: TextStyle(
+                                              color: textColor,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 50,
+                                          child: Text(
+                                            item.quantity.toString(),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              color: textColor,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          flex: 2,
+                                          child: Text(
+                                            _currencyFormat.format(item.unitPrice),
+                                            textAlign: TextAlign.right,
+                                            style: TextStyle(
+                                              color: textColor,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          flex: 2,
+                                          child: Text(
+                                            _currencyFormat.format(item.total),
+                                            textAlign: TextAlign.right,
+                                            style: TextStyle(
+                                              color: textColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 40,
+                                          child: IconButton(
+                                            icon: Icon(
+                                              Icons.delete_outline,
+                                              color: Colors.red.shade400,
+                                              size: 20,
+                                            ),
+                                            onPressed: () => _removeItem(index),
+                                            padding: EdgeInsets.zero,
+                                            constraints: BoxConstraints(),
+                                            splashRadius: 24,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+
+                              // Summary section
+                              Container(
+                                margin: EdgeInsets.only(top: 20),
+                                padding: EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDarkMode ? Colors.grey.shade700.withOpacity(0.3) : Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade200,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Spacer(),
+                                        Container(
+                                          width: 120,
+                                          child: Text(
+                                            'Subtotal: ',
+                                            style: TextStyle(
+                                              color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            textAlign: TextAlign.right,
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 120,
+                                          child: Text(
+                                            'Tax (10%): ',
+                                            style: TextStyle(
+                                              color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            textAlign: TextAlign.right,
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 60,
+                                          child: Text(
+                                            _currencyFormat.format(_tax),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: textColor,
+                                            ),
+                                            textAlign: TextAlign.right,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Divider(
+                                      color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade300,
+                                      height: 24,
+                                      thickness: 1,
+                                    ),
+                                    Row(
+                                      children: [
+                                        Spacer(),
+                                        Container(
+                                          width: 120,
+                                          child: Text(
+                                            'Total: ',
+                                            style: TextStyle(
+                                              color: isDarkMode ? Colors.white : Colors.black,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                            textAlign: TextAlign.right,
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 120,
+                                          child: Text(
+                                            _currencyFormat.format(_total),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: primaryColor,
+                                              fontSize: 16,
+                                            ),
+                                            textAlign: TextAlign.right,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _notesController,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: 'Add notes or terms and conditions...',
-                  hintStyle: TextStyle(
-                    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade400,
-                  ),
-                  filled: true,
-                  fillColor: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade50,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+
+                    SizedBox(height: 24),
+
+                    // Notes section
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      color: cardColor,
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.note_alt, color: primaryColor, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Notes',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 16),
+                            TextFormField(
+                              controller: _notesController,
+                              maxLines: 4,
+                              decoration: InputDecoration(
+                                hintText: 'Add notes or terms and conditions...',
+                                hintStyle: TextStyle(
+                                  color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade400,
+                                ),
+                                filled: true,
+                                fillColor: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade50,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: primaryColor, width: 2),
+                                ),
+                                contentPadding: EdgeInsets.all(16),
+                              ),
+                              style: TextStyle(
+                                color: textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+
+                    SizedBox(height: 32),
+
+                    // Generate PDF button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: _generatePDF,
+                        icon: Icon(Icons.picture_as_pdf, size: 20),
+                        label: Text(
+                          'Generate Invoice PDF',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white, backgroundColor: primaryColor,
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: primaryColor, width: 2),
-                  ),
-                  contentPadding: EdgeInsets.all(16),
+
+                    SizedBox(height: 40),
+                  ],
                 ),
-                style: TextStyle(
-                  color: textColor,
-                ),
-              ),
-            ],
-          ),
+              );
+            }
         ),
       ),
-
-      SizedBox(height: 32),
-
-      // Generate PDF button
-      SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: ElevatedButton.icon(
-          onPressed: _generatePDF,
-          icon: Icon(Icons.picture_as_pdf, size: 20),
-          label: Text(
-            'Generate Invoice PDF',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            foregroundColor: Colors.white, backgroundColor: primaryColor,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
-      ),
-
-      SizedBox(height: 40),
-    ],
-    ),
-    );
-    }
-    ),
-    ),
     );
   }
 

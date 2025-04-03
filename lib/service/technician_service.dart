@@ -14,7 +14,7 @@ class TechnicianService {
     ),
     Technician(
       id: '2',
-      name: 'Mike Johnson',
+      name: 'Mike',
       contact: '+9876543210',
       specialization: 'Plumbing',
       email: 'mike.johnson@mail.com',

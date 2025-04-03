@@ -33,7 +33,6 @@ class _EditJobPageState extends State<EditJobPage> {
   TimeOfDay? _selectedTime;
 
   // Add list of assignees and selected assignee
-  final List<String> _assigneeOptions = ['Myself', 'James', 'Mike'];
   String? _selectedAssignee;
 
   @override
