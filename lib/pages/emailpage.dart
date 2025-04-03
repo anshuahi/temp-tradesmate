@@ -1,15 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class EmailPage extends StatelessWidget {
-  final String recipientEmail = "example@gmail.com"; // Change as needed
-  final String subject = "Invoice Details"; // Change as needed
-  final String body = "Hello,\n\nPlease find the invoice details below."; // Change as needed
+class EmailPage extends StatefulWidget {
+  @override
+  _EmailPageState createState() => _EmailPageState();
+}
 
-  void openGmail() async {
+class _EmailPageState extends State<EmailPage> {
+  final TextEditingController _recipientController = TextEditingController();
+  final TextEditingController _subjectController = TextEditingController();
+  final TextEditingController _bodyController = TextEditingController();
+  String? _attachmentPath;
+
+  void _pickFile() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles();
+    if (result != null && result.files.single.path != null) {
+      setState(() {
+        _attachmentPath = result.files.single.path;
+      });
+    }
+  }
+
+  void _sendEmail() async {
+    final String recipient = _recipientController.text.trim();
+    final String subject = _subjectController.text.trim();
+    final String body = _bodyController.text.trim();
+
+    if (recipient.isEmpty || subject.isEmpty || body.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please fill all fields before sending.")),
+      );
+      return;
+    }
+
     final Uri emailUri = Uri(
       scheme: 'mailto',
-      path: recipientEmail,
+      path: recipient,
       queryParameters: {
         'subject': subject,
         'body': body,
@@ -17,111 +44,108 @@ class EmailPage extends StatelessWidget {
     );
 
     if (!await launchUrl(emailUri, mode: LaunchMode.externalApplication)) {
-      throw 'Could not launch $emailUri';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Could not open email app.")),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // White background
       appBar: AppBar(
-        title: Text("Send Email", style: TextStyle(color: Colors.black)),
+        title: Text(
+          "Compose Email",
+          style: TextStyle(color: Colors.deepPurple.shade300, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.white,
-        elevation: 2, // Light shadow for AppBar
-        iconTheme: IconThemeData(color: Colors.black),
+        elevation: 1,
+        iconTheme: IconThemeData(color: Colors.deepPurple.shade300),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Container(
-            padding: EdgeInsets.all(25),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.shade300,
-                  blurRadius: 15,
-                  spreadRadius: 5,
-                  offset: Offset(5, 5), // Bottom-right shadow for 3D effect
+      body: Padding(
+        padding: EdgeInsets.all(22.0),
+        child: Column(
+          children: [
+            _buildTextField(_recipientController, "To", Icons.email),
+            SizedBox(height: 10),
+            _buildTextField(_subjectController, "Subject", Icons.subject),
+            SizedBox(height: 10),
+            Expanded(
+              child: TextField(
+                controller: _bodyController,
+                decoration: InputDecoration(
+                  labelText: "Message",
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
                 ),
-                BoxShadow(
-                  color: Colors.white,
-                  blurRadius: 5,
-                  spreadRadius: 1,
-                  offset: Offset(-5, -5), // Top-left light effect
-                ),
-              ],
+                maxLines: null,
+                expands: true,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            SizedBox(height: 10),
+            Row(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.shade400,
-                        blurRadius: 10,
-                        spreadRadius: 2,
-                        offset: Offset(3, 3),
-                      ),
-                    ],
-                  ),
-                  child: CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.email, size: 50, color: Colors.black54),
-                  ),
-                ),
-                SizedBox(height: 20),
-                Text(
-                  "Send an Email",
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                    shadows: [
-                      Shadow(
-                        blurRadius: 5,
-                        color: Colors.grey.shade400,
-                        offset: Offset(2, 2),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  "Click the button below to open Gmail and send an email.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.black87),
-                ),
-                SizedBox(height: 25),
-                ElevatedButton(
-                  onPressed: openGmail,
+                ElevatedButton.icon(
+                  onPressed: _pickFile,
+                  icon: Icon(Icons.attach_file),
+                  label: Text("Attach File"),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
+                    backgroundColor: Colors.deepPurple.shade300,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: EdgeInsets.symmetric(horizontal: 25, vertical: 14),
-                    elevation: 8, // Raised button effect
-                    shadowColor: Colors.black54, // Button shadow effect
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.send, color: Colors.white),
-                      SizedBox(width: 10),
-                      Text("Open Gmail", style: TextStyle(fontSize: 18)),
-                    ],
                   ),
                 ),
+                SizedBox(width: 10),
+                if (_attachmentPath != null)
+                  Expanded(
+                    child: Text(
+                      _attachmentPath!.split('/').last,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.deepPurple.shade300, fontWeight: FontWeight.bold),
+                    ),
+                  ),
               ],
             ),
-          ),
+            SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _sendEmail,
+                icon: Icon(Icons.send),
+                label: Text("Send"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple.shade300,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String label, IconData icon) {
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: Colors.deepPurple.shade300),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Colors.deepPurple.shade300),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Colors.deepPurple.shade700, width: 2),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );

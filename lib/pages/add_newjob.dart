@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 import 'package:tradesmate_flutter/models/job.dart';
+import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/service/technician_service.dart';
+import 'package:tradesmate_flutter/models/technician_model.dart';
+import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import '../components/HomePage.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'add_technician_page.dart';
 
 class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
 
   @override
-  // ignore: library_private_types_in_public_api
   _AddNewJobPageState createState() => _AddNewJobPageState();
 }
 
@@ -21,36 +26,415 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   final _descriptionController = TextEditingController();
   final _assignToController = TextEditingController();
   final _customerController = TextEditingController();
-  DateTime? _selectedDate;
-  TimeOfDay? _selectedTime;
+  DateTime? _selectedDate = DateTime.now();
+  TimeOfDay? _selectedTime = TimeOfDay.now();
   bool _isSubmitting = false;
 
-  // Add list of assignees and selected assignee
-  // final List<String> _assigneeOptions = ['Myself', 'James', 'Mike'];
   String? _selectedAssignee;
+  Customer? _selectedCustomer;
+
+  // Premium modern color palette
+  final Color _primaryColor = const Color(0xFF6C5CE7);
+  final Color _accentColor = const Color(0xFFFF9FF3);
+  final Color _tertiaryColor = const Color(0xFF00CEC9);
+
+  // Animation controllers
+  bool _titleFocused = false;
+  bool _descriptionFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDarkMode ? const Color(0xFF10101E) : const Color(0xFFF7F8FC);
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: _buildAppBar(isDarkMode),
+      body: Stack(
+        children: [
+          // Background design elements (similar to CustomersPage)
+          Positioned(
+            top: -100,
+            right: -100,
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _primaryColor.withOpacity(0.2),
+                    _primaryColor.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: -80,
+            left: -80,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _accentColor.withOpacity(0.2),
+                    _accentColor.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Main Form
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Form title
+                      Container(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Create New Job',
+                              style: GoogleFonts.poppins(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: isDarkMode ? Colors.white : Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Fill in the details below to schedule a new job',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Job basics section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _primaryColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.clipboardList,
+                                    color: _primaryColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Job Details',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildAnimatedTextField(
+                              controller: _titleController,
+                              label: 'Job Title',
+                              icon: LucideIcons.tag,
+                              isDarkMode: isDarkMode,
+                              focused: _titleFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _titleFocused = hasFocus;
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            _buildAnimatedTextField(
+                              controller: _descriptionController,
+                              label: 'Description',
+                              icon: LucideIcons.alignLeft,
+                              isDarkMode: isDarkMode,
+                              maxLines: 4,
+                              focused: _descriptionFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _descriptionFocused = hasFocus;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Schedule section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _tertiaryColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.calendarClock,
+                                    color: _tertiaryColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Schedule',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildDateTimeField(isDarkMode),
+                          ],
+                        ),
+                      ),
+
+                      // Assignment section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _accentColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.users,
+                                    color: _accentColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Assignment',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildAssignToDropdown(isDarkMode),
+                            const SizedBox(height: 24),
+                            _buildCustomerDropdown(isDarkMode),
+                          ],
+                        ),
+                      ),
+
+                      // Submit Button
+                      Container(
+                        margin: const EdgeInsets.symmetric(vertical: 16),
+                        child: ElevatedButton(
+                          onPressed: _isSubmitting ? null : _submitForm,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _primaryColor,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                            minimumSize: const Size(double.infinity, 56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 4,
+                            shadowColor: _primaryColor.withOpacity(0.3),
+                          ),
+                          child: _isSubmitting
+                              ? SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                              : Text(
+                            'Create Job',
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Bottom space for scrolling
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(bool isDarkMode) {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leading: IconButton(
+        icon: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(
+            LucideIcons.arrowLeft,
+            color: isDarkMode ? Colors.white : Colors.black,
+            size: 18,
+          ),
+        ),
+        onPressed: () {
+          Navigator.pop(context);
+        },
+      ),
+      actions: [
+        // Help button
+        Container(
+          margin: const EdgeInsets.only(right: 16),
+          child: IconButton(
+            icon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                LucideIcons.helpCircle,
+                color: _tertiaryColor,
+                size: 18,
+              ),
+            ),
+            onPressed: () {
+              // Show help tooltip or dialog
+            },
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2000),
+      initialDate: _selectedDate ?? DateTime.now(),
+      firstDate: DateTime.now(),
       lastDate: DateTime(2100),
       builder: (context, child) {
         return Theme(
-          data:
-              Theme.of(context).brightness == Brightness.dark
-                  ? ThemeData.dark().copyWith(
-                    primaryColor: Colors.deepPurple.shade300,
-                    colorScheme: ColorScheme.dark(
-                      primary: Colors.deepPurple.shade300,
-                    ),
-                  )
-                  : ThemeData.light().copyWith(
-                    primaryColor: Colors.deepPurple.shade300,
-                    colorScheme: ColorScheme.light(
-                      primary: Colors.deepPurple.shade300,
-                    ),
-                  ),
+          data: Theme.of(context).brightness == Brightness.dark
+              ? ThemeData.dark().copyWith(
+            primaryColor: _primaryColor,
+            colorScheme: ColorScheme.dark(
+              primary: _primaryColor,
+            ),
+          )
+              : ThemeData.light().copyWith(
+            primaryColor: _primaryColor,
+            colorScheme: ColorScheme.light(
+              primary: _primaryColor,
+            ),
+          ),
           child: child!,
         );
       },
@@ -65,73 +449,144 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   Future<void> _selectTime(BuildContext context) async {
     await showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (BuildContext builder) {
+        bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+        // Get current time and adjust minutes to be divisible by 5
+        final now = DateTime.now();
+        final adjustedMinute = (now.minute ~/ 5) * 5;
+
+        // Create a DateTime with minutes adjusted to be divisible by the interval
+        final adjustedDateTime = DateTime(
+          2023,
+          1,
+          1,
+          _selectedTime?.hour ?? now.hour,
+          _selectedTime != null ? (_selectedTime!.minute ~/ 5) * 5 : adjustedMinute,
+        );
+
         return Container(
-          height: MediaQuery.of(context).copyWith().size.height / 3,
-          color:
-              Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey[900]
-                  : Colors.white,
+          height: MediaQuery.of(context).copyWith().size.height / 2.5, // Slightly taller
+          decoration: BoxDecoration(
+            color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2), // More visible shadow
+                blurRadius: 15,
+                offset: const Offset(0, -5),
+                spreadRadius: 2,
+              ),
+            ],
+          ),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(color: Colors.deepPurple.shade300),
-                    ),
+              // Handle bar with better visibility
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade400, // More visible handle
+                    borderRadius: BorderRadius.circular(2.5),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      'Done',
-                      style: TextStyle(
-                        color: Colors.deepPurple.shade300,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: CupertinoDatePicker(
-                  mode: CupertinoDatePickerMode.time,
-                  initialDateTime: DateTime(
-                    2023,
-                    1,
-                    1,
-                    _selectedTime?.hour ?? TimeOfDay.now().hour,
-                    (_selectedTime?.minute ??
-                        (TimeOfDay.now().minute ~/ 5) * 5),
-                  ),
-                  onDateTimeChanged: (DateTime newDateTime) {
-                    setState(() {
-                      _selectedTime = TimeOfDay(
-                        hour: newDateTime.hour,
-                        minute: newDateTime.minute,
-                      );
-                    });
-                  },
-                  use24hFormat: false,
-                  minuteInterval: 5,
                 ),
               ),
+
+              // Header with clearer buttons
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: Text(
+                        'Cancel',
+                        style: GoogleFonts.poppins(
+                          color: _primaryColor,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16, // Slightly larger text
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Select Time',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18, // Larger header
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: Text(
+                        'Done',
+                        style: GoogleFonts.poppins(
+                          color: _primaryColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16, // Slightly larger text
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Time picker with enhanced visibility
+              Expanded(
+                child: Container(
+                  color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white, // Explicit background
+                  child: CupertinoTheme(
+                    data: CupertinoThemeData(
+                      textTheme: CupertinoTextThemeData(
+                        dateTimePickerTextStyle: TextStyle(
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                          fontSize: 22, // Larger text size
+                        ),
+                      ),
+                      primaryColor: _primaryColor, // Use your app's primary color
+                      brightness: isDarkMode ? Brightness.dark : Brightness.light,
+                    ),
+                    child: CupertinoDatePicker(
+                      mode: CupertinoDatePickerMode.time,
+                      initialDateTime: adjustedDateTime,
+                      onDateTimeChanged: (DateTime newDateTime) {
+                        setState(() {
+                          _selectedTime = TimeOfDay(
+                            hour: newDateTime.hour,
+                            minute: newDateTime.minute,
+                          );
+                        });
+                      },
+                      use24hFormat: false,
+                      minuteInterval: 5,
+                      backgroundColor: Colors.transparent, // Allow theme colors to show
+                    ),
+                  ),
+                ),
+              ),
+
+              // Add some bottom padding for better spacing
+              SizedBox(height: 20),
             ],
           ),
         );
       },
     );
   }
-
   Future<void> _submitForm() async {
-    if (_formKey.currentState!.validate() && _selectedTime != null) {
+    if (_formKey.currentState!.validate() && _selectedTime != null && _selectedDate != null) {
       // Check if user's agent_id is available
       if (UserService().user?.agent_id != null) {
         setState(() {
@@ -141,15 +596,16 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         try {
           // Use selected assignee value or the text in controller
           String assignTo = _selectedAssignee ?? _assignToController.text;
+          String customer = _selectedCustomer?.name ?? _customerController.text;
 
           // Create job object for API with date and time
           Job job = Job(
             title: _titleController.text,
             description: _descriptionController.text,
             date:
-                "${(_selectedDate ?? DateTime.now()).toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
+            "${_selectedDate!.toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
             assignTo: assignTo,
-            customer: _customerController.text,
+            customer: customer,
             agentId: UserService().user?.agent_id ?? "",
             email: UserService().user!.email,
             status: "SCHEDULED",
@@ -160,157 +616,474 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           var response = await addJob(job);
 
           if (response != null) {
-            print("add job response ${response.toString()}");
-
             // Call getAllJobs to refresh the jobs list
             String agentId = UserService().user?.agent_id ?? "";
             await getAllJobs(agentId);
 
-            // Show success popup
+            // Show success animation and message
             _showSuccessDialog();
-
-            // Navigate to HomePage after successful submission
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const MainScreen()),
-            );
           } else {
-            // Show error message if API call fails
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to add job. Please try again.'),
-                backgroundColor: Colors.red,
-              ),
-            );
+            // Show error message with animated container
+            _showErrorSnackBar('Failed to add job. Please try again.');
           }
         } catch (e) {
-          print("Error submitting job: $e");
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: ${e.toString()}'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          _showErrorSnackBar('Error: ${e.toString()}');
         } finally {
           setState(() {
             _isSubmitting = false;
           });
         }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Agent_id not found'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showErrorSnackBar('Agent ID not found');
       }
     } else {
-      // Show error if time is not selected
       if (_selectedTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a time for the job'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showErrorSnackBar('Please select a time for the job');
+      }
+      if (_selectedDate == null) {
+        _showErrorSnackBar('Please select a date for the job');
       }
     }
   }
 
-  // Success dialog method
   void _showSuccessDialog() {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            "Success!",
-            style: TextStyle(
-              color: Colors.deepPurple.shade300,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text("Job added successfully."),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                "OK",
-                style: TextStyle(
-                  color: Colors.deepPurple.shade300,
-                  fontWeight: FontWeight.bold,
+        bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: 300,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
-              ),
+              ],
             ),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Success animation (simple container for now, could be replaced with Lottie)
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: _primaryColor.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check_circle,
+                    color: _primaryColor,
+                    size: 50,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  "Success!",
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: _primaryColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Your job has been scheduled successfully.",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: isDarkMode ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => const MainScreen()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    "Go to Dashboard",
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _buildFormCard({required Widget child, required bool isDarkMode}) {
-    return Card(
-      color: isDarkMode ? Colors.grey[900] : Colors.white,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(padding: const EdgeInsets.all(12.0), child: child),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    bool isDarkMode = false,
-    int maxLines = 1,
-  }) {
-    return TextFormField(
-      controller: controller,
-      maxLines: maxLines,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: Colors.deepPurple.shade300),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter $label';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Build "Add Technician" button
-  Widget _buildAddTechnicianButton() {
-    return ElevatedButton.icon(
-      onPressed: () {
-        // Placeholder for future functionality
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.deepPurple.shade300,
-        elevation: 4,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      icon: const Icon(Icons.add, color: Colors.white, size: 16),
-      label: Text(
-        'Add Technician',
-        style: GoogleFonts.inter(
-          color: Colors.white,
-          fontWeight: FontWeight.w500,
-          fontSize: 12,
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              Icons.error_outline,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.red.shade700,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'DISMISS',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
         ),
       ),
     );
   }
 
+  Widget _buildAddCustomerButton() {
+    return TextButton.icon(
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AddCustomerPage(
+              onCustomerAdded: (Map<String, String> customer) {},
+            ),
+          ),
+        ).then((_) => setState(() {})); // Refresh dropdown after adding
+      },
+      icon: Icon(
+        LucideIcons.userPlus,
+        size: 16,
+        color: _primaryColor,
+      ),
+      label: Text(
+        'New Customer',
+        style: GoogleFonts.poppins(
+          color: _primaryColor,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      style: TextButton.styleFrom(
+        backgroundColor: _primaryColor.withOpacity(0.1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      ),
+    );
+  }
+
+  Widget _buildCustomerDropdown(bool isDarkMode) {
+    List<Customer> customers = UserService().getCustomers;
+
+    // Fix: Reset _selectedCustomer if it doesn't exist in the customers list
+    if (_selectedCustomer != null &&
+        !customers.any((customer) => customer.name == _selectedCustomer!.name)) {
+      _selectedCustomer = null;
+    }
+
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+      Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Customer',
+          style: GoogleFonts.poppins(
+            color: isDarkMode ? Colors.white70 : Colors.black87,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        _buildAddCustomerButton(),
+      ],
+    ),
+    const SizedBox(height: 12),
+    Container(
+    decoration: BoxDecoration(
+    boxShadow: [
+    BoxShadow(
+    color: _primaryColor.withOpacity(0.1),
+    blurRadius: 5,
+    offset: const Offset(0, 2),
+    ),
+    ],
+    ),
+    child: DropdownButtonFormField<Customer>(
+    value: _selectedCustomer,
+    isExpanded: true,
+    isDense: false,
+    icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
+    decoration: InputDecoration(
+    filled: true,
+    fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(
+    color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+    ),
+    ),
+    enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(
+    color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+    ),
+    ),
+    focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(
+    color: _primaryColor,
+    width: 2,
+    ),
+    ),
+    prefixIcon: Icon(
+    LucideIcons.users,
+    color: _primaryColor,
+    size: 20,
+    ),
+    hintText: 'Select Customer',
+    hintStyle: GoogleFonts.poppins(
+    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+    ),
+    ),
+    dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+    borderRadius: BorderRadius.circular(12),
+    style: GoogleFonts.poppins(
+    color: isDarkMode ? Colors.white : Colors.black87,
+    ),
+    onChanged: (Customer? newValue) {
+    setState(() {
+    _selectedCustomer = newValue;
+    if (newValue != null) {
+    _customerController.text = newValue.name;
+    }
+    });
+    },
+    items: [
+    // If customer list is empty, show a placeholder
+    if (customers.isEmpty)
+    DropdownMenuItem<Customer>(
+    enabled: false,
+    value: null,
+    child: Text(
+    'No customers available',
+    style: GoogleFonts.poppins(
+    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+    fontStyle: FontStyle.italic,
+    ),
+    ),
+    ),
+    ...customers.map((customer) {
+    return DropdownMenuItem<Customer>(
+    value: customer,
+    child: Row(
+    children: [
+    Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+    color: _getAvatarColor(customer.name).withOpacity(0.2),
+    borderRadius: BorderRadius.circular(8),
+    ),
+    child: Center(
+    child: Text(
+    _getInitials(customer.name),
+    style: GoogleFonts.poppins(
+    color: _getAvatarColor(customer.name),
+    fontWeight: FontWeight.bold,
+    ),
+    ),
+    ),
+    ),
+    const SizedBox(width: 12),
+    Expanded(
+    child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+    Text(
+    customer.name,
+    style: GoogleFonts.poppins(
+    fontWeight: FontWeight.w500,
+    ),
+    overflow: TextOverflow.ellipsis,
+    ),
+    Text(
+    customer.phone,
+    style: GoogleFonts.poppins(
+    fontSize: 12,
+    color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+    ),
+    overflow: TextOverflow.ellipsis,
+    ),
+    ],
+    ),
+    ),
+    ],
+    ),
+    );
+    }).toList(),
+
+      // Manual entry option
+      const DropdownMenuItem(
+        enabled: false,
+        child: Divider(),
+      ),
+      DropdownMenuItem<Customer>(
+        value: null,
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.edit,
+              color: _tertiaryColor,
+              size: 16,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Enter manually',
+              style: GoogleFonts.poppins(
+                color: _tertiaryColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+    ),
+    ),
+
+        // Manual entry field - shows only when "Enter manually" is selected
+        if (_selectedCustomer == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: _primaryColor.withOpacity(0.1),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: TextFormField(
+                controller: _customerController,
+                style: GoogleFonts.poppins(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                  hintText: 'Customer name',
+                  hintStyle: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: _primaryColor,
+                      width: 2,
+                    ),
+                  ),
+                  prefixIcon: Icon(
+                    LucideIcons.user,
+                    color: _primaryColor,
+                    size: 20,
+                  ),
+                ),
+                validator: (value) {
+                  if (_selectedCustomer == null && (value == null || value.isEmpty)) {
+                    return 'Please enter customer name';
+                  }
+                  return null;
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String _getInitials(String name) {
+    if (name.isEmpty) return '?';
+
+    final names = name.split(' ').where((part) => part.isNotEmpty).toList();
+
+    if (names.isEmpty) return '?';
+    if (names.length == 1) return names[0][0].toUpperCase();
+    return '${names[0][0]}${names[1][0]}'.toUpperCase();
+  }
+
+  Color _getAvatarColor(String name) {
+    // Generate consistent colors based on name
+    final colors = [
+      _primaryColor,
+      _accentColor,
+      _tertiaryColor,
+      const Color(0xFFFF6B6B),
+      const Color(0xFF4CD97B),
+      const Color(0xFFFFA62B),
+    ];
+
+    int hashCode = name.hashCode;
+    return colors[hashCode.abs() % colors.length];
+  }
+
   Widget _buildAssignToDropdown(bool isDarkMode) {
+    List<Technician> technicians = TechnicianService.getTechnicians();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -319,293 +1092,392 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           children: [
             Text(
               'Assign To',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+              style: GoogleFonts.poppins(
                 color: isDarkMode ? Colors.white70 : Colors.black87,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            _buildAddTechnicianButton(),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AddTechnicianPage()),
+                ).then((_) => setState(() {}));
+              },
+              icon: Icon(
+                LucideIcons.userPlus,
+                size: 16,
+                color: _accentColor,
+              ),
+              label: Text(
+                'Add Technician',
+                style: GoogleFonts.poppins(
+                  color: _accentColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: _accentColor.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          value: _selectedAssignee,
-          decoration: InputDecoration(
-            hintText: 'Select assignee',
-            prefixIcon: Icon(Icons.person, color: Colors.deepPurple.shade300),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: _accentColor.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
-          elevation: 16,
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-            fontSize: 16,
-          ),
-          dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select an assignee';
-            }
-            return null;
-          },
-          onChanged: (String? newValue) {
-            setState(() {
-              _selectedAssignee = newValue;
-              _assignToController.text = newValue ?? '';
-            });
-          },
-          items: [
-            DropdownMenuItem<String>(
-              value: 'Myself',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.person_outline,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
-                  ),
-                  SizedBox(width: 10),
-                  Text('Myself'),
-                ],
+          child: DropdownButtonFormField<String>(
+            value: _selectedAssignee,
+            icon: Icon(LucideIcons.chevronDown, color: _accentColor),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: _accentColor,
+                  width: 2,
+                ),
+              ),
+              prefixIcon: Icon(
+                LucideIcons.userCog,
+                color: _accentColor,
+                size: 20,
               ),
             ),
-            // Divider item
-            DropdownMenuItem<String>(
-              enabled: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Divider(height: 1, thickness: 1),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Technicians:',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+            dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            style: GoogleFonts.poppins(
+              color: isDarkMode ? Colors.white : Colors.black87,
+            ),
+            onChanged: (String? newValue) {
+              setState(() {
+                _selectedAssignee = newValue;
+              });
+            },
+            items: [
+              DropdownMenuItem(
+                value: 'Myself',
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _accentColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        LucideIcons.user,
+                        size: 16,
+                        color: _accentColor,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Text(
+                      'Myself',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            // Technician items
-            DropdownMenuItem<String>(
-              value: 'James',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.engineering,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
-                  ),
-                  SizedBox(width: 10),
-                  Text('James'),
-                ],
+              const DropdownMenuItem(
+                enabled: false,
+                child: Divider(),
               ),
-            ),
-            DropdownMenuItem<String>(
-              value: 'Mike',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.engineering,
-                    color: Colors.deepPurple.shade300,
-                    size: 18,
-                  ),
-                  SizedBox(width: 10),
-                  Text('Mike'),
-                ],
-              ),
+              ...technicians.map((tech) => DropdownMenuItem(
+                value: tech.name,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _tertiaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        LucideIcons.hardHat,
+                        size: 16,
+                        color: _tertiaryColor,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      tech.name,
+                      style: GoogleFonts.poppins(),
+                    ),
+                  ],
+                ),
+              )).toList(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnimatedTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    Color? iconColor,
+    bool isDarkMode = false,
+    int maxLines = 1,
+    bool focused = false,
+    void Function(bool)? onFocusChange,
+  }) {
+    return Focus(
+      onFocusChange: onFocusChange,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: (focused ? (iconColor ?? _primaryColor) : Colors.black).withOpacity(focused ? 0.15 : 0.05),
+              blurRadius: focused ? 10 : 5,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-      ],
+        child: TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          style: GoogleFonts.poppins(
+            color: isDarkMode ? Colors.white : Colors.black87,
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            labelText: label,
+            labelStyle: GoogleFonts.poppins(
+              color: focused
+                  ? (iconColor ?? _primaryColor)
+                  : (isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600),
+            ),
+            contentPadding: const EdgeInsets.all(16),
+            prefixIcon: Icon(
+              icon,
+              color: focused
+                  ? (iconColor ?? _primaryColor)
+                  : (isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600),
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: iconColor ?? _primaryColor,
+                width: 2,
+              ),
+            ),
+          ),
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please enter $label';
+            }
+            return null;
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildDateTimeField(bool isDarkMode) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextFormField(
-          readOnly: true,
-          onTap: () => _selectDate(context),
-          decoration: InputDecoration(
-            labelText:
-                _selectedDate != null
-                    ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-                    : 'Select Date',
-            prefixIcon: Icon(
-              Icons.calendar_today,
-              color: Colors.deepPurple.shade300,
-            ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        Text(
+          'Date & Time',
+          style: GoogleFonts.poppins(
+            color: isDarkMode ? Colors.white70 : Colors.black87,
+            fontWeight: FontWeight.w500,
           ),
-          validator: (value) {
-            if (_selectedDate == null) {
-              return 'Please select a date';
-            }
-            return null;
-          },
         ),
-        SizedBox(height: 12),
-        TextFormField(
-          readOnly: true,
-          onTap: () => _selectTime(context),
-          decoration: InputDecoration(
-            labelText:
-                _selectedTime != null
-                    ? _selectedTime!.format(context)
-                    : 'Select Time',
-            prefixIcon: Icon(
-              Icons.access_time,
-              color: Colors.deepPurple.shade300,
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: _tertiaryColor.withOpacity(0.1),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: TextFormField(
+                  readOnly: true,
+                  onTap: () => _selectDate(context),
+                  style: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                    hintText: 'Select Date',
+                    hintStyle: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: _tertiaryColor,
+                        width: 2,
+                      ),
+                    ),
+                    prefixIcon: Icon(
+                      LucideIcons.calendar,
+                      color: _tertiaryColor,
+                      size: 20,
+                    ),
+                    suffixIcon: _selectedDate != null
+                        ? Icon(
+                      LucideIcons.check,
+                      color: Colors.green,
+                      size: 18,
+                    )
+                        : null,
+                  ),
+                  controller: TextEditingController(
+                    text: _selectedDate != null
+                        ? DateFormat('EEE, MMM d, yyyy').format(_selectedDate!)
+                        : '',
+                  ),
+                  validator: (value) {
+                    if (_selectedDate == null) {
+                      return 'Please select a date';
+                    }
+                    return null;
+                  },
+                ),
+              ),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          validator: (value) {
-            if (_selectedTime == null) {
-              return 'Please select a time';
-            }
-            return null;
-          },
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: _tertiaryColor.withOpacity(0.1),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: TextFormField(
+                  readOnly: true,
+                  onTap: () => _selectTime(context),
+                  style: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                    hintText: 'Select Time',
+                    hintStyle: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: _tertiaryColor,
+                        width: 2,
+                      ),
+                    ),
+                    prefixIcon: Icon(
+                      LucideIcons.clock,
+                      color: _tertiaryColor,
+                      size: 20,
+                    ),
+                    suffixIcon: _selectedTime != null
+                        ? Icon(
+                      LucideIcons.check,
+                      color: Colors.green,
+                      size: 18,
+                    )
+                        : null,
+                  ),
+                  controller: TextEditingController(
+                    text: _selectedTime != null
+                        ? _selectedTime!.format(context)
+                        : '',
+                  ),
+                  validator: (value) {
+                    if (_selectedTime == null) {
+                      return 'Please select a time';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      backgroundColor: isDarkMode ? Colors.black : Colors.white,
-      appBar: AppBar(
-        title: Text(
-          'Add New Job',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: isDarkMode ? Colors.white : Colors.deepPurple.shade300,
-          ),
-        ),
-        backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 2,
-        iconTheme: IconThemeData(
-          color:
-              isDarkMode
-                  ? Colors.deepPurple.shade300
-                  : Colors.deepPurple.shade300,
-        ),
-        actions: [
-          _isSubmitting
-              ? Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Center(
-                  child: SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.deepPurple.shade300,
-                      strokeWidth: 2,
-                    ),
-                  ),
-                ),
-              )
-              : IconButton(
-                icon: const Icon(Icons.check),
-                onPressed: _submitForm,
-                color: Colors.deepPurple.shade300,
-              ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildFormCard(
-                  child: _buildTextField(
-                    controller: _titleController,
-                    label: 'Enter Title',
-                    icon: Icons.title,
-                    isDarkMode: isDarkMode,
-                  ),
-                  isDarkMode: isDarkMode,
-                ),
-                _buildFormCard(
-                  child: _buildTextField(
-                    controller: _descriptionController,
-                    label: 'Add Description',
-                    icon: Icons.description,
-                    maxLines: 5,
-                    isDarkMode: isDarkMode,
-                  ),
-                  isDarkMode: isDarkMode,
-                ),
-                _buildFormCard(
-                  child: _buildDateTimeField(isDarkMode),
-                  isDarkMode: isDarkMode,
-                ),
-                _buildFormCard(
-                  child: _buildAssignToDropdown(isDarkMode),
-                  isDarkMode: isDarkMode,
-                ),
-                _buildFormCard(
-                  child: _buildTextField(
-                    controller: _customerController,
-                    label: 'Customer',
-                    icon: Icons.business,
-                    isDarkMode: isDarkMode,
-                  ),
-                  isDarkMode: isDarkMode,
-                ),
-                const SizedBox(height: 20),
-
-                // Submit Button
-                Center(
-                  child: ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submitForm,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.deepPurple.shade300,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 15,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: isDarkMode ? 10 : 5,
-                      disabledBackgroundColor: Colors.grey,
-                    ),
-                    child:
-                        _isSubmitting
-                            ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                            : const Text(
-                              'Submit Job',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
+

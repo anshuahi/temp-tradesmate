@@ -6,7 +6,7 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/pages/add_newjob.dart';
 import 'package:tradesmate_flutter/pages/editJobPage.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
-
+import 'package:intl/intl.dart';
 import '../components/HomePage.dart';
 
 class JobsPage extends StatefulWidget {
@@ -16,23 +16,119 @@ class JobsPage extends StatefulWidget {
   State<JobsPage> createState() => _JobsPageState();
 }
 
-class _JobsPageState extends State<JobsPage> {
-  final List<String> statusOptions = [
-    'IN_REVIEW',
-    'SCHEDULED',
-    'IN_PROGRESS',
-    'COMPLETED',
+class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final List<String> _tabs = [
+    'Today',
+    'Upcoming',
+    'Completed',
+    'All'
   ];
-  late List<Job> jobs;
-  String _filterStatus = 'ALL';
+
+  List<Job> jobs = [];
   bool _isLoading = false;
+  String _searchQuery = '';
+  bool _showSearchBar = false;
+
+  // Date filter
+  DateTime? _selectedStartDate;
+  DateTime? _selectedEndDate;
+  bool _isFilterActive = false;
+
+  // View mode
+  bool _isListView = true;
 
   @override
   void initState() {
     super.initState();
-    jobs = UserService().getJobs;
+    _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController.addListener(_handleTabSelection);
+    _loadJobs();
   }
 
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  String _formatAddress(String address) {
+    // Simple formatting for address
+    if (address.isEmpty) return 'No address provided';
+
+    // Return the address as a single line
+    return address.replaceAll('\n', ', ');
+  }
+
+  void _handleTabSelection() {
+    if (_tabController.indexIsChanging) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _loadJobs() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Simulating API call
+      await Future.delayed(Duration(milliseconds: 800));
+      jobs = UserService().getJobs;
+    } catch (e) {
+      _showErrorSnackBar('Failed to load jobs: $e');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Helper function to get status color
+  Color _getStatusColor(String status, bool isDarkMode) {
+    switch (status) {
+      case 'SCHEDULED':
+        return isDarkMode ? const Color(0xFF3A7BF7) : const Color(0xFF2563EB);
+      case 'IN_PROGRESS':
+        return isDarkMode ? const Color(0xFFFFB020) : const Color(0xFFEA9A3E);
+      case 'IN_REVIEW':
+        return isDarkMode ? const Color(0xFF9271FF) : const Color(0xFF7B61FF);
+      case 'COMPLETED':
+        return isDarkMode ? const Color(0xFF1ED760) : const Color(0xFF10B981);
+      default:
+        return isDarkMode ? Colors.blue.shade700 : Colors.indigo.shade700;
+    }
+  }
+
+  IconData _getStatusIcon(String status) {
+    switch (status) {
+      case 'SCHEDULED':
+        return LucideIcons.calendar;
+      case 'IN_PROGRESS':
+        return LucideIcons.wrench;
+      case 'IN_REVIEW':
+        return LucideIcons.clipboardCheck;
+      case 'COMPLETED':
+        return LucideIcons.checkCircle;
+      default:
+        return LucideIcons.helpCircle;
+    }
+  }
+
+  String _getJobStatusLabel(String status) {
+    switch (status) {
+      case 'SCHEDULED':
+        return 'Scheduled';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'IN_REVIEW':
+        return 'Needs Review';
+      case 'COMPLETED':
+        return 'Completed';
+      default:
+        return status.replaceAll('_', ' ');
+    }
+  }
   void _updateJobStatus(int index, String newStatus) async {
     // Save the current status in case we need to revert
     final currentStatus = jobs[index].status;
@@ -51,8 +147,16 @@ class _JobsPageState extends State<JobsPage> {
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Job status updated to ${newStatus.replaceAll('_', ' ')}'),
-            backgroundColor: Colors.green,
+            content: Text(
+              'Job status updated to ${newStatus.replaceAll('_', ' ')}',
+              style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
+            ),
+            backgroundColor: Colors.green[600],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            margin: EdgeInsets.all(12),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -65,8 +169,16 @@ class _JobsPageState extends State<JobsPage> {
         // Show error message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update job status'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Failed to update job status',
+              style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
+            ),
+            backgroundColor: Colors.red[600],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            margin: EdgeInsets.all(12),
             duration: const Duration(seconds: 3),
           ),
         );
@@ -80,8 +192,16 @@ class _JobsPageState extends State<JobsPage> {
       // Show error message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Error: $e',
+            style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
+          ),
+          backgroundColor: Colors.red[600],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          margin: EdgeInsets.all(12),
           duration: const Duration(seconds: 3),
         ),
       );
@@ -93,7 +213,7 @@ class _JobsPageState extends State<JobsPage> {
     }
   }
 
-  // Delete job function
+
   void _deleteJob(int index) async {
     // Show confirmation dialog first
     bool confirmDelete = await _showDeleteConfirmationDialog();
@@ -113,34 +233,12 @@ class _JobsPageState extends State<JobsPage> {
         setState(() {
           jobs.removeAt(index);
         });
-
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Job deleted successfully'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        _showSuccessSnackBar('Job deleted successfully');
       } else {
-        // Show error message
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to delete job'),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
-          ),
-        );
+        _showErrorSnackBar('Failed to delete job');
       }
     } catch (e) {
-      // Show error message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 3),
-        ),
-      );
+      _showErrorSnackBar('Error: $e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -148,16 +246,16 @@ class _JobsPageState extends State<JobsPage> {
     }
   }
 
-  // Edit job function
   void _editJob(int index) async {
     // Navigate to the EditJobPage and wait for the result
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => EditJobPage(
-          job: jobs[index],
-          index: index,
-        ),
+        builder: (context) =>
+            EditJobPage(
+              job: jobs[index],
+              index: index,
+            ),
       ),
     );
 
@@ -171,342 +269,801 @@ class _JobsPageState extends State<JobsPage> {
     }
   }
 
+  // Show success snackbar
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.poppins(fontSize: 14),
+        ),
+        backgroundColor: Colors.green[600],
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        margin: EdgeInsets.all(12),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  // Show error snackbar
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.poppins(fontSize: 14),
+        ),
+        backgroundColor: Colors.red[600],
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        margin: EdgeInsets.all(12),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
   // Show delete confirmation dialog
   Future<bool> _showDeleteConfirmationDialog() async {
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+    final dialogBgColor = isDarkMode ? Color(0xFF2D2D2D) : Colors.white;
+
     return await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Text(
-          'Confirm Delete',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to delete this job? This action cannot be undone.',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(
-              'Cancel',
+      builder: (context) =>
+          AlertDialog(
+            backgroundColor: dialogBgColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Text(
+              'Delete Work Order',
               style: GoogleFonts.poppins(
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
+                fontSize: 18,
+                color: isDarkMode ? Colors.white : Colors.black87,
               ),
             ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red[400],
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Delete',
+            content: Text(
+              'Are you sure you want to delete this work order?',
               style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
+                fontSize: 14,
+                color: isDarkMode ? Colors.white70 : Colors.black54,
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red[400],
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Delete',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     ) ?? false; // Return false if dialog is dismissed
   }
 
   void _showStatusDialog(BuildContext context, int index) {
-    showDialog(
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+    final dialogBgColor = isDarkMode ? Color(0xFF2D2D2D) : Colors.white;
+
+    final List<Map<String, dynamic>> statuses = [
+      {
+        'status': 'IN_REVIEW',
+        'label': 'Needs Review',
+        'icon': LucideIcons.clipboardCheck,
+        'description': 'Job is waiting for review'
+      },
+      {
+        'status': 'SCHEDULED',
+        'label': 'Scheduled',
+        'icon': LucideIcons.calendar,
+        'description': 'Job is scheduled for a future date'
+      },
+      {
+        'status': 'IN_PROGRESS',
+        'label': 'In Progress',
+        'icon': LucideIcons.wrench,
+        'description': 'Work is currently being done'
+      },
+      {
+        'status': 'COMPLETED',
+        'label': 'Completed',
+        'icon': LucideIcons.checkCircle,
+        'description': 'Job has been completed'
+      },
+    ];
+
+    showModalBottomSheet(
       context: context,
-      barrierColor: Colors.black54,
-      builder: (BuildContext dialogContext) {
-        return Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          elevation: 0,
-          backgroundColor: Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Update Status',
-                  style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                    letterSpacing: -0.5,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ...statusOptions.map((status) {
-                  return _buildStatusOption(status, index, dialogContext);
-                }).toList(),
-                const SizedBox(height: 16),
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                    },
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 24,
-                      ),
-                      backgroundColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      'Cancel',
-                      style: GoogleFonts.inter(
-                        color: Colors.black45,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: BoxDecoration(
+            color: dialogBgColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
             ),
+          ),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 36),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Update Status',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: isDarkMode ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.x,
+                      size: 20,
+                      color: isDarkMode ? Colors.white60 : Colors.black45,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Select the new status for this work order',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: isDarkMode ? Colors.white60 : Colors.black45,
+                ),
+              ),
+              SizedBox(height: 20),
+              ...statuses.map((status) {
+                Color color = _getStatusColor(status['status'], isDarkMode);
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  width: double.infinity,
+                  child: InkWell(
+                    onTap: () {
+                      _updateJobStatus(index, status['status']);
+                      Navigator.pop(context);
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          vertical: 14, horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: color.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              status['icon'],
+                              size: 18,
+                              color: color,
+                            ),
+                          ),
+                          SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  status['label'],
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors
+                                        .black87,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  status['description'],
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: isDarkMode ? Colors.white60 : Colors
+                                        .black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildStatusOption(
-      String status,
-      int index,
-      BuildContext dialogContext,
-      ) {
-    Map<String, Color> statusColors = {
-      'SCHEDULED': const Color(0xFF4A89DC),
-      'IN_PROGRESS': const Color(0xFFF6B042),
-      'IN_REVIEW': const Color(0xFF7B61FF),
-      'COMPLETED': const Color(0xFF37BC9B),
-    };
+  // Show date filter dialog
+  void _showDateFilterDialog() {
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+    final dialogBgColor = isDarkMode ? Color(0xFF2D2D2D) : Colors.white;
 
-    Color color = statusColors[status] ?? const Color(0xFF4A89DC);
+    DateTime? tempStartDate = _selectedStartDate;
+    DateTime? tempEndDate = _selectedEndDate;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: () {
-          _updateJobStatus(index, status);
-          Navigator.of(dialogContext).pop();
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color.withOpacity(0.1),
-          foregroundColor: color,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          elevation: 0,
-          shadowColor: Colors.transparent,
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+            builder: (context, setState) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: dialogBgColor,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20),
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(20, 24, 20, 36),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Filter by Date',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: isDarkMode ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            LucideIcons.x,
+                            size: 20,
+                            color: isDarkMode ? Colors.white60 : Colors.black45,
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 20),
+
+                    // Date range options
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        _buildDateFilterChip('Today', isDarkMode, () {
+                          setState(() {
+                            final now = DateTime.now();
+                            tempStartDate =
+                                DateTime(now.year, now.month, now.day);
+                            tempEndDate = tempStartDate;
+                          });
+                        }),
+                        _buildDateFilterChip('This Week', isDarkMode, () {
+                          setState(() {
+                            final now = DateTime.now();
+                            // Find the first day of the week (Monday)
+                            tempStartDate =
+                                now.subtract(Duration(days: now.weekday - 1));
+                            // Find the last day of the week (Sunday)
+                            tempEndDate = tempStartDate!.add(Duration(days: 6));
+                          });
+                        }),
+                        _buildDateFilterChip('This Month', isDarkMode, () {
+                          setState(() {
+                            final now = DateTime.now();
+                            tempStartDate = DateTime(now.year, now.month, 1);
+                            // Last day of the month
+                            tempEndDate = DateTime(now.year, now.month + 1, 0);
+                          });
+                        }),
+                        _buildDateFilterChip('Custom', isDarkMode, () async {
+                          // Allow user to pick custom date range
+                          final DateTimeRange? picked = await showDateRangePicker(
+                            context: context,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2025),
+                            initialDateRange: tempStartDate != null &&
+                                tempEndDate != null
+                                ? DateTimeRange(
+                                start: tempStartDate!, end: tempEndDate!)
+                                : null,
+                            builder: (context, child) {
+                              return Theme(
+                                data: Theme.of(context).copyWith(
+                                  colorScheme: ColorScheme.light(
+                                    primary: Color(0xFF7B61FF),
+                                    onPrimary: Colors.white,
+                                    surface: dialogBgColor,
+                                    onSurface: isDarkMode
+                                        ? Colors.white
+                                        : Colors.black87,
+                                  ),
+                                  dialogBackgroundColor: dialogBgColor,
+                                ),
+                                child: child!,
+                              );
+                            },
+                          );
+
+                          if (picked != null) {
+                            setState(() {
+                              tempStartDate = picked.start;
+                              tempEndDate = picked.end;
+                            });
+                          }
+                        }),
+                      ],
+                    ),
+
+                    SizedBox(height: 16),
+
+                    // Date range display
+                    if (tempStartDate != null && tempEndDate != null)
+                      Container(
+                        padding: EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Color(0xFF7B61FF).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Color(0xFF7B61FF).withOpacity(0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.calendar,
+                              size: 18,
+                              color: Color(0xFF7B61FF),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              tempStartDate == tempEndDate
+                                  ? DateFormat.yMMMd().format(tempStartDate!)
+                                  : '${DateFormat.yMMMd().format(
+                                  tempStartDate!)} - ${DateFormat.yMMMd()
+                                  .format(tempEndDate!)}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF7B61FF),
+                              ),
+                            ),
+                            Spacer(),
+                            IconButton(
+                              icon: Icon(
+                                LucideIcons.x,
+                                size: 16,
+                                color: Color(0xFF7B61FF),
+                              ),
+                              constraints: BoxConstraints(),
+                              padding: EdgeInsets.zero,
+                              onPressed: () {
+                                setState(() {
+                                  tempStartDate = null;
+                                  tempEndDate = null;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    SizedBox(height: 24),
+
+                    // Action buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: Color(0xFF7B61FF)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            child: Text(
+                              'Cancel',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF7B61FF),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              this.setState(() {
+                                _selectedStartDate = tempStartDate;
+                                _selectedEndDate = tempEndDate;
+                                _isFilterActive = tempStartDate != null &&
+                                    tempEndDate != null;
+                              });
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Color(0xFF7B61FF),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            child: Text(
+                              'Apply Filter',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }
+        );
+      },
+    );
+  }
+
+  Widget _buildDateFilterChip(String label, bool isDarkMode,
+      VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isDarkMode ? Color(0xFF333333) : Colors.grey[200],
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          status.replaceAll('_', ' '),
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
-            letterSpacing: 0.2,
-            color: color,
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: isDarkMode ? Colors.white70 : Colors.black87,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildStatusChip(String status, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        // ignore: deprecated_member_use
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
-        // ignore: deprecated_member_use
-        border: Border.all(color: color.withOpacity(0.4), width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            status.replaceAll('_', ' '),
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: color,
-              letterSpacing: 0.1,
-            ),
-          ),
-          const SizedBox(width: 3),
-          Icon(Icons.edit, size: 10, color: color),
-        ],
-      ),
-    );
+  // Format date string to readable format
+  String _formatDate(String dateStr) {
+    try {
+      final dateTime = DateTime.parse(dateStr);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final tomorrow = today.add(Duration(days: 1));
+      final yesterday = today.subtract(Duration(days: 1));
+
+      if (dateTime.year == today.year &&
+          dateTime.month == today.month &&
+          dateTime.day == today.day) {
+        return 'Today';
+      } else if (dateTime.year == tomorrow.year &&
+          dateTime.month == tomorrow.month &&
+          dateTime.day == tomorrow.day) {
+        return 'Tomorrow';
+      } else if (dateTime.year == yesterday.year &&
+          dateTime.month == yesterday.month &&
+          dateTime.day == yesterday.day) {
+        return 'Yesterday';
+      } else {
+        // Format date based on how far in the future/past it is
+        return DateFormat.MMMd().format(dateTime);
+      }
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  // Format time string to readable format
+  String _formatTime(String dateStr) {
+    try {
+      final dateTime = DateTime.parse(dateStr);
+      return DateFormat.jm().format(dateTime);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Format address to single line
+
+
+  // Get short customer name (first name + last initial)
+  String _getShortCustomerName(String fullName) {
+    final parts = fullName.split(' ');
+    if (parts.length > 1) {
+      return '${parts[0]} ${parts[1][0]}.';
+    }
+    return fullName;
   }
 
   List<Job> get filteredJobs {
-    if (_filterStatus == 'ALL') {
-      return jobs;
-    } else {
-      return jobs.where((job) => job.status == _filterStatus).toList();
+    List<Job> result = [...jobs];
+
+    // Apply search filter if search query exists
+    if (_searchQuery.isNotEmpty) {
+      result = result.where((job) =>
+      job.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          job.customer.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          job.description.toLowerCase().contains(_searchQuery.toLowerCase())
+      ).toList();
     }
+
+    // Apply date filter if active
+    if (_isFilterActive && _selectedStartDate != null &&
+        _selectedEndDate != null) {
+      result = result.where((job) {
+        final jobDate = DateTime.parse(job.date);
+        final startOfDay = DateTime(
+            _selectedStartDate!.year, _selectedStartDate!.month,
+            _selectedStartDate!.day);
+        final endOfDay = DateTime(
+            _selectedEndDate!.year, _selectedEndDate!.month,
+            _selectedEndDate!.day, 23, 59, 59);
+        return jobDate.isAfter(startOfDay.subtract(Duration(seconds: 1))) &&
+            jobDate.isBefore(endOfDay.add(Duration(seconds: 1)));
+      }).toList();
+    }
+
+    // Apply tab filter
+    switch (_tabs[_tabController.index]) {
+      case 'Today':
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final tomorrow = today.add(Duration(days: 1));
+
+        result = result.where((job) {
+          final jobDate = DateTime.parse(job.date);
+          return jobDate.isAfter(today.subtract(Duration(seconds: 1))) &&
+              jobDate.isBefore(tomorrow);
+        }).toList();
+        break;
+
+      case 'Upcoming':
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final tomorrow = today.add(Duration(days: 1));
+
+        result = result.where((job) {
+          final jobDate = DateTime.parse(job.date);
+          return jobDate.isAfter(tomorrow.subtract(Duration(seconds: 1))) &&
+              (job.status == 'SCHEDULED' || job.status == 'IN_REVIEW');
+        }).toList();
+        break;
+
+      case 'Completed':
+        result = result.where((job) => job.status == 'COMPLETED').toList();
+        break;
+
+      case 'All':
+      // No additional filtering
+        break;
+    }
+
+    // Sort by date (newest first by default)
+    result.sort((a, b) =>
+        DateTime.parse(a.date).compareTo(DateTime.parse(b.date)));
+
+    return result;
   }
 
   @override
   Widget build(BuildContext context) {
-    bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDarkMode ? Colors.black : const Color(0xFFF8F9FE);
+    bool isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+    final bgColor = isDarkMode ? Color(0xFF141414) : const Color(0xFFF7F7FA);
+    final appBarColor = isDarkMode ? Color(0xFF1A1A1A) : Colors.white;
 
     return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            'Jobs',
-            style: GoogleFonts.poppins(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: isDarkMode ? Colors.white : Colors.black,
+      backgroundColor: bgColor,
+      appBar: AppBar(
+        backgroundColor: appBarColor,
+        elevation: 0,
+        leadingWidth: 40,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: IconButton(
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              size: 22,
+              color: isDarkMode ? Colors.white : Colors.black87,
             ),
-          ),
-          backgroundColor: isDarkMode ? Colors.black : Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back),
-            color: isDarkMode ? Colors.white : Colors.black,
             onPressed: () {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (context) => MainScreen()),
               );
             },
+            padding: EdgeInsets.zero,
+            constraints: BoxConstraints(),
           ),
         ),
-      backgroundColor: bgColor,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AddNewJobPage()),
-          );
-        },
-        backgroundColor: const Color(0xFF7B61FF),
-        elevation: 4,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text(
-          'Add Job',
+        title: _showSearchBar
+            ? _buildSearchField()
+            : Text(
+          'Work Orders',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: isDarkMode ? Colors.white : Colors.black87,
+          ),
+        ),
+        actions: [
+          // Search button
+          IconButton(
+            icon: Icon(
+              _showSearchBar ? LucideIcons.x : LucideIcons.search,
+              size: 20,
+              color: isDarkMode ? Colors.white70 : Colors.black54,
+            ),
+            onPressed: () {
+              setState(() {
+                _showSearchBar = !_showSearchBar;
+                if (!_showSearchBar) {
+                  _searchQuery = ''; // Clear search when closing search bar
+                }
+              });
+            },
+          ),
+
+          // Toggle view mode button
+          IconButton(
+            icon: Icon(
+              _isListView ? LucideIcons.layoutGrid : LucideIcons.layoutList,
+              size: 20,
+              color: isDarkMode ? Colors.white70 : Colors.black54,
+            ),
+            onPressed: () {
+              setState(() {
+                _isListView = !_isListView;
+              });
+            },
+          ),
+
+          SizedBox(width: 8),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Color(0xFF7B61FF),
+          labelColor: Color(0xFF7B61FF),
+          unselectedLabelColor: isDarkMode ? Colors.white70 : Colors.black54,
+          labelStyle: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedLabelStyle: GoogleFonts.poppins(
+            fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
+          tabs: _tabs.map((tab) => Tab(text: tab)).toList(),
         ),
       ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              _buildStatusFilter(isDarkMode),
-              Expanded(
-                child:
-                filteredJobs.isEmpty
-                    ? _buildEmptyState(isDarkMode)
-                    : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                  itemCount: filteredJobs.length,
-                  itemBuilder: (context, index) {
-                    return _buildJobCard(
-                      filteredJobs[index],
-                      context,
-                      isDarkMode,
-                      jobs.indexOf(filteredJobs[index]),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-          // Loading overlay
-          if (_isLoading)
-            Container(
-              color: Colors.black.withOpacity(0.3),
-              child: const Center(
-                child: CircularProgressIndicator(),
-              ),
-            ),
-        ],
+      body: _isLoading
+          ? Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF7B61FF),
+        ),
+      )
+          : filteredJobs.isEmpty
+          ? _buildEmptyState(isDarkMode)
+          : _isListView
+          ? _buildListView(isDarkMode)
+          : _buildGridView(isDarkMode),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => AddNewJobPage()),
+          );
+
+          if (result == true) {
+            _loadJobs();
+          }
+        },
+        backgroundColor: Color(0xFF7B61FF),
+        child: Icon(
+          LucideIcons.plus,
+          color: Colors.white,
+        ),
       ),
     );
   }
 
-  Widget _buildStatusFilter(bool isDarkMode) {
-    final textColor = isDarkMode ? Colors.white : Colors.black;
+  Widget _buildSearchField() {
+    bool isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
-    return Container(
-      height: 48,
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        children: [
-          _buildFilterChip('ALL', textColor, isDarkMode),
-          ...statusOptions.map(
-                (status) => _buildFilterChip(status, textColor, isDarkMode),
-          ),
-        ],
+    return TextField(
+      autofocus: true,
+      style: GoogleFonts.poppins(
+        fontSize: 16,
+        color: isDarkMode ? Colors.white : Colors.black87,
       ),
-    );
-  }
-
-  Widget _buildFilterChip(String status, Color textColor, bool isDarkMode) {
-    final isSelected = _filterStatus == status;
-    final bgColor =
-    isSelected
-        ? const Color(0xFF7B61FF)
-        : isDarkMode
-        ? Colors.grey[800]
-        : Colors.grey[200];
-    final labelColor = isSelected ? Colors.white : textColor;
-
-    return GestureDetector(
-      onTap: () {
+      decoration: InputDecoration(
+        hintText: 'Search work orders...',
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 16,
+          color: isDarkMode ? Colors.white38 : Colors.black38,
+        ),
+        border: InputBorder.none,
+      ),
+      onChanged: (value) {
         setState(() {
-          _filterStatus = status;
+          _searchQuery = value;
         });
       },
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          status == 'ALL' ? 'All Jobs' : status.replaceAll('_', ' '),
-          style: GoogleFonts.poppins(
-            color: labelColor,
-            fontWeight: FontWeight.w500,
-            fontSize: 14,
-          ),
-        ),
-      ),
     );
   }
 
@@ -517,280 +1074,796 @@ class _JobsPageState extends State<JobsPage> {
         children: [
           Icon(
             LucideIcons.clipboardList,
-            size: 64,
-            color: isDarkMode ? Colors.grey[400] : Colors.grey[350],
+            size: 70,
+            color: isDarkMode ? Colors.white30 : Colors.black12,
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Text(
-            'No jobs found',
+            'No work orders found',
             style: GoogleFonts.poppins(
               fontSize: 18,
-              fontWeight: FontWeight.w500,
-              color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+              fontWeight: FontWeight.w600,
+              color: isDarkMode ? Colors.white70 : Colors.black54,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
-            _filterStatus == 'ALL'
-                ? 'Add your first job to get started'
-                : 'No jobs with this status',
+            _isFilterActive
+                ? 'Try adjusting your filter'
+                : _searchQuery.isNotEmpty
+                ? 'Try a different search term'
+                : 'Add a new work order to get started',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: isDarkMode ? Colors.grey[500] : Colors.grey[500],
+              color: isDarkMode ? Colors.white38 : Colors.black38,
             ),
+            textAlign: TextAlign.center,
           ),
+          SizedBox(height: 24),
+          if (_isFilterActive)
+            ElevatedButton.icon(
+              onPressed: () {
+                setState(() {
+                  _selectedStartDate = null;
+                  _selectedEndDate = null;
+                  _isFilterActive = false;
+                });
+              },
+              icon: Icon(
+                LucideIcons.filterX,
+                size: 18,
+              ),
+              label: Text(
+                'Clear Filter',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(0xFF7B61FF),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildJobCard(
-      Job job,
-      BuildContext context,
-      bool isDarkMode,
-      int index,
-      ) {
-    Map<String, Color> statusColors = {
-      'SCHEDULED': Colors.blue,
-      'IN_PROGRESS': Colors.orange,
-      'IN_REVIEW': const Color(0xFF7B61FF),
-      'COMPLETED': Colors.green,
-    };
+  Widget _buildListView(bool isDarkMode) {
+    return ListView.builder(
+      padding: EdgeInsets.all(16),
+      itemCount: filteredJobs.length,
+      itemBuilder: (context, index) {
+        final job = filteredJobs[index];
+        final Color statusColor = _getStatusColor(job.status, isDarkMode);
 
-    Color statusColor = statusColors[job.status] ?? Colors.blue;
-    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+        // Hardcoded technician name
+        final String technicianName = "John Smith";
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            // ignore: deprecated_member_use
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+        return Container(
+          margin: EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: isDarkMode ? Color(0xFF1D1D1D) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            childrenPadding: EdgeInsets.zero,
-            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
-            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
-            title: Row(
-              children: [
-                CircleAvatar(
-                  // ignore: deprecated_member_use
-                  backgroundColor: statusColor.withOpacity(0.15),
-                  radius: 24,
-                  child: Icon(
-                    LucideIcons.briefcase,
-                    color: statusColor,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        job.title,
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: isDarkMode ? Colors.white : Colors.black87,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        job.customer,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: isDarkMode ? Colors.white70 : Colors.black54,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            trailing: GestureDetector(
-              onTap: () {
-                _showStatusDialog(context, index);
-              },
-              child: _buildStatusChip(job.status, statusColor),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              // Job header with status
+              Container(
+                padding: EdgeInsets.fromLTRB(16, 12, 12, 12),
+                decoration: BoxDecoration(
+                  color: isDarkMode ? Color(0xFF2A2A2A) : Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(16),
+                  ),
+                ),
+                child: Row(
                   children: [
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    _buildDetailRow(LucideIcons.calendar, job.date, isDarkMode),
-                    const SizedBox(height: 8),
-                    _buildDetailRow(
-                      LucideIcons.mapPin,
-                      job.description,
-                      isDarkMode,
+                    Container(
+                      padding: EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _getStatusIcon(job.status),
+                        size: 18,
+                        color: statusColor,
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _buildActionButton(
-                          'Edit',
-                          LucideIcons.edit,
-                          const Color(0xFF7B61FF),
-                          isDarkMode,
-                              () {
-                            // Call edit job function
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            job.title,
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: isDarkMode ? Colors.white : Colors.black87,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            _getJobStatusLabel(job.status),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: Icon(
+                        LucideIcons.moreVertical,
+                        size: 20,
+                        color: isDarkMode ? Colors.white60 : Colors.black45,
+                      ),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'status':
+                            _showStatusDialog(context, index);
+                            break;
+                          case 'edit':
                             _editJob(index);
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        _buildActionButton(
-                          'Delete',
-                          LucideIcons.trash2,
-                          Colors.red.shade300,
-                          isDarkMode,
-                              () {
-                            // Call delete job function
+                            break;
+                          case 'delete':
                             _deleteJob(index);
-                          },
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) =>
+                      [
+                        PopupMenuItem(
+                          value: 'status',
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.tag,
+                                size: 18,
+                                color: isDarkMode ? Colors.white70 : Colors
+                                    .black54,
+                              ),
+                              SizedBox(width: 12),
+                              Text(
+                                'Change Status',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  color: isDarkMode ? Colors.white : Colors
+                                      .black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.edit,
+                                size: 18,
+                                color: isDarkMode ? Colors.white70 : Colors
+                                    .black54,
+                              ),
+                              SizedBox(width: 12),
+                              Text(
+                                'Edit',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  color: isDarkMode ? Colors.white : Colors
+                                      .black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.trash,
+                                size: 18,
+                                color: Colors.red[400],
+                              ),
+                              SizedBox(width: 12),
+                              Text(
+                                'Delete',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  color: Colors.red[400],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
+
+              // Job details
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Customer and Date row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Customer info
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                LucideIcons.user,
+                                size: 16,
+                                color: isDarkMode ? Colors.white60 : Colors
+                                    .black45,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Customer',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: isDarkMode
+                                            ? Colors.white38
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      job.customer,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(width: 16),
+
+                        // Date info
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                LucideIcons.calendar,
+                                size: 16,
+                                color: isDarkMode ? Colors.white60 : Colors
+                                    .black45,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Date',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: isDarkMode
+                                            ? Colors.white38
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      '${_formatDate(job.date)} • ${_formatTime(
+                                          job.date)}',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    SizedBox(height: 12),
+
+                    // Second row with Technician and Location
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Technician info - NEW ADDITION
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                LucideIcons.hammer,
+                                size: 16,
+                                color: isDarkMode ? Colors.white60 : Colors
+                                    .black45,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Technician',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: isDarkMode
+                                            ? Colors.white38
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      technicianName,
+                                      // Using hardcoded technician name
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(width: 16),
+
+                        // Location info
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                LucideIcons.mapPin,
+                                size: 16,
+                                color: isDarkMode ? Colors.white60 : Colors
+                                    .black45,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Location',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: isDarkMode
+                                            ? Colors.white38
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'On site', // Simple placeholder text
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    if (job.description.isNotEmpty) ...[
+                      SizedBox(height: 12),
+                      // Description
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            LucideIcons.fileText,
+                            size: 16,
+                            color: isDarkMode ? Colors.white60 : Colors.black45,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Description', // Added label for description
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: isDarkMode ? Colors.white38 : Colors
+                                        .black38,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  job.description,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDarkMode ? Colors.white : Colors
+                                        .black87,
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton(
-      String label,
-      IconData icon,
-      Color color,
-      bool isDarkMode,
-      VoidCallback onTap,
-      ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          // ignore: deprecated_member_use
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
-          // ignore: deprecated_member_use
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: color,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
-    // Check if this is a date field (we're assuming the date field contains a 'T' character)
-    if (icon == LucideIcons.calendar && detail.contains('T')) {
-      try {
-        // Parse the ISO date string
-        final dateTime = DateTime.parse(detail);
-
-        // Format the date and time
-        final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
-
-        // Format time in AM/PM format
-        String period = dateTime.hour >= 12 ? 'PM' : 'AM';
-        int hour = dateTime.hour > 12 ? dateTime.hour - 12 : (dateTime.hour == 0 ? 12 : dateTime.hour);
-        final timeStr = '${hour.toString()}:${dateTime.minute.toString().padLeft(2, '0')} $period';
-
-        // Create a row with date and time
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: const Color(0xFF7B61FF), size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      dateStr,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        color: isDarkMode ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Icon(LucideIcons.clock, color: const Color(0xFF7B61FF), size: 18),
-                  const SizedBox(width: 4),
-                  Text(
-                    timeStr,
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      color: isDarkMode ? Colors.white70 : Colors.black87,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         );
-      } catch (e) {
-        // If date parsing fails, fall back to the regular display
-        print('Error parsing date: $e');
-      }
-    }
+      },
+    );
+  }
 
-    // Default display for non-date fields or if date parsing fails
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: const Color(0xFF7B61FF), size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            detail,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: isDarkMode ? Colors.white70 : Colors.black87,
+// Updated GridView with Customer Name Added
+  Widget _buildGridView(bool isDarkMode) {
+    return GridView.builder(
+      padding: EdgeInsets.all(8),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3, // Changed from 2 to 3 for 3x3 layout
+        crossAxisSpacing: 6,
+        mainAxisSpacing: 6,
+        childAspectRatio: 0.8, // Adjusted aspect ratio for 3x3 layout
+      ),
+      itemCount: filteredJobs.length,
+      itemBuilder: (context, index) {
+        final job = filteredJobs[index];
+        final Color statusColor = _getStatusColor(job.status, isDarkMode);
+
+        // Hardcoded technician name
+        final String technicianName = "John Smith";
+
+        return GestureDetector(
+          onTap: () {
+            _editJob(index);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: isDarkMode ? Color(0xFF1D1D1D) : Colors.white,
+              borderRadius: BorderRadius.circular(10), // Reduced from 12
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 4, // Reduced from 6
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Job header with status
+                Container(
+                  padding: EdgeInsets.all(8), // Reduced from 12
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? Color(0xFF2A2A2A) : Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(10), // Reduced from 12
+                      topRight: Radius.circular(10), // Reduced from 12
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(6), // Reduced from 8
+                        decoration: BoxDecoration(
+                          color: statusColor.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _getStatusIcon(job.status),
+                          size: 14, // Reduced from 18
+                          color: statusColor,
+                        ),
+                      ),
+                      SizedBox(width: 4), // Reduced from 6
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _formatDate(job.date),
+                              style: GoogleFonts.poppins(
+                                fontSize: 10, // Reduced from 13
+                                color: isDarkMode ? Colors.white60 : Colors
+                                    .black54,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              _formatTime(job.date),
+                              style: GoogleFonts.poppins(
+                                fontSize: 9, // Reduced from 14
+                                fontWeight: FontWeight.w500,
+                                color: isDarkMode ? Colors.white : Colors
+                                    .black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Make the popup menu more compact
+                      PopupMenuButton<String>(
+                        icon: Icon(
+                          LucideIcons.moreVertical,
+                          size: 14, // Reduced from 16
+                          color: isDarkMode ? Colors.white60 : Colors.black45,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'status':
+                              _showStatusDialog(context, index);
+                              break;
+                            case 'edit':
+                              _editJob(index);
+                              break;
+                            case 'delete':
+                              _deleteJob(index);
+                              break;
+                          }
+                        },
+                        itemBuilder: (context) =>
+                        [
+                          PopupMenuItem(
+                            value: 'status',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.tag,
+                                  size: 14,
+                                  color: isDarkMode ? Colors.white70 : Colors
+                                      .black54,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Change Status',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: isDarkMode ? Colors.white : Colors
+                                        .black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.edit,
+                                  size: 14,
+                                  color: isDarkMode ? Colors.white70 : Colors
+                                      .black54,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Edit',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: isDarkMode ? Colors.white : Colors
+                                        .black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.trash,
+                                  size: 14,
+                                  color: Colors.red[400],
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Delete',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.red[400],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Job details
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(6), // Reduced from 8
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Job title
+                        Text(
+                          job.title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12, // Reduced from 15
+                            fontWeight: FontWeight.w600,
+                            color: isDarkMode ? Colors.white : Colors.black87,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 3), // Reduced from 4
+
+                        // Status pill
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 1), // Reduced from 6,2
+                          decoration: BoxDecoration(
+                            color: statusColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(
+                                3), // Reduced from 4
+                          ),
+                          child: Text(
+                            _getJobStatusLabel(job.status),
+                            style: GoogleFonts.poppins(
+                              fontSize: 9, // Reduced from 12
+                              fontWeight: FontWeight.w500,
+                              color: statusColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 4), // Reduced from 6
+
+                        // Customer
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.userCircle,
+                              size: 11, // Reduced from 14
+                              color: isDarkMode ? Colors.white60 : Colors
+                                  .black45,
+                            ),
+                            SizedBox(width: 3), // Reduced from 4
+                            Expanded(
+                              child: Text(
+                                job.customer,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10, // Reduced from 13
+                                  color: isDarkMode ? Colors.white70 : Colors
+                                      .black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 3), // Reduced from 4
+
+                        // Technician
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.hammer,
+                              size: 11, // Reduced from 14
+                              color: isDarkMode ? Colors.white60 : Colors
+                                  .black45,
+                            ),
+                            SizedBox(width: 3), // Reduced from 4
+                            Expanded(
+                              child: Text(
+                                technicianName,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10, // Reduced from 13
+                                  color: isDarkMode ? Colors.white70 : Colors
+                                      .black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 3), // Reduced from 4
+
+                        // Location
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.mapPin,
+                              size: 11, // Reduced from 14
+                              color: isDarkMode ? Colors.white60 : Colors
+                                  .black45,
+                            ),
+                            SizedBox(width: 3), // Reduced from 4
+                            Expanded(
+                              child: Text(
+                                'On site',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10, // Reduced from 13
+                                  color: isDarkMode ? Colors.white70 : Colors
+                                      .black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
