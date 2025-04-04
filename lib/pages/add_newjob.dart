@@ -7,11 +7,13 @@ import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
-import 'package:tradesmate_flutter/service/technician_service.dart';
-import 'package:tradesmate_flutter/models/technician_model.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
+import '../api-integration/get-customer-details.dart';
 import '../components/HomePage.dart';
-import 'add_technician_page.dart';
+import 'package:tradesmate_flutter/api-integration/get-technician-details.dart';
+import 'package:tradesmate_flutter/models/technician.dart';
+import 'package:tradesmate_flutter/pages/add_technician.dart';
+
 
 class AddNewJobPage extends StatefulWidget {
   const AddNewJobPage({super.key});
@@ -42,9 +44,101 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   bool _titleFocused = false;
   bool _descriptionFocused = false;
 
+  bool _isLoadingCustomers = true;
+  List<Customer> _customers = [];
+
+  bool _isLoadingTechnicians = true;
+  List<Technician> _technicians = [];
+  Technician? _selectedTechnicianObj;
+
   @override
   void initState() {
     super.initState();
+    _loadTechnicians();
+    _loadCustomers();
+  }
+
+  void _navigateToAddTechnician() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddTechnicianPage()),
+    ).then((_) => _loadTechnicians()); // Reload technicians when returning
+  }
+
+  void _navigateToAddCustomer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddCustomerPage(
+          onCustomerAdded: (Map<String, String> customer) {
+            // Handle customer addition callback if needed
+          },
+        ),
+      ),
+    ).then((_) {
+      _loadCustomers(); // Reload customers after returning
+    });
+  }
+
+
+  Future<void> _loadCustomers() async {
+    setState(() {
+      _isLoadingCustomers = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final customersList = await getAllCustomers(agentId);
+        setState(() {
+          _customers = customersList;
+          _isLoadingCustomers = false;
+        });
+      } else {
+        setState(() {
+          _customers = [];
+          _isLoadingCustomers = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading customers: $e");
+      setState(() {
+        _customers = [];
+        _isLoadingCustomers = false;
+      });
+    }
+  }
+
+  Future<void> _loadTechnicians() async {
+    setState(() {
+      _isLoadingTechnicians = true;
+    });
+
+    try {
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isNotEmpty) {
+        final techniciansList = await TechnicianService.getAllTechnicians(agentId);
+
+        setState(() {
+          _technicians = techniciansList;
+          _isLoadingTechnicians = false;
+        });
+      } else {
+        print("No agent ID available");
+        setState(() {
+          _technicians = []; // Ensure it's an empty list, not null
+          _isLoadingTechnicians = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading technicians: $e");
+
+      // Make sure to set an empty list to prevent null issues
+      setState(() {
+        _technicians = []; // Always set to empty list, never null
+        _isLoadingTechnicians = false;
+      });
+    }
   }
 
   @override
@@ -298,9 +392,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                               ],
                             ),
                             const SizedBox(height: 20),
-                            _buildAssignToDropdown(isDarkMode),
+                            _buildTechnicianCard(isDarkMode),
                             const SizedBox(height: 24),
-                            _buildCustomerDropdown(isDarkMode),
+                            _buildCustomerCard(isDarkMode),
                           ],
                         ),
                       ),
@@ -810,210 +904,321 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   }
 
   Widget _buildCustomerDropdown(bool isDarkMode) {
-    List<Customer> customers = UserService().getCustomers;
-
-    // Fix: Reset _selectedCustomer if it doesn't exist in the customers list
-    if (_selectedCustomer != null &&
-        !customers.any(
-              (customer) => customer.name == _selectedCustomer!.name,
-        )) {
-      _selectedCustomer = null;
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Customer',
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: _primaryColor.withOpacity(0.1),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: DropdownButtonFormField<Customer>(
+        value: _selectedCustomer,
+        isExpanded: true,
+        isDense: false,
+        icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: _primaryColor, width: 2),
+          ),
+          prefixIcon: Icon(
+            LucideIcons.users,
+            color: _primaryColor,
+            size: 20,
+          ),
+          labelText: 'Select Customer',
+          labelStyle: GoogleFonts.poppins(
+            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        style: GoogleFonts.poppins(
+          color: isDarkMode ? Colors.white : Colors.black87,
+        ),
+        onChanged: (Customer? newValue) {
+          setState(() {
+            _selectedCustomer = newValue;
+            if (newValue != null) {
+              _customerController.text = newValue.name;
+            }
+          });
+        },
+        items:
+        _customers.isEmpty
+            ? [
+          // If no customers, just show one item
+          DropdownMenuItem<Customer>(
+            enabled: false,
+            value: null,
+            child: Text(
+              'No customers available',
               style: GoogleFonts.poppins(
-                color: isDarkMode ? Colors.white70 : Colors.black87,
-                fontWeight: FontWeight.w500,
+                color:
+                isDarkMode
+                    ? Colors.grey.shade500
+                    : Colors.grey.shade500,
+                fontStyle: FontStyle.italic,
               ),
             ),
-            _buildAddCustomerButton(),
+          ),
+        ]
+            : [
+          // Customer items
+          ..._customers.map((customer) {
+            return DropdownMenuItem<Customer>(
+              value: customer,
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: _getAvatarColor(
+                        customer.name,
+                      ).withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: Text(
+                        _getInitials(customer.name),
+                        style: GoogleFonts.poppins(
+                          color: _getAvatarColor(customer.name),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          customer.name,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (customer.phone.isNotEmpty)
+                          Text(
+                            customer.phone,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color:
+                              isDarkMode
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCustomerCard(bool isDarkMode) {
+    if (_selectedCustomer == null) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: _primaryColor.withOpacity(0.1),
-                blurRadius: 5,
-                offset: const Offset(0, 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Customer',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
+                ),
+                // Use a more compact button style
+                TextButton.icon(
+                  onPressed: _navigateToAddCustomer,
+                  icon: Icon(
+                    LucideIcons.userPlus,
+                    size: 14,  // Smaller icon
+                    color: _primaryColor,
+                  ),
+                  label: Text(
+                    'New Customer',
+                    style: GoogleFonts.poppins(
+                      color: _primaryColor,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,  // Smaller text
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: _primaryColor.withOpacity(0.1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),  // Smaller border radius
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),  // Tighter padding
+                    minimumSize: Size.zero,  // Remove minimum size constraints
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,  // More compact tap target
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _isLoadingCustomers
+                ? const Center(
+              child: SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                ),
+              ),
+            )
+                : _buildCustomerDropdown(isDarkMode),
+          ],
+        ),
+      );
+    }
+
+    // If a customer is selected, show an expanded card with details
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  LucideIcons.users,
+                  color: _primaryColor,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Customer',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: Icon(LucideIcons.edit, color: _primaryColor, size: 20),
+                onPressed: () {
+                  // Clear selection to allow picking a different customer
+                  setState(() {
+                    _selectedCustomer = null;
+                    _customerController.text = "";
+                  });
+                },
               ),
             ],
           ),
-          child: DropdownButtonFormField<Customer>(
-            value: _selectedCustomer,
-            isExpanded: true,
-            isDense: false,
-            icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color:
-                  isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color:
-                  isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: _primaryColor, width: 2),
-              ),
-              prefixIcon: Icon(
-                LucideIcons.users,
-                color: _primaryColor,
-                size: 20,
-              ),
-              hintText: 'Select Customer',
-              hintStyle: GoogleFonts.poppins(
-                color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
-              ),
-            ),
-            dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            style: GoogleFonts.poppins(
-              color: isDarkMode ? Colors.white : Colors.black87,
-            ),
-            onChanged: (Customer? newValue) {
-              setState(() {
-                _selectedCustomer = newValue;
-                if (newValue != null) {
-                  if (newValue.agentId == "manual_entry") {
-                    // Handle manual entry case
-                    _customerController.text = "";
-                    // You might want to clear _selectedCustomer or keep a reference
-                  } else {
-                    _customerController.text = newValue.name;
-                  }
-                }
-              });
-            },
-            items:
-            customers.isEmpty
-                ? [
-              // If no customers, just show one item
-              DropdownMenuItem<Customer>(
-                enabled: false,
-                value: Customer(
-                  name: "No customers",
-                  phone: "",
-                  email: "",
-                  notes: "",
-                  address: "",
-                  agentId: "empty_placeholder",
-                ),
-                child: Text(
-                  'No customers available',
-                  style: GoogleFonts.poppins(
-                    color:
-                    isDarkMode
-                        ? Colors.grey.shade500
-                        : Colors.grey.shade500,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ),
-            ]
-                : [
-              // Customer items
-              ...customers.map((customer) {
-                return DropdownMenuItem<Customer>(
-                  value: customer,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: _getAvatarColor(
-                            customer.name,
-                          ).withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _getInitials(customer.name),
-                            style: GoogleFonts.poppins(
-                              color: _getAvatarColor(customer.name),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              customer.name,
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              customer.phone,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color:
-                                isDarkMode
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
+          const SizedBox(height: 20),
 
-              // Manual entry option - with unique non-null value
-              const DropdownMenuItem(enabled: false, child: Divider()),
-              DropdownMenuItem<Customer>(
-                value: Customer(
-                  name: "Enter manually",
-                  phone: "",
-                  email: "",
-                  address: "",
-                  notes: "",
-                  agentId: "manual_entry",
+          // Customer profile section
+          Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: _getAvatarColor(_selectedCustomer!.name).withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.edit,
-                      color: _tertiaryColor,
-                      size: 16,
+                child: Center(
+                  child: Text(
+                    _getInitials(_selectedCustomer!.name),
+                    style: GoogleFonts.poppins(
+                      color: _getAvatarColor(_selectedCustomer!.name),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 22,
                     ),
-                    const SizedBox(width: 8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Enter manually',
+                      _selectedCustomer!.name,
                       style: GoogleFonts.poppins(
-                        color: _tertiaryColor,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Customer',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                       ),
                     ),
                   ],
@@ -1021,82 +1226,50 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               ),
             ],
           ),
-        ),
 
-        // Manual entry field - shows only when "Enter manually" is selected
-        if (_selectedCustomer == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Container(
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: _primaryColor.withOpacity(0.1),
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: TextFormField(
-                controller: _customerController,
-                style: GoogleFonts.poppins(
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-                  hintText: 'Customer name',
-                  hintStyle: GoogleFonts.poppins(
-                    color:
-                    isDarkMode
-                        ? Colors.grey.shade500
-                        : Colors.grey.shade500,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color:
-                      isDarkMode
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade300,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color:
-                      isDarkMode
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade300,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: _primaryColor, width: 2),
-                  ),
-                  prefixIcon: Icon(
-                    LucideIcons.user,
-                    color: _primaryColor,
-                    size: 20,
-                  ),
-                ),
-                validator: (value) {
-                  if (_selectedCustomer == null &&
-                      (value == null || value.isEmpty)) {
-                    return 'Please enter customer name';
-                  }
-                  return null;
-                },
-              ),
+          const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 16),
+
+          // Contact details
+          if (_selectedCustomer!.phone.isNotEmpty)
+            _buildDetailRow(
+              LucideIcons.phone,
+              _selectedCustomer!.phone,
+              isDarkMode,
             ),
-          ),
-      ],
+
+          if (_selectedCustomer!.email.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.mail,
+              _selectedCustomer!.email,
+              isDarkMode,
+            ),
+          ],
+
+          if (_selectedCustomer!.address.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.mapPin,
+              _selectedCustomer!.address,
+              isDarkMode,
+            ),
+          ],
+
+          if (_selectedCustomer!.notes != null && _selectedCustomer!.notes!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.fileText,
+              _selectedCustomer!.notes!,
+              isDarkMode,
+            ),
+          ],
+        ],
+      ),
     );
   }
+
   String _getInitials(String name) {
     if (name.isEmpty) return '?';
 
@@ -1123,8 +1296,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   }
 
   Widget _buildAssignToDropdown(bool isDarkMode) {
-    List<Technician> technicians = TechnicianService.getTechnicians();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1139,12 +1310,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               ),
             ),
             TextButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AddTechnicianPage()),
-                ).then((_) => setState(() {}));
-              },
+              onPressed: _navigateToAddTechnician,
               icon: Icon(
                 LucideIcons.userPlus,
                 size: 16,
@@ -1168,7 +1334,17 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           ],
         ),
         const SizedBox(height: 12),
-        Container(
+        _isLoadingTechnicians
+            ? const Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          ),
+        )
+            : Container(
           decoration: BoxDecoration(
             boxShadow: [
               BoxShadow(
@@ -1199,15 +1375,17 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: _accentColor,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: _accentColor, width: 2),
               ),
               prefixIcon: Icon(
                 LucideIcons.userCog,
                 color: _accentColor,
                 size: 20,
+              ),
+              labelText: 'Select Assignee',
+              labelStyle: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
               ),
             ),
             dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
@@ -1218,9 +1396,20 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             onChanged: (String? newValue) {
               setState(() {
                 _selectedAssignee = newValue;
+
+                // Find and store the selected technician object
+                if (newValue != null && newValue != 'Myself') {
+                  _selectedTechnicianObj = _technicians.firstWhere(
+                        (tech) => tech.name == newValue,
+                    orElse: () => _technicians.first,
+                  );
+                } else {
+                  _selectedTechnicianObj = null;
+                }
               });
             },
             items: [
+              // Myself option
               DropdownMenuItem(
                 value: 'Myself',
                 child: Row(
@@ -1247,11 +1436,13 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   ],
                 ),
               ),
-              const DropdownMenuItem(
-                enabled: false,
-                child: Divider(),
-              ),
-              ...technicians.map((tech) => DropdownMenuItem(
+              if (_technicians.isNotEmpty)
+                const DropdownMenuItem(
+                  enabled: false,
+                  child: Divider(),
+                ),
+              // Dynamic technician items
+              ..._technicians.map((tech) => DropdownMenuItem(
                 value: tech.name,
                 child: Row(
                   children: [
@@ -1281,6 +1472,188 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       ],
     );
   }
+
+  Widget _buildTechnicianCard(bool isDarkMode) {
+    if (_selectedTechnicianObj == null || _selectedAssignee == 'Myself') {
+      return _buildAssignToDropdown(isDarkMode);
+    }
+
+    // If a technician is selected, show more details
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _accentColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  LucideIcons.users,
+                  color: _accentColor,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Assignment',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: Icon(LucideIcons.edit, color: _accentColor, size: 20),
+                onPressed: () {
+                  // Clear selection to allow picking a different technician
+                  setState(() {
+                    _selectedTechnicianObj = null;
+                    _selectedAssignee = null;
+                  });
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Technician profile section
+          Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: _getAvatarColor(_selectedTechnicianObj!.name).withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Center(
+                  child: Text(
+                    _getInitials(_selectedTechnicianObj!.name),
+                    style: GoogleFonts.poppins(
+                      color: _getAvatarColor(_selectedTechnicianObj!.name),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 22,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedTechnicianObj!.name,
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          LucideIcons.book,
+                          size: 14,
+                          color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _selectedTechnicianObj!.specialization ?? 'Technician',
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 16),
+
+          // Contact details
+          if (_selectedTechnicianObj!.contact != null && _selectedTechnicianObj!.contact!.isNotEmpty)
+            _buildDetailRow(
+              LucideIcons.phone,
+              _selectedTechnicianObj!.contact!,
+              isDarkMode,
+            ),
+
+          if (_selectedTechnicianObj!.email != null && _selectedTechnicianObj!.email!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.mail,
+              _selectedTechnicianObj!.email!,
+              isDarkMode,
+            ),
+          ],
+
+          if (_selectedTechnicianObj!.experience != null) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.briefcase,
+              '${_selectedTechnicianObj!.experience} years experience',
+              isDarkMode,
+            ),
+          ],
+
+          if (_selectedTechnicianObj!.hourlyRate != null) ...[
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              LucideIcons.dollarSign,
+              'Rate: \$${_selectedTechnicianObj!.hourlyRate!.toStringAsFixed(2)}/hr',
+              isDarkMode,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: _accentColor, size: 16),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            detail,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
 
   Widget _buildAnimatedTextField({
     required TextEditingController controller,
