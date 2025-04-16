@@ -4,6 +4,8 @@ import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/models/user.dart';
 import 'package:tradesmate_flutter/models/technician.dart';
+import 'package:tradesmate_flutter/models/estimate.dart';
+import 'package:tradesmate_flutter/models/invoice.dart';
 
 class UserService {
   static final UserService _instance = UserService._internal();
@@ -11,6 +13,8 @@ class UserService {
   User? user;
   List<Customer> allCustomers = List.empty();
   List<Technician> allTechnicians = [];
+  List<Estimate> allEstimates = List.empty();
+  List<Invoice> allInvoices = List.empty();
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
   Map<int, String> jobIds = {};   // map to store job id's
@@ -82,12 +86,46 @@ class UserService {
     allTechnicians.add(technician);
   }
 
+  void setAllEstimates(List<Estimate> estimates) {
+    allEstimates = estimates;
+  }
+
+  void addEstimate(Estimate estimate) {
+    allEstimates.add(estimate);
+  }
+
+  void setAllInvoices(List<Invoice> invoices) {
+    allInvoices = invoices;
+  }
+
+  void addInvoice(Invoice invoice) {
+    allInvoices.add(invoice);
+  }
+
   // method to update a job's status in the local list
   void updateJobStatus(String jobId, String newStatus) {
     final index = allJobs.indexWhere((job) => job.id == jobId);
     if (index != -1) {
       allJobs[index].status = newStatus;
       setScheduledJobs();
+    }
+  }
+
+  void updateEstimateDetails(String? estimateId, Estimate updatedEstimate) {
+    if (estimateId == null || estimateId.isEmpty) return;
+
+    final index = allEstimates.indexWhere((estimate) => estimate.id == estimateId);
+    if (index != -1) {
+      allEstimates[index] = updatedEstimate;
+    }
+  }
+
+  void updateInvoiceDetails(String? invoiceId, Invoice updatedInvoice) {
+    if (invoiceId == null || invoiceId.isEmpty) return;
+
+    final index = allInvoices.indexWhere((invoice) => invoice.id == invoiceId);
+    if (index != -1) {
+      allInvoices[index] = updatedInvoice;
     }
   }
 
@@ -143,8 +181,22 @@ class UserService {
     allTechnicians.removeWhere((technician) => technician.id == technicianId);
   }
 
+  void removeEstimate(String? estimateId) {
+    if (estimateId == null || estimateId.isEmpty) return;
+
+    allEstimates.removeWhere((estimate) => estimate.id == estimateId);
+  }
+
+  void removeInvoice(String? invoiceId) {
+    if (invoiceId == null || invoiceId.isEmpty) return;
+
+    allInvoices.removeWhere((invoice) => invoice.id == invoiceId);
+  }
+
 
   List<Customer> get getCustomers => allCustomers;
+  List<Estimate> get getEstimates => allEstimates;
+  List<Invoice> get getInvoices => allInvoices;
   List<Technician> get getTechnicians => allTechnicians;
   List<Job> get getJobs => allJobs;
   AllCall? get getAllCall => allCall;

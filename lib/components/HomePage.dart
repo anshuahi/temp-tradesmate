@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/components/ProfilePage.dart';
 import 'package:tradesmate_flutter/models/user.dart';
-import 'package:tradesmate_flutter/pages/estimate.dart';
-import 'package:tradesmate_flutter/pages/invoice.dart';
+import 'package:tradesmate_flutter/pages/create_estimate.dart';
+import 'package:tradesmate_flutter/pages/create_invoice.dart';
 import 'package:tradesmate_flutter/pages/job_page.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
@@ -1581,11 +1581,89 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  void _logout(BuildContext context) {
-    // Add your logout logic here
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+  void _logout(BuildContext context) async {
+    // Show confirmation dialog
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) =>
+          AlertDialog(
+            title: Text(
+              'Logout',
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            content: Text(
+              'Are you sure you want to logout?',
+              style: GoogleFonts.poppins(),
+            ),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(
+                  'CANCEL',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Color(0xFF3A0CA3),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(
+                  'LOGOUT',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Color(0xFFEF4444),
+                ),
+              ),
+            ],
+          ),
+    ) ?? false;
+
+    if (!shouldLogout) return;
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          Center(
+            child: CircularProgressIndicator(),
+          ),
     );
+
+    // Perform logout - this will clear SharedPreferences
+    try {
+      await UserService().logout();
+
+      // Close loading dialog
+      Navigator.of(context, rootNavigator: true).pop();
+
+      // Navigate to login screen and clear all previous routes
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+            (route) => false, // This removes all previous routes
+      );
+    } catch (e) {
+      // Close loading dialog
+      Navigator.of(context, rootNavigator: true).pop();
+
+      // Show error snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error logging out. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

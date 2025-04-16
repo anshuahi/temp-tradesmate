@@ -7,6 +7,9 @@ import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:tradesmate_flutter/models/estimate.dart';
+
+import '../api-integration/get-all-estimate.dart';
 
 class EstimatePage extends StatefulWidget {
   const EstimatePage({Key? key}) : super(key: key);
@@ -97,6 +100,129 @@ class _EstimatePageState extends State<EstimatePage> {
     });
   }
 
+  void _saveEstimate() async {
+    // Check if form is valid
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please fill in all required fields',
+            style: GoogleFonts.poppins(),
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Check if we have at least one item
+    if (_items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Add at least one item to save estimate',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Text('Saving estimate...', style: GoogleFonts.poppins()),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    try {
+      // Get agent ID from user service
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isEmpty) {
+        throw Exception("Agent ID not found");
+      }
+
+      // Create the estimate object
+      final estimate = Estimate(
+        estimateDate: _estimateDate,
+        validUntilDate: _validUntilDate,
+        customerName: _customerNameController.text,
+        customerId: _selectedCustomer?.id,
+        jobType: _jobTypeController.text,
+        jobDescription: _descriptionController.text,
+        items: _items,
+        notes: _notesController.text,
+        // Hardcoded values - in a real app, you'd get these from user settings
+        companyName: 'TradesMate',
+        companyAddress: '123 Business St, Business City, 12345',
+        companyPhone: '(123) 456-7890',
+        companyEmail: 'info@tradesmate.com',
+        companyLogo: 'assets/images/logo.jpg',
+        agentId: agentId,
+      );
+
+      // Call the API to add the estimate
+      final result = await addEstimate(estimate);
+
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      if (result != null) {
+        // Success - show message and optionally navigate away
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Estimate saved successfully',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Optionally navigate back or to estimates list
+        // Navigator.of(context).pop();
+      } else {
+        // Failed
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to save estimate. Please try again.',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error saving estimate: $e',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -1521,113 +1647,5 @@ class _EstimatePageState extends State<EstimatePage> {
       ),
     );
   }
-
-  void _saveEstimate() {
-    // Check if form is valid
-    if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Please fill in all required fields',
-            style: GoogleFonts.poppins(),
-          ),
-        ),
-      );
-      return;
-    }
-
-    // Add your save functionality here (e.g., to local storage or backend)
-
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Estimate saved successfully',
-          style: GoogleFonts.poppins(),
-        ),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
 }
 
-class EstimateItem {
-  final String id;
-  final String description;
-  final double quantity;
-  final String unit;
-  final double unitPrice;
-  final double taxRate;
-  final bool isActive;
-
-  EstimateItem({
-    required this.id,
-    required this.description,
-    required this.quantity,
-    required this.unit,
-    required this.unitPrice,
-    this.taxRate = 0.0,
-    this.isActive = true,
-  });
-
-  // Calculate subtotal (quantity * unitPrice)
-  double get subtotal => quantity * unitPrice;
-
-  // Calculate tax amount
-  double get taxAmount => subtotal * taxRate;
-
-  // Calculate total (subtotal + tax)
-  double get total => subtotal + taxAmount;
-
-  // Create a copy of the item with updated fields
-  EstimateItem copyWith({
-    String? id,
-    String? description,
-    double? quantity,
-    String? unit,
-    double? unitPrice,
-    double? taxRate,
-    bool? isActive,
-  }) {
-    return EstimateItem(
-      id: id ?? this.id,
-      description: description ?? this.description,
-      quantity: quantity ?? this.quantity,
-      unit: unit ?? this.unit,
-      unitPrice: unitPrice ?? this.unitPrice,
-      taxRate: taxRate ?? this.taxRate,
-      isActive: isActive ?? this.isActive,
-    );
-  }
-
-  // Convert EstimateItem to Map (useful for JSON serialization)
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'description': description,
-      'quantity': quantity,
-      'unit': unit,
-      'unitPrice': unitPrice,
-      'taxRate': taxRate,
-      'isActive': isActive,
-    };
-  }
-
-  // Create EstimateItem from Map (useful for JSON deserialization)
-  factory EstimateItem.fromMap(Map<String, dynamic> map) {
-    return EstimateItem(
-      id: map['id'],
-      description: map['description'],
-      quantity: map['quantity'],
-      unit: map['unit'],
-      unitPrice: map['unitPrice'],
-      taxRate: map['taxRate'] ?? 0.0,
-      isActive: map['isActive'] ?? true,
-    );
-  }
-
-  @override
-  String toString() {
-    return 'EstimateItem(id: $id, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, taxRate: $taxRate, isActive: $isActive)';
-  }
-}

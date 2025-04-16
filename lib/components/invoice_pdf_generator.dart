@@ -7,9 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
-import 'package:tradesmate_flutter/pages/invoice.dart';
+import 'package:tradesmate_flutter/pages/create_invoice.dart';
 import 'package:permission_handler/permission_handler.dart';
-
+import 'package:tradesmate_flutter/models/invoice.dart';
 class InvoicePdfGenerator {
   final String customerName;
   final String customerEmail;

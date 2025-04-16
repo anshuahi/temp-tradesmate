@@ -5,20 +5,8 @@ import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-
-class InvoiceItem {
-  final String description;
-  final int quantity;
-  final double unitPrice;
-
-  InvoiceItem({
-    required this.description,
-    required this.quantity,
-    required this.unitPrice,
-  });
-
-  double get total => quantity * unitPrice;
-}
+import 'package:tradesmate_flutter/models/invoice.dart';
+import 'package:tradesmate_flutter/api-integration/get-all-invoice.dart';
 
 class InvoicePage extends StatefulWidget {
   @override
@@ -226,6 +214,104 @@ class _InvoicePageState extends State<InvoicePage> {
           _dueDate = picked;
         }
       });
+    }
+  }
+
+  void _saveInvoice() async {
+    // Check if form is valid
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please fill in all required fields'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+      return;
+    }
+
+    // Check if we have items
+    if (_items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Add at least one item to generate invoice'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Get agent ID from user service
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Agent ID not found. Please log in again.'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+        return;
+      }
+
+      // Create invoice object using the standardized model
+      final invoice = Invoice(
+        invoiceNumber: _invoiceNumberController.text,
+        customerName: _customerNameController.text,
+        customerEmail: _customerEmailController.text,
+        customerAddress: _customerAddressController.text,
+        companyName: 'Nice Heating and Air', // Set company name
+        companyAddress: '123 Business St, Business City, 12345',
+        companyPhone: '(123) 456-7890',
+        companyEmail: 'info@tradesmate.com',
+        companyInitials: 'TM',
+        invoiceDate: _invoiceDate,
+        dueDate: _dueDate,
+        items: _items,
+        notes: _notesController.text,
+        agentId: agentId,
+      );
+
+      // Call API to save invoice
+      final result = await addInvoice(invoice);
+
+      if (result != null) {
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Invoice saved successfully'),
+            backgroundColor: Colors.green.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+
+        // Optional: Navigate back or to invoice list
+        // Navigator.pop(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save invoice'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
     }
   }
 
@@ -589,16 +675,24 @@ class _InvoicePageState extends State<InvoicePage> {
             color: textColor,
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: IconButton(
-              icon: Icon(Icons.save_alt, color: primaryColor),
-              onPressed: _generatePDF,
-              tooltip: 'Generate PDF',
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: IconButton(
+                icon: Icon(Icons.save, color: primaryColor),
+                onPressed: _saveInvoice,
+                tooltip: 'Save Invoice',
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: IconButton(
+                icon: Icon(Icons.picture_as_pdf, color: primaryColor),
+                onPressed: _generatePDF,
+                tooltip: 'Generate PDF',
+              ),
+            ),
+          ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.0),
