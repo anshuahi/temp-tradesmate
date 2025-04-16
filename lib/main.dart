@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
-// import 'package:flutter/material.dart';
+import 'package:tradesmate_flutter/pages/splashScreen.dart';
+import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/auth/login.dart';
+import 'package:tradesmate_flutter/components/HomePage.dart';
 
-import 'auth/login.dart'; // Import the login page file
 
-void main() {
+void main() async {
+  // Ensure Flutter is initialized
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize UserService
+  await UserService().initialize();
+
   runApp(const MyApp());
 }
 
@@ -14,13 +22,20 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Login Page',
+      title: 'TradesMate',
       theme: ThemeData(
-
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3A0CA3)),
         useMaterial3: true,
+        fontFamily: 'Poppins', // Make sure to add this font to your pubspec.yaml
       ),
-      home: const LoginPage(), // Replace MyHomePage with LoginPage
+      // Start with the splash screen
+      home: const SplashScreen(),
+
+      // Define routes for navigation
+      routes: {
+        '/login': (context) => const LoginPage(),
+        '/home': (context) => const MainScreen(),
+      },
     );
   }
 }
