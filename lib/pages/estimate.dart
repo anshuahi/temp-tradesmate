@@ -14,6 +14,16 @@ class EstimatePage extends StatefulWidget {
   @override
   _EstimatePageState createState() => _EstimatePageState();
 }
+// Add this right after the _EstimatePageState class declaration
+
+  // Existing code...
+
+  // Add these MediaQuery utility methods
+  double _screenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _screenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+  bool _isSmallScreen(BuildContext context) => _screenWidth(context) < 600;
+  bool _isMediumScreen(BuildContext context) => _screenWidth(context) >= 600 && _screenWidth(context) < 900;
+  bool _isLargeScreen(BuildContext context) => _screenWidth(context) >= 900;
 
 // Color constant for the app
 const Color kPrimaryColor = Color(0xFF7B61FF);
@@ -920,96 +930,6 @@ class _EstimatePageState extends State<EstimatePage> {
             ),
           ),
       ],
-    );
-  }
-  Widget _buildEstimateDetailsSection() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.grey[850] : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          TextFormField(
-            // controller: _estimateNumberController,
-            style: GoogleFonts.poppins(),
-            decoration: InputDecoration(
-              labelText: 'Estimate Number',
-              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              prefixIcon: Icon(Icons.tag, color: kPrimaryColor),
-            ),
-            validator:
-                (value) =>
-            value!.isEmpty ? 'Please enter estimate number' : null,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    labelText: 'Estimate Date',
-                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    prefixIcon: Icon(
-                      Icons.calendar_today,
-                      color: kPrimaryColor,
-                    ),
-                  ),
-                  controller: TextEditingController(
-                    text: DateFormat('yyyy-MM-dd').format(_estimateDate),
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.calendar_today, color: kPrimaryColor),
-                onPressed: () => _selectDate(context, true),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    labelText: 'Valid Until',
-                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    prefixIcon: Icon(Icons.date_range, color: kPrimaryColor),
-                  ),
-                  controller: TextEditingController(
-                    text: DateFormat('yyyy-MM-dd').format(_validUntilDate),
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.calendar_today),
-                onPressed: () => _selectDate(context, false),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 

@@ -28,7 +28,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> with SingleTickerProv
   // Define colors as constants
   final Color _primaryColor = Color(0xFF6C63FF);
   final Color _secondaryColor = Color(0xFF8A80FF);
-  final Color _accentColor = Color(0xFFFF6584);
+  final Color _accentColor = Color(0xFF3A0CA3);
 
   @override
   void initState() {

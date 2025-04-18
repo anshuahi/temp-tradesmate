@@ -12,6 +12,7 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 import '../auth/Login.dart';
 import '../pages/Add_customer.dart';
 // import '../pages/Payment.dart';
+import '../pages/active_agent.dart';
 import '../pages/add_newjob.dart';
 import '../pages/billingpage.dart';
 import '../pages/customers.dart';
@@ -414,26 +415,46 @@ class DashboardPage extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _buildStatCard(
-              context,
-              isDark ? const Color(0xFF2A2D3E) : Colors.white,
-              Icons.check_circle_rounded,
-              const Color(0xFF4CAF50),
-              completedJobsThisMonth.toString(),
-              'Completed Jobs',
-              'This month',
+            child: GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => JobsPage(), // Navigate to 'Completed' tab (index 2)
+                  ),
+                );
+              },
+              child: _buildStatCard(
+                context,
+                isDark ? const Color(0xFF2A2D3E) : Colors.white,
+                Icons.check_circle_rounded,
+                const Color(0xFF4CAF50),
+                completedJobsThisMonth.toString(),
+                'Completed Jobs',
+                'This month',
+              ),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: _buildStatCard(
-              context,
-              isDark ? const Color(0xFF2A2D3E) : Colors.white,
-              Icons.pending_actions_rounded,
-              const Color(0xFFFFA000),
-              pendingJobs.toString(),
-              'Pending Jobs',
-              'Needs attention',
+            child: GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => JobsPage(), // Navigate to 'Today' tab (index 0)
+                  ),
+                );
+              },
+              child: _buildStatCard(
+                context,
+                isDark ? const Color(0xFF2A2D3E) : Colors.white,
+                Icons.pending_actions_rounded,
+                const Color(0xFFFFA000),
+                pendingJobs.toString(),
+                'Pending Jobs',
+                'Needs attention',
+              ),
             ),
           ),
         ],
@@ -1080,10 +1101,13 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
+      backgroundColor: isDarkMode ? const Color(0xFF121212) : const Color(
+          0xFFF7F9FC),
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -1155,7 +1179,7 @@ class MorePage extends StatelessWidget {
               ),
             ),
 
-            // Business Tools
+// Business Tools
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
@@ -1166,6 +1190,14 @@ class MorePage extends StatelessWidget {
                     'Active Agents',
                     'Manage your team members',
                     const Color(0xFFF59E0B),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AgentDashboard(),
+                        ),
+                      );
+                    },
                   ),
                   _buildSettingCard(
                     context,
@@ -1185,7 +1217,6 @@ class MorePage extends StatelessWidget {
                 ]),
               ),
             ),
-
             // Appearance Category
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 30, 20, 10),
@@ -1216,7 +1247,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildProfileHeader(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -1260,7 +1293,8 @@ class MorePage extends StatelessWidget {
                 height: 80,
                 width: 80,
                 decoration: BoxDecoration(
-                  color: isDarkMode ? const Color(0xFF6366F1) : const Color(0xFF4F46E5),
+                  color: isDarkMode ? const Color(0xFF6366F1) : const Color(
+                      0xFF4F46E5),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isDarkMode ? Colors.white24 : Colors.white,
@@ -1277,7 +1311,8 @@ class MorePage extends StatelessWidget {
                 child: Center(
                   child: Text(
                     UserService().getUser?.name.isNotEmpty ?? false
-                        ? UserService().getUser!.name.split(' ').map((e) => e[0]).take(2).join().toUpperCase()
+                        ? UserService().getUser!.name.split(' ').map((
+                        e) => e[0]).take(2).join().toUpperCase()
                         : 'U',
                     style: GoogleFonts.poppins(
                       fontSize: 24,
@@ -1313,7 +1348,8 @@ class MorePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: const Color(0xFF10B981).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(20),
@@ -1338,7 +1374,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildSectionTitle(BuildContext context, String title) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1367,15 +1405,16 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingCard(
-      BuildContext context,
+  Widget _buildSettingCard(BuildContext context,
       IconData icon,
       String title,
       String subtitle,
       Color iconColor, {
         VoidCallback? onTap,
       }) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -1454,7 +1493,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildThemeToggleCard(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
@@ -1511,7 +1552,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildLogoutButton(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
@@ -1581,11 +1624,89 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  void _logout(BuildContext context) {
-    // Add your logout logic here
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+  void _logout(BuildContext context) async {
+    // Show confirmation dialog
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) =>
+          AlertDialog(
+            title: Text(
+              'Logout',
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            content: Text(
+              'Are you sure you want to logout?',
+              style: GoogleFonts.poppins(),
+            ),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(
+                  'CANCEL',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Color(0xFF3A0CA3),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(
+                  'LOGOUT',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Color(0xFFEF4444),
+                ),
+              ),
+            ],
+          ),
+    ) ?? false;
+
+    if (!shouldLogout) return;
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          Center(
+            child: CircularProgressIndicator(),
+          ),
     );
+
+    // Perform logout - this will clear SharedPreferences
+    try {
+      await UserService().logout();
+
+      // Close loading dialog
+      Navigator.of(context, rootNavigator: true).pop();
+
+      // Navigate to login screen and clear all previous routes
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+            (route) => false, // This removes all previous routes
+      );
+    } catch (e) {
+      // Close loading dialog
+      Navigator.of(context, rootNavigator: true).pop();
+
+      // Show error snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error logging out. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

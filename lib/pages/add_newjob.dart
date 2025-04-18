@@ -1,3 +1,4 @@
+import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
@@ -904,150 +905,242 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   }
 
   Widget _buildCustomerDropdown(bool isDarkMode) {
-    return Container(
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: _primaryColor.withOpacity(0.1),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: DropdownButtonFormField<Customer>(
-        value: _selectedCustomer,
-        isExpanded: true,
-        isDense: false,
-        icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: _primaryColor, width: 2),
-          ),
-          prefixIcon: Icon(
-            LucideIcons.users,
-            color: _primaryColor,
-            size: 20,
-          ),
-          labelText: 'Select Customer',
-          labelStyle: GoogleFonts.poppins(
-            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        style: GoogleFonts.poppins(
-          color: isDarkMode ? Colors.white : Colors.black87,
-        ),
-        onChanged: (Customer? newValue) {
+    // Add a search controller
+    final TextEditingController searchController = TextEditingController();
+
+    // Add state variables to track
+    List<Customer> _filteredCustomers = _customers;
+    bool _isDropdownOpen = false;
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        // Filter function
+        void filterCustomers(String query) {
           setState(() {
-            _selectedCustomer = newValue;
-            if (newValue != null) {
-              _customerController.text = newValue.name;
+            if (query.isEmpty) {
+              _filteredCustomers = _customers;
+            } else {
+              _filteredCustomers = _customers
+                  .where((customer) =>
+              customer.name.toLowerCase().contains(query.toLowerCase()) ||
+                  customer.phone.toLowerCase().contains(query.toLowerCase()))
+                  .toList();
             }
           });
-        },
-        items:
-        _customers.isEmpty
-            ? [
-          // If no customers, just show one item
-          DropdownMenuItem<Customer>(
-            enabled: false,
-            value: null,
-            child: Text(
-              'No customers available',
-              style: GoogleFonts.poppins(
-                color:
-                isDarkMode
-                    ? Colors.grey.shade500
-                    : Colors.grey.shade500,
-                fontStyle: FontStyle.italic,
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: _primaryColor.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
               ),
-            ),
+            ],
           ),
-        ]
-            : [
-          // Customer items
-          ..._customers.map((customer) {
-            return DropdownMenuItem<Customer>(
-              value: customer,
-              child: Row(
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton2<Customer>(
+              value: _selectedCustomer,
+              isExpanded: true,
+              buttonStyleData: ButtonStyleData(
+                height: 56,
+                decoration: BoxDecoration(
+                  color: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _isDropdownOpen
+                        ? _primaryColor
+                        : isDarkMode
+                        ? Colors.grey.shade800
+                        : Colors.grey.shade300,
+                    width: _isDropdownOpen ? 2 : 1,
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              iconStyleData: IconStyleData(
+                icon: Icon(LucideIcons.chevronDown, color: _primaryColor),
+              ),
+              dropdownStyleData: DropdownStyleData(
+                maxHeight: 300,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                ),
+                scrollbarTheme: ScrollbarThemeData(
+                  radius: const Radius.circular(40),
+                  thickness: MaterialStateProperty.all(6),
+                  thumbVisibility: MaterialStateProperty.all(true),
+                ),
+                offset: const Offset(0, -5),
+              ),
+              menuItemStyleData: MenuItemStyleData(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                height: 56,
+              ),
+              onMenuStateChange: (isOpen) {
+                setState(() {
+                  _isDropdownOpen = isOpen;
+                  // Clear search when closing
+                  if (!isOpen) {
+                    searchController.clear();
+                    _filteredCustomers = _customers;
+                  }
+                });
+              },
+              hint: Row(
                 children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: _getAvatarColor(
-                        customer.name,
-                      ).withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _getInitials(customer.name),
-                        style: GoogleFonts.poppins(
-                          color: _getAvatarColor(customer.name),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                  Icon(
+                    LucideIcons.users,
+                    color: _primaryColor,
+                    size: 20,
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          customer.name,
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (customer.phone.isNotEmpty)
-                          Text(
-                            customer.phone,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color:
-                              isDarkMode
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                      ],
+                  Text(
+                    'Select Customer',
+                    style: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-            );
-          }).toList(),
-        ],
-      ),
+              style: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              onChanged: (Customer? newValue) {
+                this.setState(() {
+                  _selectedCustomer = newValue;
+                  if (newValue != null) {
+                    _customerController.text = newValue.name;
+                  }
+                });
+              },
+              dropdownSearchData: DropdownSearchData(
+                searchController: searchController,
+                searchInnerWidgetHeight: 60,
+                searchInnerWidget: Container(
+                  height: 60,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: TextFormField(
+                    controller: searchController,
+                    onChanged: filterCustomers,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      hintText: 'Search for customer...',
+                      hintStyle: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                        ),
+                      ),
+                      suffixIcon: Icon(
+                        LucideIcons.search,
+                        color: _primaryColor,
+                        size: 18,
+                      ),
+                      filled: true,
+                      fillColor: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade100,
+                    ),
+                  ),
+                ),
+                searchMatchFn: (item, searchValue) {
+                  if (searchValue.isEmpty) return true;
+
+                  final Customer customer = item.value as Customer;
+                  return customer.name.toLowerCase().contains(searchValue.toLowerCase()) ||
+                      customer.phone.toLowerCase().contains(searchValue.toLowerCase());
+                },
+              ),
+              items: _filteredCustomers.isEmpty
+                  ? [
+                // If no customers match search, show one item
+                DropdownMenuItem<Customer>(
+                  enabled: false,
+                  value: null,
+                  child: Text(
+                    'No customers found',
+                    style: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              ]
+                  : [
+                // Customer items
+                ..._filteredCustomers.map((customer) {
+                  return DropdownMenuItem<Customer>(
+                    value: customer,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: _getAvatarColor(customer.name).withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _getInitials(customer.name),
+                              style: GoogleFonts.poppins(
+                                color: _getAvatarColor(customer.name),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                customer.name,
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (customer.phone.isNotEmpty)
+                                Text(
+                                  customer.phone,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: isDarkMode
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
-
   Widget _buildCustomerCard(bool isDarkMode) {
     if (_selectedCustomer == null) {
       return Container(

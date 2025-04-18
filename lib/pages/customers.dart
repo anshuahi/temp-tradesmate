@@ -5,7 +5,9 @@ import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import 'package:tradesmate_flutter/pages/editCustomerPage.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../components/HomePage.dart';
+import 'package:tradesmate_flutter/models/job.dart'; // Add this import for Job model
 
 class CustomersPage extends StatefulWidget {
   const CustomersPage({super.key});
@@ -18,6 +20,7 @@ class _CustomersPageState extends State<CustomersPage> {
   String _searchQuery = '';
   late List<Customer> customers;
   int? _selectedCustomerIndex;
+  String _selectedTab = 'Contact'; // Track selected tab
 
   // Modern color palette
   final Color _primaryColor = const Color(0xFF6C5CE7);
@@ -53,6 +56,19 @@ class _CustomersPageState extends State<CustomersPage> {
     }
   }
 
+  // Function to make a phone call
+  Future<void> _makePhoneCall(String phoneNumber) async {
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    if (await canLaunchUrl(launchUri)) {
+      await launchUrl(launchUri);
+    } else {
+      throw 'Could not launch $launchUri';
+    }
+  }
+
   // Function to navigate to edit customer page
   void _navigateToEditCustomer(Customer customer) {
     Navigator.push(
@@ -73,11 +89,8 @@ class _CustomersPageState extends State<CustomersPage> {
 
   @override
   Widget build(BuildContext context) {
-    bool isDarkMode = Theme
-        .of(context)
-        .brightness == Brightness.dark;
-    final bgColor = isDarkMode ? const Color(0xFF10101E) : const Color(
-        0xFFF7F8FC);
+    bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDarkMode ? const Color(0xFF10101E) : const Color(0xFFF7F8FC);
     final cardColor = isDarkMode ? const Color(0xFF1A1B36) : Colors.white;
     final textColor = isDarkMode ? Colors.white : Colors.black87;
     final secondaryTextColor = isDarkMode ? Colors.white70 : Colors.black54;
@@ -137,8 +150,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       // Customer list
                       filteredCustomers.isEmpty
                           ? _buildEmptyState(isDarkMode)
-                          : _buildCustomerList(
-                          isDarkMode, cardColor, textColor),
+                          : _buildCustomerList(isDarkMode, cardColor, textColor),
 
                       // Selected customer details panel (slides in from right)
                       if (_selectedCustomerIndex != null)
@@ -166,11 +178,9 @@ class _CustomersPageState extends State<CustomersPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            AddCustomerPage(
-                              onCustomerAdded: (
-                                  Map<String, String> customer) {},
-                            ),
+                        builder: (context) => AddCustomerPage(
+                          onCustomerAdded: (Map<String, String> customer) {},
+                        ),
                       ),
                     ).then((_) {
                       setState(() {
@@ -201,9 +211,7 @@ class _CustomersPageState extends State<CustomersPage> {
                 icon: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: isDarkMode
-                        ? Colors.grey.shade800.withOpacity(0.8)
-                        : Colors.white,
+                    color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
@@ -213,10 +221,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       ),
                     ],
                   ),
-                  child: Icon(LucideIcons.arrowLeft,
-                      color: isDarkMode ? Colors.white : Colors.black,
-                      size: 18
-                  ),
+                  child: Icon(LucideIcons.arrowLeft, color: isDarkMode ? Colors.white : Colors.black, size: 18),
                 ),
                 onPressed: () {
                   Navigator.pushReplacement(
@@ -241,8 +246,7 @@ class _CustomersPageState extends State<CustomersPage> {
                     'Manage your customer relationships',
                     style: GoogleFonts.poppins(
                       fontSize: 13,
-                      color: isDarkMode ? Colors.grey.shade400 : Colors.grey
-                          .shade600,
+                      color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                     ),
                   ),
                 ],
@@ -259,10 +263,9 @@ class _CustomersPageState extends State<CustomersPage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          AddCustomerPage(
-                            onCustomerAdded: (Map<String, String> customer) {},
-                          ),
+                      builder: (context) => AddCustomerPage(
+                        onCustomerAdded: (Map<String, String> customer) {},
+                      ),
                     ),
                   ).then((_) {
                     setState(() {
@@ -271,7 +274,6 @@ class _CustomersPageState extends State<CustomersPage> {
                   });
                 },
               ),
-
             ],
           ),
         ],
@@ -279,16 +281,14 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildActionCircle(IconData icon, Color color, bool isDarkMode,
-      VoidCallback onTap) {
+  Widget _buildActionCircle(IconData icon, Color color, bool isDarkMode, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(50),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors
-              .white,
+          color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
           borderRadius: BorderRadius.circular(50),
           boxShadow: [
             BoxShadow(
@@ -307,71 +307,70 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  // Widget _buildFiltersBar(bool isDarkMode) {
-  //   return Container(
-  //     margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-  //     height: 40,
-  //     decoration: BoxDecoration(
-  //       color: isDarkMode ? Colors.grey.shade800.withOpacity(0.3) : Colors.grey
-  //           .shade200.withOpacity(0.5),
-  //       borderRadius: BorderRadius.circular(50),
-  //     ),
-  //     child: Row(
-  //       children: [
-  //         Expanded(
-  //           child: Container(
-  //             alignment: Alignment.center,
-  //             decoration: BoxDecoration(
-  //               color: _primaryColor,
-  //               borderRadius: BorderRadius.circular(50),
-  //               boxShadow: [
-  //                 BoxShadow(
-  //                   color: _primaryColor.withOpacity(0.3),
-  //                   blurRadius: 10,
-  //                   offset: const Offset(0, 2),
-  //                 ),
-  //               ],
-  //             ),
-  //             child: Text(
-  //               'All',
-  //               style: GoogleFonts.poppins(
-  //                 fontSize: 13,
-  //                 fontWeight: FontWeight.w600,
-  //                 color: Colors.white,
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //         Expanded(
-  //           child: Container(
-  //             alignment: Alignment.center,
-  //             child: Text(
-  //               'Active',
-  //               style: GoogleFonts.poppins(
-  //                 fontSize: 13,
-  //                 fontWeight: FontWeight.w500,
-  //                 color: isDarkMode ? Colors.white60 : Colors.black54,
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //         Expanded(
-  //           child: Container(
-  //             alignment: Alignment.center,
-  //             child: Text(
-  //               'Recent',
-  //               style: GoogleFonts.poppins(
-  //                 fontSize: 13,
-  //                 fontWeight: FontWeight.w500,
-  //                 color: isDarkMode ? Colors.white60 : Colors.black54,
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
+  Widget _buildFiltersBar(bool isDarkMode) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      height: 40,
+      decoration: BoxDecoration(
+        color: isDarkMode ? Colors.grey.shade800.withOpacity(0.3) : Colors.grey.shade200.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(50),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _primaryColor,
+                borderRadius: BorderRadius.circular(50),
+                boxShadow: [
+                  BoxShadow(
+                    color: _primaryColor.withOpacity(0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                'All',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              alignment: Alignment.center,
+              child: Text(
+                'Active',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isDarkMode ? Colors.white60 : Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              alignment: Alignment.center,
+              child: Text(
+                'Recent',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isDarkMode ? Colors.white60 : Colors.black54,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildSearchBar(bool isDarkMode) {
     return Padding(
@@ -433,8 +432,7 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildCustomerCount(Color textColor, Color secondaryTextColor,
-      bool isDarkMode) {
+  Widget _buildCustomerCount(Color textColor, Color secondaryTextColor, bool isDarkMode) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
@@ -452,9 +450,7 @@ class _CustomersPageState extends State<CustomersPage> {
                   ),
                 ),
                 TextSpan(
-                  text: filteredCustomers.length == 1
-                      ? 'customer'
-                      : 'customers',
+                  text: filteredCustomers.length == 1 ? 'customer' : 'customers',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     color: secondaryTextColor,
@@ -469,8 +465,7 @@ class _CustomersPageState extends State<CustomersPage> {
                 'Sort by: ',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: isDarkMode ? Colors.grey.shade400 : Colors.grey
-                      .shade600,
+                  color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                 ),
               ),
               Text(
@@ -541,10 +536,9 @@ class _CustomersPageState extends State<CustomersPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        AddCustomerPage(
-                          onCustomerAdded: (Map<String, String> customer) {},
-                        ),
+                    builder: (context) => AddCustomerPage(
+                      onCustomerAdded: (Map<String, String> customer) {},
+                    ),
                   ),
                 );
               },
@@ -559,8 +553,7 @@ class _CustomersPageState extends State<CustomersPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primaryColor,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -588,18 +581,17 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildCustomerCard(Customer customer,
+  Widget _buildCustomerCard(
+      Customer customer,
       BuildContext context,
       bool isDarkMode,
       Color cardColor,
       Color textColor,
-      int index,) {
+      int index,
+      ) {
     // Get initials for avatar
     final initials = customer.name.isNotEmpty
-        ? customer.name
-        .split(' ')
-        .map((e) => e.isNotEmpty ? e[0] : '')
-        .join('')
+        ? customer.name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').join('')
         : '?';
 
     // Determine if this customer is selected
@@ -609,9 +601,7 @@ class _CustomersPageState extends State<CustomersPage> {
       duration: const Duration(milliseconds: 300),
       margin: EdgeInsets.fromLTRB(16, 0, 16, 8),
       decoration: BoxDecoration(
-        color: isSelected
-            ? _primaryColor.withOpacity(0.1)
-            : (isDarkMode ? cardColor : Colors.white),
+        color: isSelected ? _primaryColor.withOpacity(0.1) : (isDarkMode ? cardColor : Colors.white),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected ? _primaryColor : Colors.transparent,
@@ -665,9 +655,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       ),
                       child: Center(
                         child: Text(
-                          initials.length > 2
-                              ? initials.substring(0, 2)
-                              : initials,
+                          initials.length > 2 ? initials.substring(0, 2) : initials,
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -717,8 +705,7 @@ class _CustomersPageState extends State<CustomersPage> {
                           customer.phone,
                           style: GoogleFonts.poppins(
                             fontSize: 13,
-                            color: isDarkMode ? Colors.grey.shade400 : Colors
-                                .grey.shade600,
+                            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -737,6 +724,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       isDarkMode,
                           () {
                         // Call action
+                        _makePhoneCall(customer.phone);
                       },
                     ),
                     const SizedBox(width: 8),
@@ -771,10 +759,12 @@ class _CustomersPageState extends State<CustomersPage> {
     return gradients[index % gradients.length];
   }
 
-  Widget _buildQuickActionButton(IconData icon,
+  Widget _buildQuickActionButton(
+      IconData icon,
       Color color,
       bool isDarkMode,
-      VoidCallback onTap,) {
+      VoidCallback onTap,
+      ) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -793,17 +783,22 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildCustomerDetailsPanel(Customer customer,
+  Widget _buildCustomerDetailsPanel(
+      Customer customer,
       bool isDarkMode,
       Color cardColor,
-      Color textColor,) {
+      Color textColor,
+      ) {
+    // Get screen size
+    final Size screenSize = MediaQuery.of(context).size;
+
     // Get initials for avatar
     final initials = customer.name.isNotEmpty
-        ? customer.name
-        .split(' ')
-        .map((e) => e.isNotEmpty ? e[0] : '')
-        .join('')
+        ? customer.name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').join('')
         : '?';
+
+    // Create empty list for jobs since we're not using getJobsByCustomer
+    final List<Job> customerJobs = [];
 
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 300),
@@ -811,10 +806,7 @@ class _CustomersPageState extends State<CustomersPage> {
       right: 0,
       top: 0,
       bottom: 0,
-      width: MediaQuery
-          .of(context)
-          .size
-          .width * 0.85,
+      width: screenSize.width * 0.85,
       child: GestureDetector(
         onHorizontalDragEnd: (details) {
           if (details.primaryVelocity! > 500) {
@@ -890,8 +882,7 @@ class _CustomersPageState extends State<CustomersPage> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: _getAvatarColors(_selectedCustomerIndex!)[0]
-                                .withOpacity(0.3),
+                            color: _getAvatarColors(_selectedCustomerIndex!)[0].withOpacity(0.3),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -899,9 +890,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       ),
                       child: Center(
                         child: Text(
-                          initials.length > 2
-                              ? initials.substring(0, 2)
-                              : initials,
+                          initials.length > 2 ? initials.substring(0, 2) : initials,
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -925,8 +914,7 @@ class _CustomersPageState extends State<CustomersPage> {
                           ),
                           const SizedBox(height: 4),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: _tertiaryColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(20),
@@ -947,63 +935,78 @@ class _CustomersPageState extends State<CustomersPage> {
                 ),
               ),
 
-              // Tab bar for contact details
+              // Tab bar for contact details and jobs
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 height: 45,
                 decoration: BoxDecoration(
-                  color: isDarkMode ? Colors.black.withOpacity(0.2) : Colors
-                      .grey.shade100,
+                  color: isDarkMode ? Colors.black.withOpacity(0.2) : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: _primaryColor,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _primaryColor.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedTab = 'Contact';
+                          });
+                        },
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedTab == 'Contact' ? _primaryColor : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: _selectedTab == 'Contact'
+                                ? [
+                              BoxShadow(
+                                color: _primaryColor.withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                                : null,
+                          ),
+                          child: Text(
+                            'Contact',
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _selectedTab == 'Contact' ? Colors.white : (isDarkMode ? Colors.white60 : Colors.black54),
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          'Contact',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
                           ),
                         ),
                       ),
                     ),
                     Expanded(
-                      child: Container(
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Jobs',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: isDarkMode ? Colors.white60 : Colors.black54,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedTab = 'Jobs';
+                          });
+                        },
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedTab == 'Jobs' ? _primaryColor : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: _selectedTab == 'Jobs'
+                                ? [
+                              BoxShadow(
+                                color: _primaryColor.withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                                : null,
                           ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Notes',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: isDarkMode ? Colors.white60 : Colors.black54,
+                          child: Text(
+                            'Jobs',
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _selectedTab == 'Jobs' ? Colors.white : (isDarkMode ? Colors.white60 : Colors.black54),
+                            ),
                           ),
                         ),
                       ),
@@ -1012,67 +1015,15 @@ class _CustomersPageState extends State<CustomersPage> {
                 ),
               ),
 
-              // Contact information
+              // Content based on selected tab
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: ListView(
-                      children: [
-                        _buildContactInfoItem(
-                          'Phone Number',
-                          customer.phone,
-                          LucideIcons.phone,
-                          _callColor,
-                          isDarkMode,
-                          textColor,
-                        ),
-                        const SizedBox(height: 16),
-                        _buildContactInfoItem(
-                          'Email',
-                          customer.email,
-                          LucideIcons.mail,
-                          _tertiaryColor,
-                          isDarkMode,
-                          textColor,
-                        ),
-                        const SizedBox(height: 16),
-                        _buildContactInfoItem(
-                          'Address',
-                          customer.address,
-                          LucideIcons.mapPin,
-                          _accentColor,
-                          isDarkMode,
-                          textColor,
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          'Recent Activity',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildActivityItem(
-                          'Invoice sent',
-                          'Yesterday at 2:30 PM',
-                          LucideIcons.fileText,
-                          _primaryColor,
-                          isDarkMode,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildActivityItem(
-                          'Phone call',
-                          'Jan 15, 2023 at 10:45 AM',
-                          LucideIcons.phoneCall,
-                          _callColor,
-                          isDarkMode,
-                        ),
-                      ],
-                    ),
+                    child: _selectedTab == 'Contact'
+                        ? _buildContactTab(customer, isDarkMode, textColor)
+                        : _buildJobsTab(customer, customerJobs, isDarkMode, textColor),
                   ),
                 ),
               ),
@@ -1081,8 +1032,7 @@ class _CustomersPageState extends State<CustomersPage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDarkMode ? Colors.black.withOpacity(0.2) : Colors
-                      .grey.shade50,
+                  color: isDarkMode ? Colors.black.withOpacity(0.2) : Colors.grey.shade50,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(24),
                     bottomLeft: Radius.circular(24),
@@ -1098,17 +1048,10 @@ class _CustomersPageState extends State<CustomersPage> {
                       isDarkMode,
                           () {
                         // Call functionality
+                        _makePhoneCall(customer.phone);
                       },
                     ),
-                    _buildActionButton(
-                      'Message',
-                      LucideIcons.messageSquare,
-                      _messageColor,
-                      isDarkMode,
-                          () {
-                        // Message functionality
-                      },
-                    ),
+
                     _buildActionButton(
                       'Edit',
                       LucideIcons.edit,
@@ -1137,12 +1080,260 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildContactInfoItem(String label,
+  // Contact Tab Content
+  Widget _buildContactTab(Customer customer, bool isDarkMode, Color textColor) {
+    return ListView(
+      children: [
+        _buildContactInfoItem(
+          'Phone Number',
+          customer.phone,
+          LucideIcons.phone,
+          _callColor,
+          isDarkMode,
+          textColor,
+        ),
+        const SizedBox(height: 16),
+        _buildContactInfoItem(
+          'Email',
+          customer.email,
+          LucideIcons.mail,
+          _tertiaryColor,
+          isDarkMode,
+          textColor,
+        ),
+        const SizedBox(height: 16),
+        _buildContactInfoItem(
+          'Address',
+          customer.address,
+          LucideIcons.mapPin,
+          _accentColor,
+          isDarkMode,
+          textColor,
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Recent Activity',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildActivityItem(
+          'Invoice sent',
+          'Yesterday at 2:30 PM',
+          LucideIcons.fileText,
+          _primaryColor,
+          isDarkMode,
+        ),
+        const SizedBox(height: 12),
+        _buildActivityItem(
+          'Phone call',
+          'Jan 15, 2023 at 10:45 AM',
+          LucideIcons.phoneCall,
+          _callColor,
+          isDarkMode,
+        ),
+      ],
+    );
+  }
+
+  // Jobs Tab Content
+  Widget _buildJobsTab(Customer customer, List<Job> jobs, bool isDarkMode, Color textColor) {
+    // Just display the jobs provided or empty state
+    return jobs.isEmpty
+        ? _buildEmptyJobsState(isDarkMode)
+        : ListView.builder(
+      itemCount: jobs.length,
+      itemBuilder: (context, index) {
+        return _buildJobItem(jobs[index], isDarkMode, textColor);
+      },
+    );
+  }
+
+  Widget _buildEmptyJobsState(bool isDarkMode) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: _primaryColor.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              LucideIcons.briefcase,
+              size: 40,
+              color: _primaryColor,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No jobs yet',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: isDarkMode ? Colors.white : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Create a new job for this customer',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+              //textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: () {
+              // Navigate to create job
+            },
+            icon: const Icon(LucideIcons.plusCircle, size: 16),
+            label: Text(
+              'New Job',
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryColor,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJobItem(Job job, bool isDarkMode, Color textColor) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDarkMode ? Colors.black.withOpacity(0.2) : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _getJobStatusColor(job.status).withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  job.title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _getJobStatusColor(job.status).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  job.status,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: _getJobStatusColor(job.status),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                LucideIcons.calendarDays,
+                size: 14,
+                color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                job.date,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Icon(
+                LucideIcons.dollarSign,
+                size: 14,
+                color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '\${job.amount}',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          if (job.description.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              job.description,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Color _getJobStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return Colors.green;
+      case 'in progress':
+        return _primaryColor;
+      case 'scheduled':
+        return _tertiaryColor;
+      case 'cancelled':
+        return Colors.red.shade400;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  Widget _buildContactInfoItem(
+      String label,
       String value,
       IconData icon,
       Color color,
       bool isDarkMode,
-      Color textColor,) {
+      Color textColor,
+      ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1201,11 +1392,13 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildActivityItem(String title,
+  Widget _buildActivityItem(
+      String title,
       String time,
       IconData icon,
       Color color,
-      bool isDarkMode,) {
+      bool isDarkMode,
+      ) {
     return Row(
       children: [
         Container(
@@ -1247,11 +1440,13 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 
-  Widget _buildActionButton(String label,
+  Widget _buildActionButton(
+      String label,
       IconData icon,
       Color color,
       bool isDarkMode,
-      VoidCallback onTap,) {
+      VoidCallback onTap,
+      ) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
