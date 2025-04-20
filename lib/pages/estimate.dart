@@ -14,6 +14,16 @@ class EstimatePage extends StatefulWidget {
   @override
   _EstimatePageState createState() => _EstimatePageState();
 }
+// Add this right after the _EstimatePageState class declaration
+
+  // Existing code...
+
+  // Add these MediaQuery utility methods
+  double _screenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _screenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+  bool _isSmallScreen(BuildContext context) => _screenWidth(context) < 600;
+  bool _isMediumScreen(BuildContext context) => _screenWidth(context) >= 600 && _screenWidth(context) < 900;
+  bool _isLargeScreen(BuildContext context) => _screenWidth(context) >= 900;
 
 // Color constant for the app
 const Color kPrimaryColor = Color(0xFF7B61FF);
@@ -31,10 +41,10 @@ class _EstimatePageState extends State<EstimatePage> {
   List<EstimateItem> _items = [];
   bool _isAddingItem = false;
   final TextEditingController _itemDescriptionController =
-      TextEditingController();
+  TextEditingController();
   final TextEditingController _itemQuantityController = TextEditingController();
   final TextEditingController _itemUnitPriceController =
-      TextEditingController();
+  TextEditingController();
 
 
   // Customer selection variables
@@ -522,7 +532,7 @@ class _EstimatePageState extends State<EstimatePage> {
     final mainColor = const Color(0xFF7B61FF);
     final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
 
-    // Get customer initials for avatar (similar to customers page)
+    // Get customer initials for avatar
     final initials = _selectedCustomer!.name.isNotEmpty
         ? _selectedCustomer!.name
         .split(' ')
@@ -602,6 +612,7 @@ class _EstimatePageState extends State<EstimatePage> {
                       _selectedCustomer = null;
                       _customerId = null;
                       _customerNameController.text = "";
+                      print("Customer selection cleared.");
                     });
                   },
                 ),
@@ -616,19 +627,19 @@ class _EstimatePageState extends State<EstimatePage> {
                     const Divider(height: 24),
                     _buildDetailRow(
                       LucideIcons.phone,
-                      _selectedCustomer!.phone,
+                      _selectedCustomer?.phone ?? "N/A",
                       isDarkMode,
                     ),
                     const SizedBox(height: 12),
                     _buildDetailRow(
                       LucideIcons.mail,
-                      _selectedCustomer!.email,
+                      _selectedCustomer?.email ?? "N/A",
                       isDarkMode,
                     ),
                     const SizedBox(height: 12),
                     _buildDetailRow(
                       LucideIcons.mapPin,
-                      _selectedCustomer!.address,
+                      _selectedCustomer?.address ?? "N/A",
                       isDarkMode,
                     ),
                   ],
@@ -653,6 +664,10 @@ class _EstimatePageState extends State<EstimatePage> {
 
   // Update the customer dropdown method
   Widget _buildCustomerDropdown(bool isDarkMode) {
+    // Colors defined locally to avoid undefined variables
+    final primaryColor = Colors.deepPurple;
+    final tertiaryColor = Colors.amber[700];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -661,10 +676,9 @@ class _EstimatePageState extends State<EstimatePage> {
           children: [
             Text(
               'Customer',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+              style: GoogleFonts.poppins(
                 color: isDarkMode ? Colors.white70 : Colors.black87,
+                fontWeight: FontWeight.w500,
               ),
             ),
             _buildAddCustomerButton(),
@@ -672,189 +686,250 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
         const SizedBox(height: 12),
         _isLoadingCustomers
-            ? const Center(
+            ? Center(
           child: SizedBox(
             height: 24,
             width: 24,
             child: CircularProgressIndicator(
               strokeWidth: 2,
+              color: primaryColor,
             ),
           ),
         )
-            : DropdownButtonFormField<String>(
-          value: _selectedCustomer?.id,
-          decoration: InputDecoration(
-            hintText: 'Select customer',
-            prefixIcon: Icon(Icons.business, color: Colors.deepPurple.shade300),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            : Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: primaryColor.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          icon: Icon(Icons.arrow_drop_down, color: Colors.deepPurple.shade300),
-          elevation: 16,
-          isExpanded: true,
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-            fontSize: 16,
-          ),
-          dropdownColor: isDarkMode ? Colors.grey[850] : Colors.white,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select a customer';
-            }
-            return null;
-          },
-          onChanged: (String? newValue) {
-            setState(() {
-              if (newValue != null) {
-                // Find the customer with the matching ID
-                _selectedCustomer = _customers.firstWhere(
-                      (customer) => customer.id == newValue,
-                  orElse: () => _customers.first,
-                );
-                _customerNameController.text = _selectedCustomer!.name;
-              }
-            });
-          },
-          items: [
-            // Divider when we have customers
-            if (_customers.isNotEmpty)
-              DropdownMenuItem<String>(
-                enabled: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        'Existing Customers:',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
-                        ),
-                      ),
-                    ),
-                  ],
+          child: DropdownButtonFormField<String>(
+            value: _selectedCustomer?.id,
+            isExpanded: true,
+            isDense: false,
+            icon: Icon(LucideIcons.chevronDown, color: primaryColor),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
                 ),
               ),
-            // Customer items
-            ..._customers.map((Customer customer) {
-              return DropdownMenuItem<String>(
-                value: customer.id,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: primaryColor,
+                  width: 2,
+                ),
+              ),
+              prefixIcon: Icon(
+                LucideIcons.users,
+                color: primaryColor,
+                size: 20,
+              ),
+              hintText: 'Select Customer',
+              hintStyle: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+              ),
+            ),
+            dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            style: GoogleFonts.poppins(
+              color: isDarkMode ? Colors.white : Colors.black87,
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please select a customer';
+              }
+              return null;
+            },
+            onChanged: (String? newValue) {
+              setState(() {
+                if (newValue != null) {
+                  // Find the customer with the matching ID
+                  _selectedCustomer = _customers.firstWhere(
+                        (customer) => customer.id == newValue,
+                    orElse: () => _customers.first,
+                  );
+                  _customerNameController.text = _selectedCustomer!.name;
+                } else {
+                  _selectedCustomer = null;
+                }
+              });
+            },
+            items: [
+              // If customer list is empty, show a placeholder
+              if (_customers.isEmpty)
+                DropdownMenuItem<String>(
+                  enabled: false,
+                  value: null,
+                  child: Text(
+                    'No customers available',
+                    style: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+
+              // Existing customers header (only if we have customers)
+              if (_customers.isNotEmpty)
+                DropdownMenuItem<String>(
+                  enabled: false,
+                  value: null,
+                  child: Text(
+                    'Existing Customers:',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                    ),
+                  ),
+                ),
+
+              // Customer items
+              ..._customers.map((Customer customer) {
+                return DropdownMenuItem<String>(
+                  value: customer.id,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: primaryColor.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            customer.name.isNotEmpty
+                                ? customer.name.substring(0, 1).toUpperCase()
+                                : '?',
+                            style: GoogleFonts.poppins(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          customer.name,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+
+              // Manual entry option
+              if (_customers.isNotEmpty) const DropdownMenuItem(
+                enabled: false,
+                child: Divider(),
+              ),
+              DropdownMenuItem<String>(
+                value: null,
                 child: Row(
                   children: [
                     Icon(
-                      Icons.business,
-                      color: Colors.deepPurple.shade300,
-                      size: 18,
+                      LucideIcons.edit,
+                      color: tertiaryColor,
+                      size: 16,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        customer.name,
-                        overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 8),
+                    Text(
+                      'Enter manually',
+                      style: GoogleFonts.poppins(
+                        color: tertiaryColor,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-              );
-            }).toList(),
-          ],
+              ),
+            ],
+          ),
         ),
-      ],
-    );
-  }
 
-
-
-  Widget _buildEstimateDetailsSection() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.grey[850] : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          TextFormField(
-            // controller: _estimateNumberController,
-            style: GoogleFonts.poppins(),
-            decoration: InputDecoration(
-              labelText: 'Estimate Number',
-              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+        // Manual entry field - shows only when "Enter manually" is selected
+        if (_selectedCustomer == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryColor.withOpacity(0.1),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              prefixIcon: Icon(Icons.tag, color: kPrimaryColor),
+              child: TextFormField(
+                controller: _customerNameController,
+                style: GoogleFonts.poppins(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                  hintText: 'Customer name',
+                  hintStyle: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: primaryColor,
+                      width: 2,
+                    ),
+                  ),
+                  prefixIcon: Icon(
+                    LucideIcons.user,
+                    color: primaryColor,
+                    size: 20,
+                  ),
+                ),
+                validator: (value) {
+                  if (_selectedCustomer == null && (value == null || value.isEmpty)) {
+                    return 'Please enter customer name';
+                  }
+                  return null;
+                },
+              ),
             ),
-            validator:
-                (value) =>
-                    value!.isEmpty ? 'Please enter estimate number' : null,
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    labelText: 'Estimate Date',
-                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    prefixIcon: Icon(
-                      Icons.calendar_today,
-                      color: kPrimaryColor,
-                    ),
-                  ),
-                  controller: TextEditingController(
-                    text: DateFormat('yyyy-MM-dd').format(_estimateDate),
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.calendar_today, color: kPrimaryColor),
-                onPressed: () => _selectDate(context, true),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    labelText: 'Valid Until',
-                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    prefixIcon: Icon(Icons.date_range, color: kPrimaryColor),
-                  ),
-                  controller: TextEditingController(
-                    text: DateFormat('yyyy-MM-dd').format(_validUntilDate),
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.calendar_today),
-                onPressed: () => _selectDate(context, false),
-              ),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -963,7 +1038,7 @@ class _EstimatePageState extends State<EstimatePage> {
         itemCount: _items.length,
         separatorBuilder:
             (context, index) =>
-                Divider(color: Colors.grey.withOpacity(0.2), height: 1),
+            Divider(color: Colors.grey.withOpacity(0.2), height: 1),
         itemBuilder: (context, index) {
           final item = _items[index];
           return ListTile(
