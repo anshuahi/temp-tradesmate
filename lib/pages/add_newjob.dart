@@ -1493,7 +1493,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                 // Find and store the selected technician object
                 if (newValue != null && newValue != 'Myself') {
                   _selectedTechnicianObj = _technicians.firstWhere(
-                        (tech) => tech.name == newValue,
+                        (tech) => "${tech.name}_${tech.id}" == newValue,
                     orElse: () => _technicians.first,
                   );
                 } else {
@@ -1534,9 +1534,10 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                   enabled: false,
                   child: Divider(),
                 ),
-              // Dynamic technician items
+              // Dynamic technician items with unique IDs
               ..._technicians.map((tech) => DropdownMenuItem(
-                value: tech.name,
+                // Use a unique identifier as the value
+                value: "${tech.name}_${tech.id}",
                 child: Row(
                   children: [
                     Container(
@@ -1565,7 +1566,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       ],
     );
   }
-
   Widget _buildTechnicianCard(bool isDarkMode) {
     if (_selectedTechnicianObj == null || _selectedAssignee == 'Myself') {
       return _buildAssignToDropdown(isDarkMode);

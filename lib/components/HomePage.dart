@@ -389,22 +389,23 @@ class DashboardPage extends StatelessWidget {
     // Get jobs from UserService
     final jobs = UserService().getJobs;
 
-    // Calculate stats
-    int completedJobs = jobs.where((job) => job.status == 'COMPLETED').length;
+    // Get calls from UserService
+    final calls = UserService().getAllCall?.calls ?? [];
+
+    // Calculate job stats
     int pendingJobs = jobs.where((job) => job.status == 'SCHEDULED' || job.status == 'IN_PROGRESS' || job.status == 'IN_REVIEW').length;
 
-    // Get current month to filter jobs
+    // Get current date to filter calls for today
     final now = DateTime.now();
-    final currentMonth = DateTime(now.year, now.month);
-    final nextMonth = DateTime(now.year, now.month + 1);
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(Duration(days: 1));
 
-    // Filter for current month
-    int completedJobsThisMonth = jobs.where((job) {
+    // Filter calls made today
+    int callsToday = calls.where((call) {
       try {
-        final jobDate = DateTime.parse(job.date);
-        return job.status == 'COMPLETED' &&
-            jobDate.isAfter(currentMonth.subtract(Duration(days: 1))) &&
-            jobDate.isBefore(nextMonth);
+        final callDate = DateTime.fromMillisecondsSinceEpoch(int.parse(call.startTimestamp));
+        return callDate.isAfter(today.subtract(Duration(seconds: 1))) &&
+            callDate.isBefore(tomorrow);
       } catch (e) {
         return false;
       }
@@ -420,18 +421,18 @@ class DashboardPage extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => JobsPage(), // Navigate to 'Completed' tab (index 2)
+                    builder: (context) => TotalCallPage(), // Navigate to TotalCallPage
                   ),
                 );
               },
               child: _buildStatCard(
                 context,
                 isDark ? const Color(0xFF2A2D3E) : Colors.white,
-                Icons.check_circle_rounded,
+                Icons.call_rounded, // Changed to call icon
                 const Color(0xFF4CAF50),
-                completedJobsThisMonth.toString(),
-                'Completed Jobs',
-                'This month',
+                callsToday.toString(),
+                'Calls Today', // Changed title
+                'Today\'s activity', // Changed subtitle
               ),
             ),
           ),
@@ -442,7 +443,7 @@ class DashboardPage extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => JobsPage(), // Navigate to 'Today' tab (index 0)
+                    builder: (context) => JobsPage(), // Keep navigating to JobsPage
                   ),
                 );
               },
@@ -461,6 +462,7 @@ class DashboardPage extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildStatCard(
       BuildContext context,
       Color backgroundColor,
@@ -534,7 +536,6 @@ class DashboardPage extends StatelessWidget {
       ),
     );
   }
-
   Widget _buildModernSectionHeader(
       BuildContext context,
       String title,

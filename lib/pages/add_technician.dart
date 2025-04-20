@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/api-integration/get-technician-details.dart';
 import 'package:tradesmate_flutter/models/technician.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
@@ -22,6 +24,20 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
   final _hourlyRateController = TextEditingController();
 
   bool _isSubmitting = false;
+
+  // Animation controllers
+  bool _nameFocused = false;
+  bool _contactFocused = false;
+  bool _specializationFocused = false;
+  bool _emailFocused = false;
+  bool _addressFocused = false;
+  bool _experienceFocused = false;
+  bool _hourlyRateFocused = false;
+
+  // Premium modern color palette to match other pages
+  final Color _primaryColor = const Color(0xFF6C5CE7);
+  final Color _accentColor = const Color(0xFFFF9FF3);
+  final Color _tertiaryColor = const Color(0xFF00CEC9);
 
   @override
   void dispose() {
@@ -114,32 +130,83 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            "Success!",
-            style: TextStyle(
-              color: Colors.deepPurple.shade300,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text("Technician added successfully."),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                "OK",
-                style: TextStyle(
-                  color: Colors.deepPurple.shade300,
-                  fontWeight: FontWeight.bold,
+        bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: 300,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
-              ),
+              ],
             ),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Success animation
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: _primaryColor.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check_circle,
+                    color: _primaryColor,
+                    size: 50,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  "Success!",
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: _primaryColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Technician added successfully.",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: isDarkMode ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    "OK",
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -148,74 +215,519 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
   @override
   Widget build(BuildContext context) {
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDarkMode ? const Color(0xFF10101E) : const Color(0xFFF7F8FC);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Technician'),
-        backgroundColor: isDarkMode ? Colors.black : Colors.white,
-        elevation: 2,
-        iconTheme: IconThemeData(color: Colors.deepPurple.shade300),
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                _buildTextField(_nameController, 'Name', Icons.person),
-                _buildTextField(_contactController, 'Contact', Icons.phone, keyboardType: TextInputType.phone),
-                _buildTextField(_specializationController, 'Specialization', Icons.engineering),
-                _buildTextField(_emailController, 'Email', Icons.email, keyboardType: TextInputType.emailAddress),
-                _buildTextField(_addressController, 'Address', Icons.location_on),
-                _buildTextField(_experienceController, 'Experience (Years)', Icons.timeline, keyboardType: TextInputType.number),
-                _buildTextField(_hourlyRateController, 'Hourly Rate (\$)', Icons.attach_money, keyboardType: TextInputType.number),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _saveTechnician,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepPurple.shade300,
-                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                  ),
-                  child: const Text('Save Technician', style: TextStyle(color: Colors.white)),
+      backgroundColor: bgColor,
+      appBar: _buildAppBar(isDarkMode),
+      body: Stack(
+        children: [
+          // Background design elements
+          Positioned(
+            top: -100,
+            right: -100,
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _primaryColor.withOpacity(0.2),
+                    _primaryColor.withOpacity(0.0),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+
+          Positioned(
+            bottom: -80,
+            left: -80,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _accentColor.withOpacity(0.2),
+                    _accentColor.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Main Form
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Form title
+                      Container(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Add New Technician',
+                              style: GoogleFonts.poppins(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: isDarkMode ? Colors.white : Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Fill in the details below to add a new technician',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Basic information section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _primaryColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.userCircle,
+                                    color: _primaryColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Basic Information',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildAnimatedTextField(
+                              controller: _nameController,
+                              label: 'Full Name',
+                              icon: LucideIcons.user,
+                              isDarkMode: isDarkMode,
+                              focused: _nameFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _nameFocused = hasFocus;
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildAnimatedTextField(
+                                    controller: _contactController,
+                                    label: 'Contact Number',
+                                    icon: LucideIcons.phone,
+                                    isDarkMode: isDarkMode,
+                                    keyboardType: TextInputType.phone,
+                                    focused: _contactFocused,
+                                    onFocusChange: (hasFocus) {
+                                      setState(() {
+                                        _contactFocused = hasFocus;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            _buildAnimatedTextField(
+                              controller: _emailController,
+                              label: 'Email Address',
+                              icon: LucideIcons.mail,
+                              isDarkMode: isDarkMode,
+                              keyboardType: TextInputType.emailAddress,
+                              focused: _emailFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _emailFocused = hasFocus;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Professional Details section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _tertiaryColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.briefcase,
+                                    color: _tertiaryColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Professional Details',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildAnimatedTextField(
+                              controller: _specializationController,
+                              label: 'Specialization',
+                              icon: LucideIcons.hammer,
+                              isDarkMode: isDarkMode,
+                              focused: _specializationFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _specializationFocused = hasFocus;
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildAnimatedTextField(
+                                    controller: _experienceController,
+                                    label: 'Experience (Years)',
+                                    icon: LucideIcons.clock,
+                                    isDarkMode: isDarkMode,
+                                    keyboardType: TextInputType.number,
+                                    focused: _experienceFocused,
+                                    onFocusChange: (hasFocus) {
+                                      setState(() {
+                                        _experienceFocused = hasFocus;
+                                      });
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: _buildAnimatedTextField(
+                                    controller: _hourlyRateController,
+                                    label: 'Hourly Rate (\$)',
+                                    icon: LucideIcons.dollarSign,
+                                    isDarkMode: isDarkMode,
+                                    keyboardType: TextInputType.number,
+                                    focused: _hourlyRateFocused,
+                                    onFocusChange: (hasFocus) {
+                                      setState(() {
+                                        _hourlyRateFocused = hasFocus;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Address Section
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? const Color(0xFF1A1B36) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _accentColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.mapPin,
+                                    color: _accentColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Address',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildAnimatedTextField(
+                              controller: _addressController,
+                              label: 'Address',
+                              icon: LucideIcons.mapPin,
+                              isDarkMode: isDarkMode,
+                              maxLines: 3,
+                              focused: _addressFocused,
+                              onFocusChange: (hasFocus) {
+                                setState(() {
+                                  _addressFocused = hasFocus;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Submit Button
+                      Container(
+                        margin: const EdgeInsets.symmetric(vertical: 16),
+                        child: ElevatedButton(
+                          onPressed: _isSubmitting ? null : _saveTechnician,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _primaryColor,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                            minimumSize: const Size(double.infinity, 56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 4,
+                            shadowColor: _primaryColor.withOpacity(0.3),
+                          ),
+                          child: _isSubmitting
+                              ? SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                              : Text(
+                            'Save Technician',
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Bottom space for scrolling
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildTextField(TextEditingController controller, String label, IconData icon, {TextInputType keyboardType = TextInputType.text}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: Container(
+  PreferredSizeWidget _buildAppBar(bool isDarkMode) {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leading: IconButton(
+        icon: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(
+            LucideIcons.arrowLeft,
+            color: isDarkMode ? Colors.white : Colors.black,
+            size: 18,
+          ),
+        ),
+        onPressed: () {
+          Navigator.pop(context);
+        },
+      ),
+      actions: [
+        // Help button
+        Container(
+          margin: const EdgeInsets.only(right: 16),
+          child: IconButton(
+            icon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isDarkMode ? Colors.grey.shade800.withOpacity(0.8) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                LucideIcons.helpCircle,
+                color: _tertiaryColor,
+                size: 18,
+              ),
+            ),
+            onPressed: () {
+              // Show help tooltip or dialog
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnimatedTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    Color? iconColor,
+    bool isDarkMode = false,
+    int maxLines = 1,
+    bool focused = false,
+    TextInputType keyboardType = TextInputType.text,
+    void Function(bool)? onFocusChange,
+  }) {
+    return Focus(
+      onFocusChange: onFocusChange,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: (focused ? (iconColor ?? _primaryColor) : Colors.black).withOpacity(focused ? 0.15 : 0.05),
+              blurRadius: focused ? 10 : 5,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
         child: TextFormField(
           controller: controller,
+          maxLines: maxLines,
           keyboardType: keyboardType,
+          style: GoogleFonts.poppins(
+            color: isDarkMode ? Colors.white : Colors.black87,
+          ),
           decoration: InputDecoration(
-            labelText: label,
-            prefixIcon: Icon(icon, color: Colors.deepPurple.shade300),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            labelText: label,
+            labelStyle: GoogleFonts.poppins(
+              color: focused
+                  ? (iconColor ?? _primaryColor)
+                  : (isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600),
+            ),
+            contentPadding: const EdgeInsets.all(16),
+            prefixIcon: Icon(
+              icon,
+              color: focused
+                  ? (iconColor ?? _primaryColor)
+                  : (isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600),
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: iconColor ?? _primaryColor,
+                width: 2,
+              ),
+            ),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter $label';
             }
-            if (label == 'Email' && !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+            if (label == 'Email Address' && !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
               return 'Please enter a valid email address';
             }
             if (label == 'Experience (Years)' && int.tryParse(value) == null) {

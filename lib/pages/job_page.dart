@@ -20,7 +20,7 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
   late TabController _tabController;
   final List<String> _tabs = [
     'Today',
-    'Upcoming',
+    'Pending',
     'Completed',
     'All'
   ];
@@ -130,87 +130,69 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
     }
   }
   void _updateJobStatus(int index, String newStatus) async {
-    // Save the current status in case we need to revert
-    final currentStatus = jobs[index].status;
+    // First get the actual job from the filtered list
+    final Job jobToUpdate = filteredJobs[index];
 
-    // Show loading indicator and update UI immediately
+    // Find this job in the main jobs list
+    final int mainListIndex = jobs.indexWhere((job) =>
+    job.title == jobToUpdate.title &&
+        job.date == jobToUpdate.date &&
+        job.customer == jobToUpdate.customer);
+
+    if (mainListIndex == -1) {
+      _showErrorSnackBar('Could not find job to update');
+      return;
+    }
+
+    // Show loading indicator
     setState(() {
       _isLoading = true;
-      jobs[index].status = newStatus;
     });
 
     try {
-      // Call the API function from get-jobs.dart
-      final success = await updateJobStatusByIndex(index, newStatus);
+      // Update the job in the main list
+      jobs[mainListIndex].status = newStatus;
 
-      if (success) {
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Job status updated to ${newStatus.replaceAll('_', ' ')}',
-              style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
-            ),
-            backgroundColor: Colors.green[600],
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            margin: EdgeInsets.all(12),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      } else {
-        // Update failed - revert UI
-        setState(() {
-          jobs[index].status = currentStatus;
-        });
+      // Update in the UserService
+      UserService().getJobs[mainListIndex].status = newStatus;
 
-        // Show error message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to update job status',
-              style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
-            ),
-            backgroundColor: Colors.red[600],
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            margin: EdgeInsets.all(12),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-    } catch (e) {
-      // Error occurred - revert UI
+      // Force a complete UI refresh
       setState(() {
-        jobs[index].status = currentStatus;
+        // This empty setState forces the UI to rebuild
       });
 
-      // Show error message
+      // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Error: $e',
+            'Job status updated to ${_getJobStatusLabel(newStatus)}',
             style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
           ),
-          backgroundColor: Colors.red[600],
+          backgroundColor: Colors.green[600],
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
           margin: EdgeInsets.all(12),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
         ),
       );
+    } catch (e) {
+      // Show error message
+      _showErrorSnackBar('Error updating status: $e');
     } finally {
       // Turn off loading indicator
       setState(() {
         _isLoading = false;
       });
     }
+
+    // Force a tab rebuild after a short delay to ensure UI updates
+    Future.delayed(Duration(milliseconds: 300), () {
+      setState(() {
+        // This forces the filteredJobs to be recalculated
+      });
+    });
   }
 
 
@@ -372,11 +354,8 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
           ),
     ) ?? false; // Return false if dialog is dismissed
   }
-
   void _showStatusDialog(BuildContext context, int index) {
-    final isDarkMode = Theme
-        .of(context)
-        .brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final dialogBgColor = isDarkMode ? Color(0xFF2D2D2D) : Colors.white;
 
     final List<Map<String, dynamic>> statuses = [
@@ -441,7 +420,11 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
                       size: 20,
                       color: isDarkMode ? Colors.white60 : Colors.black45,
                     ),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      // Force UI refresh when dialog is closed
+                      setState(() {});
+                    },
                   ),
                 ],
               ),
@@ -462,13 +445,20 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
                   width: double.infinity,
                   child: InkWell(
                     onTap: () {
+                      // Update the job status
                       _updateJobStatus(index, status['status']);
                       Navigator.pop(context);
+
+                      // Force UI refresh after dialog closes
+                      Future.delayed(Duration(milliseconds: 300), () {
+                        setState(() {});
+                        _loadJobs(); // Re-load all jobs to ensure data consistency
+                      });
                     },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                          vertical: 14, horizontal: 16),
+                      // Rest of your container code remains the same
+                      padding: EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                       decoration: BoxDecoration(
                         color: color.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
@@ -501,8 +491,7 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
                                   style: GoogleFonts.poppins(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: isDarkMode ? Colors.white : Colors
-                                        .black87,
+                                    color: isDarkMode ? Colors.white : Colors.black87,
                                   ),
                                 ),
                                 SizedBox(height: 2),
@@ -510,8 +499,7 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
                                   status['description'],
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
-                                    color: isDarkMode ? Colors.white60 : Colors
-                                        .black54,
+                                    color: isDarkMode ? Colors.white60 : Colors.black54,
                                   ),
                                 ),
                               ],
@@ -527,9 +515,11 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
           ),
         );
       },
-    );
+    ).then((_) {
+      // This ensures the UI refreshes after the bottom sheet is dismissed
+      setState(() {});
+    });
   }
-
   // Show date filter dialog
   void _showDateFilterDialog() {
     final isDarkMode = Theme
@@ -899,6 +889,13 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
           return jobDate.isAfter(tomorrow.subtract(Duration(seconds: 1))) &&
               (job.status == 'SCHEDULED' || job.status == 'IN_REVIEW');
         }).toList();
+        break;
+
+      case 'Pending':
+      // Only show jobs with 'IN_PROGRESS' or 'SCHEDULED' status
+        result = result.where((job) =>
+        job.status == 'IN_PROGRESS' || job.status == 'SCHEDULED'
+        ).toList();
         break;
 
       case 'Completed':
