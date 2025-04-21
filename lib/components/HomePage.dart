@@ -1131,13 +1131,13 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _buildSettingCard(
-                    context,
-                    Icons.settings_rounded,
-                    'Settings',
-                    'App preferences and configuration',
-                    const Color(0xFF64748B),
-                  ),
+                  // _buildSettingCard(
+                  //   context,
+                  //   Icons.settings_rounded,
+                  //   'Settings',
+                  //   'App preferences and configuration',
+                  //   const Color(0xFF64748B),
+                  // ),
                   _buildSettingCard(
                     context,
                     Icons.person_rounded,

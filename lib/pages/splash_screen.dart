@@ -254,7 +254,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                     width: 180,
                                     height: 180,
                                     child: Image.asset(
-                                      'assets/images/foreground4.jpg',
+                                      'assets/images/logo2137.jpg',
                                       fit: BoxFit.contain,
                                     ),
                                   ),
@@ -302,7 +302,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         duration: Duration(milliseconds: 1000),
                         from: 20,
                         child: Text(
-                          'Your Trading Companion',
+                          '',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
