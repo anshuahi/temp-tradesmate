@@ -75,9 +75,9 @@ class _ProfilePageState extends State<ProfilePage> {
     User? user = UserService().getUser;
     final backgroundColor = _isDarkMode ? Colors.grey[900] : Colors.white;
     final gradientColors =
-        _isDarkMode
-            ? [Color(0xFF1E1E1E), Color(0xFF3A3A3A)]
-            : [Color(0xFF6A81F4), Color(0xFF3A5BB5)];
+    _isDarkMode
+        ? [Color(0xFF1E1E1E), Color(0xFF3A3A3A)]
+        : [Color(0xFF6A81F4), Color(0xFF3A5BB5)];
 
     return Scaffold(
       body: Container(
@@ -128,9 +128,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   backgroundColor: Colors.white,
                   backgroundImage: _image != null ? FileImage(_image!) : null,
                   child:
-                      _image == null
-                          ? Icon(Icons.camera_alt, size: 50, color: Colors.grey)
-                          : null,
+                  _image == null
+                      ? Icon(Icons.camera_alt, size: 50, color: Colors.grey)
+                      : null,
                 ),
               ),
               const SizedBox(height: 20),
@@ -179,12 +179,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildProfileField(
-    String label,
-    String value,
-    double fontSize,
-    IconData icon, {
-    bool isCredit = false,
-  }) {
+      String label,
+      String value,
+      double fontSize,
+      IconData icon, {
+        bool isCredit = false,
+      }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Container(

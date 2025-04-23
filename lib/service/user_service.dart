@@ -6,6 +6,8 @@ import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/models/job.dart';
 import 'package:tradesmate_flutter/models/user.dart';
 import 'package:tradesmate_flutter/models/technician.dart';
+import 'package:tradesmate_flutter/models/estimate.dart';
+import 'package:tradesmate_flutter/models/invoice.dart';
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 
@@ -15,12 +17,18 @@ class UserService {
   User? user;
   List<Customer> allCustomers = List.empty();
   List<Technician> allTechnicians = [];
+  List<Estimate> allEstimates = List.empty();
+  List<Invoice> allInvoices = List.empty();
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
   Map<int, String> jobIds = {};   // map to store job id's
-  Map<int, String> customerIds = {}; // map to store customer id's
+  Map<int, String> customerIds = {}; // mpa to store customer id's
   String agentId = "";
   bool _isLoggedIn = false;
+
+  // Keys for SharedPreferences
+  static const String _userDataKey = 'user_data';
+  static const String _isLoggedInKey = 'is_logged_in';
 
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -28,28 +36,18 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-
   String baseUrl = "https://mern-tradesmate-backend.onrender.com/";
-
-  // Keys for SharedPreferences
-  static const String _userDataKey = 'user_data';
-  static const String _isLoggedInKey = 'is_logged_in';
+  //"http://localhost:5001/";
 
   factory UserService() {
     return _instance;
   }
 
-  UserService._internal();
+  fetchAllCalls() {
+    getAllCalls(agentId);
+  }
 
-  // Getters
-  User? get getUser => user;
-  bool get isLoggedIn => _isLoggedIn;
-  Map<String, dynamic>? get userData => _userData;
-  String get getAgentId => agentId;
-  List<Customer> get getCustomers => allCustomers;
-  List<Technician> get getTechnicians => allTechnicians;
-  List<Job> get getJobs => allJobs;
-  AllCall? get getAllCall => allCall;
+  UserService._internal();
 
   // Initialize the service - call this in main.dart
   Future<void> initialize() async {
@@ -65,26 +63,6 @@ class UserService {
 
     // Otherwise, load from shared preferences
     return await _loadUserState();
-  }
-
-  // Set user data and mark as logged in
-  Future<void> setUserData(Map<String, dynamic> data) async {
-    user = User(
-      name: data['name'],
-      phone: data['phone'],
-      agent_id: data['agent_id'],
-      email: data['email'],
-      credits: data['credit'].toDouble(),
-    );
-
-    _userData = data;
-    agentId = data['agent_id'] ?? "";
-    _isLoggedIn = true;
-
-    // Save to SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userDataKey, jsonEncode(data));
-    await prefs.setBool(_isLoggedInKey, true);
   }
 
   // Load user state from local storage
@@ -129,25 +107,6 @@ class UserService {
     }
   }
 
-  // Log out the user
-  Future<void> logout() async {
-    _userData = null;
-    user = null;
-    _isLoggedIn = false;
-    agentId = "";
-
-    // Clear cached data
-    allCustomers = List.empty();
-    allTechnicians = [];
-    allJobs = List.empty();
-    upcomingSceduledJobs = List.empty();
-
-    // Clear from SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userDataKey);
-    await prefs.setBool(_isLoggedInKey, false);
-  }
-
   // Fetch data after login or app start
   Future<void> fetchInitialData() async {
     if (agentId.isNotEmpty) {
@@ -159,9 +118,49 @@ class UserService {
     }
   }
 
-  fetchAllCalls() {
-    getAllCalls(agentId);
+  // Log out the user
+  Future<void> logout() async {
+    _userData = null;
+    user = null;
+    _isLoggedIn = false;
+    agentId = "";
+
+    // Clear cached data
+    allCustomers = List.empty();
+    allTechnicians = [];
+    allEstimates = List.empty();
+    allInvoices = List.empty();
+    allJobs = List.empty();
+    upcomingSceduledJobs = List.empty();
+
+    // Clear from SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userDataKey);
+    await prefs.setBool(_isLoggedInKey, false);
   }
+
+  // Set user data with persistence
+  Future<void> setUserData(Map<String, dynamic> data) async {
+    user = User(
+      name: data['name'],
+      phone: data['phone'],
+      agent_id: data['agent_id'],
+      email: data['email'],
+      credits: data['credit'].toDouble(),
+    );
+
+    _userData = data;
+    agentId = data['agent_id'] ?? "";
+    _isLoggedIn = true;
+
+    // Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userDataKey, jsonEncode(data));
+    await prefs.setBool(_isLoggedInKey, true);
+  }
+
+  User? get getUser => user;
+  bool get isLoggedIn => _isLoggedIn;
 
   void setAllCalls(AllCall allCalls) {
     allCall = allCalls;
@@ -198,12 +197,46 @@ class UserService {
     allTechnicians.add(technician);
   }
 
+  void setAllEstimates(List<Estimate> estimates) {
+    allEstimates = estimates;
+  }
+
+  void addEstimate(Estimate estimate) {
+    allEstimates.add(estimate);
+  }
+
+  void setAllInvoices(List<Invoice> invoices) {
+    allInvoices = invoices;
+  }
+
+  void addInvoice(Invoice invoice) {
+    allInvoices.add(invoice);
+  }
+
   // method to update a job's status in the local list
   void updateJobStatus(String jobId, String newStatus) {
     final index = allJobs.indexWhere((job) => job.id == jobId);
     if (index != -1) {
       allJobs[index].status = newStatus;
       setScheduledJobs();
+    }
+  }
+
+  void updateEstimateDetails(String? estimateId, Estimate updatedEstimate) {
+    if (estimateId == null || estimateId.isEmpty) return;
+
+    final index = allEstimates.indexWhere((estimate) => estimate.id == estimateId);
+    if (index != -1) {
+      allEstimates[index] = updatedEstimate;
+    }
+  }
+
+  void updateInvoiceDetails(String? invoiceId, Invoice updatedInvoice) {
+    if (invoiceId == null || invoiceId.isEmpty) return;
+
+    final index = allInvoices.indexWhere((invoice) => invoice.id == invoiceId);
+    if (index != -1) {
+      allInvoices[index] = updatedInvoice;
     }
   }
 
@@ -252,10 +285,34 @@ class UserService {
     }
   }
 
-  // method to remove a customer from the local list
+// method to remove a customer from the local list
   void removeTechnician(String? technicianId) {
     if (technicianId == null || technicianId.isEmpty) return;
 
     allTechnicians.removeWhere((technician) => technician.id == technicianId);
   }
+
+  void removeEstimate(String? estimateId) {
+    if (estimateId == null || estimateId.isEmpty) return;
+
+    allEstimates.removeWhere((estimate) => estimate.id == estimateId);
+  }
+
+  void removeInvoice(String? invoiceId) {
+    if (invoiceId == null || invoiceId.isEmpty) return;
+
+    allInvoices.removeWhere((invoice) => invoice.id == invoiceId);
+  }
+
+
+  List<Customer> get getCustomers => allCustomers;
+  List<Estimate> get getEstimates => allEstimates;
+  List<Invoice> get getInvoices => allInvoices;
+  List<Technician> get getTechnicians => allTechnicians;
+  List<Job> get getJobs => allJobs;
+  AllCall? get getAllCall => allCall;
+
+  Map<String, dynamic>? get userData => _userData;
+
+  String get getAgentId => agentId;
 }

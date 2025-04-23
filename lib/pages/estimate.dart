@@ -7,6 +7,9 @@ import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
 import 'package:tradesmate_flutter/models/customer.dart';
 import 'package:tradesmate_flutter/pages/Add_customer.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:tradesmate_flutter/models/estimate.dart';
+
+import '../api-integration/get-all-estimate.dart';
 
 class EstimatePage extends StatefulWidget {
   const EstimatePage({Key? key}) : super(key: key);
@@ -14,16 +17,6 @@ class EstimatePage extends StatefulWidget {
   @override
   _EstimatePageState createState() => _EstimatePageState();
 }
-// Add this right after the _EstimatePageState class declaration
-
-  // Existing code...
-
-  // Add these MediaQuery utility methods
-  double _screenWidth(BuildContext context) => MediaQuery.of(context).size.width;
-  double _screenHeight(BuildContext context) => MediaQuery.of(context).size.height;
-  bool _isSmallScreen(BuildContext context) => _screenWidth(context) < 600;
-  bool _isMediumScreen(BuildContext context) => _screenWidth(context) >= 600 && _screenWidth(context) < 900;
-  bool _isLargeScreen(BuildContext context) => _screenWidth(context) >= 900;
 
 // Color constant for the app
 const Color kPrimaryColor = Color(0xFF7B61FF);
@@ -107,6 +100,129 @@ class _EstimatePageState extends State<EstimatePage> {
     });
   }
 
+  void _saveEstimate() async {
+    // Check if form is valid
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please fill in all required fields',
+            style: GoogleFonts.poppins(),
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Check if we have at least one item
+    if (_items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Add at least one item to save estimate',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Text('Saving estimate...', style: GoogleFonts.poppins()),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    try {
+      // Get agent ID from user service
+      String agentId = UserService().user?.agent_id ?? "";
+      if (agentId.isEmpty) {
+        throw Exception("Agent ID not found");
+      }
+
+      // Create the estimate object
+      final estimate = Estimate(
+        estimateDate: _estimateDate,
+        validUntilDate: _validUntilDate,
+        customerName: _customerNameController.text,
+        customerId: _selectedCustomer?.id,
+        jobType: _jobTypeController.text,
+        jobDescription: _descriptionController.text,
+        items: _items,
+        notes: _notesController.text,
+        // Hardcoded values - in a real app, you'd get these from user settings
+        companyName: 'TradesMate',
+        companyAddress: '123 Business St, Business City, 12345',
+        companyPhone: '(123) 456-7890',
+        companyEmail: 'info@tradesmate.com',
+        companyLogo: 'assets/images/logo.jpg',
+        agentId: agentId,
+      );
+
+      // Call the API to add the estimate
+      final result = await addEstimate(estimate);
+
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      if (result != null) {
+        // Success - show message and optionally navigate away
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Estimate saved successfully',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Optionally navigate back or to estimates list
+        // Navigator.of(context).pop();
+      } else {
+        // Failed
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to save estimate. Please try again.',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error saving estimate: $e',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -932,6 +1048,96 @@ class _EstimatePageState extends State<EstimatePage> {
       ],
     );
   }
+  Widget _buildEstimateDetailsSection() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          TextFormField(
+            // controller: _estimateNumberController,
+            style: GoogleFonts.poppins(),
+            decoration: InputDecoration(
+              labelText: 'Estimate Number',
+              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              prefixIcon: Icon(Icons.tag, color: kPrimaryColor),
+            ),
+            validator:
+                (value) =>
+            value!.isEmpty ? 'Please enter estimate number' : null,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: 'Estimate Date',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.calendar_today,
+                      color: kPrimaryColor,
+                    ),
+                  ),
+                  controller: TextEditingController(
+                    text: DateFormat('yyyy-MM-dd').format(_estimateDate),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.calendar_today, color: kPrimaryColor),
+                onPressed: () => _selectDate(context, true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: 'Valid Until',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    prefixIcon: Icon(Icons.date_range, color: kPrimaryColor),
+                  ),
+                  controller: TextEditingController(
+                    text: DateFormat('yyyy-MM-dd').format(_validUntilDate),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.calendar_today),
+                onPressed: () => _selectDate(context, false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildJobDetailsSection() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1440,114 +1646,5 @@ class _EstimatePageState extends State<EstimatePage> {
         backgroundColor: Colors.green,
       ),
     );
-  }
-
-  void _saveEstimate() {
-    // Check if form is valid
-    if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Please fill in all required fields',
-            style: GoogleFonts.poppins(),
-          ),
-        ),
-      );
-      return;
-    }
-
-    // Add your save functionality here (e.g., to local storage or backend)
-
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Estimate saved successfully',
-          style: GoogleFonts.poppins(),
-        ),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
-}
-
-class EstimateItem {
-  final String id;
-  final String description;
-  final double quantity;
-  final String unit;
-  final double unitPrice;
-  final double taxRate;
-  final bool isActive;
-
-  EstimateItem({
-    required this.id,
-    required this.description,
-    required this.quantity,
-    required this.unit,
-    required this.unitPrice,
-    this.taxRate = 0.0,
-    this.isActive = true,
-  });
-
-  // Calculate subtotal (quantity * unitPrice)
-  double get subtotal => quantity * unitPrice;
-
-  // Calculate tax amount
-  double get taxAmount => subtotal * taxRate;
-
-  // Calculate total (subtotal + tax)
-  double get total => subtotal + taxAmount;
-
-  // Create a copy of the item with updated fields
-  EstimateItem copyWith({
-    String? id,
-    String? description,
-    double? quantity,
-    String? unit,
-    double? unitPrice,
-    double? taxRate,
-    bool? isActive,
-  }) {
-    return EstimateItem(
-      id: id ?? this.id,
-      description: description ?? this.description,
-      quantity: quantity ?? this.quantity,
-      unit: unit ?? this.unit,
-      unitPrice: unitPrice ?? this.unitPrice,
-      taxRate: taxRate ?? this.taxRate,
-      isActive: isActive ?? this.isActive,
-    );
-  }
-
-  // Convert EstimateItem to Map (useful for JSON serialization)
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'description': description,
-      'quantity': quantity,
-      'unit': unit,
-      'unitPrice': unitPrice,
-      'taxRate': taxRate,
-      'isActive': isActive,
-    };
-  }
-
-  // Create EstimateItem from Map (useful for JSON deserialization)
-  factory EstimateItem.fromMap(Map<String, dynamic> map) {
-    return EstimateItem(
-      id: map['id'],
-      description: map['description'],
-      quantity: map['quantity'],
-      unit: map['unit'],
-      unitPrice: map['unitPrice'],
-      taxRate: map['taxRate'] ?? 0.0,
-      isActive: map['isActive'] ?? true,
-    );
-  }
-
-  @override
-  String toString() {
-    return 'EstimateItem(id: $id, description: $description, quantity: $quantity, unit: $unit, unitPrice: $unitPrice, taxRate: $taxRate, isActive: $isActive)';
   }
 }

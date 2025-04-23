@@ -1,44 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:tradesmate_flutter/models/invoice.dart';
+import 'package:tradesmate_flutter/api-integration/get-all-estimate.dart';
+import 'package:tradesmate_flutter/api-integration/get-all-invoice.dart';
+import 'package:tradesmate_flutter/pages/estimate.dart';
+import 'package:tradesmate_flutter/service/user_service.dart';
+import 'package:tradesmate_flutter/components/estimate_pdf_generator.dart';
 
-// Model classes for Estimate and Invoice
-class EstimateModel {
-  final int id;
-  final DateTime date;
-  final double amount;
-  final String status;
-  final String customer;
-  final String logo;
+import 'package:tradesmate_flutter/models/estimate.dart';
+import 'package:tradesmate_flutter/pages/invoice.dart';
 
-  EstimateModel({
-    required this.id,
-    required this.date,
-    required this.amount,
-    required this.status,
-    required this.customer,
-    required this.logo,
-  });
-}
-
-class InvoiceModel {
-  final int id;
-  final DateTime date;
-  final double amount;
-  final String status;
-  final String customer;
-  final String logo;
-
-  InvoiceModel({
-    required this.id,
-    required this.date,
-    required this.amount,
-    required this.status,
-    required this.customer,
-    required this.logo,
-  });
-}
-
+import '../components/invoice_pdf_generator.dart';
 class BillingPage extends StatefulWidget {
   const BillingPage({Key? key}) : super(key: key);
 
@@ -50,6 +23,13 @@ class _BillingPageState extends State<BillingPage> {
   bool isInvoiceSelected = true;
   final _scrollController = ScrollController();
 
+  // Added loading state
+  bool _isLoading = true;
+
+  // Real data from API
+  List<Invoice> invoiceData = [];
+  List<Estimate> estimateData = [];
+
   // Gradient colors matching the Dashboard theme
   final primaryGradient = LinearGradient(
     colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)], // Purple-indigo gradient
@@ -60,20 +40,329 @@ class _BillingPageState extends State<BillingPage> {
   // Accent color for highlights
   final accentColor = Color(0xFFFFA726);
 
-  final List<EstimateModel> estimateData = [
-    EstimateModel(id: 101, date: DateTime(2024, 3, 15), amount: 5000, status: 'Pending', customer: 'Acme Corp', logo: 'A'),
-    EstimateModel(id: 102, date: DateTime(2024, 3, 20), amount: 7500, status: 'Approved', customer: 'TechSolutions Inc', logo: 'T'),
-    EstimateModel(id: 103, date: DateTime(2024, 3, 25), amount: 3200, status: 'Draft', customer: 'Modern Enterprises', logo: 'M'),
-    EstimateModel(id: 104, date: DateTime(2024, 3, 28), amount: 9800, status: 'Pending', customer: 'Innovate Systems', logo: 'I'),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+  }
 
-  final List<InvoiceModel> invoiceData = [
-    InvoiceModel(id: 201, date: DateTime(2024, 2, 15), amount: 4500, status: 'Paid', customer: 'Global Services Ltd', logo: 'G'),
-    InvoiceModel(id: 202, date: DateTime(2024, 2, 20), amount: 6700, status: 'Overdue', customer: 'NextGen Media', logo: 'N'),
-    InvoiceModel(id: 203, date: DateTime(2024, 2, 25), amount: 2800, status: 'Pending', customer: 'Stellar Designs', logo: 'S'),
-    InvoiceModel(id: 204, date: DateTime(2024, 3, 1), amount: 12500, status: 'Paid', customer: 'Future Tech', logo: 'F'),
-  ];
+  // Method to fetch data from API
+  Future<void> _fetchData() async {
+    try {
+      setState(() {
+        _isLoading = true;
+      });
 
+      // Get current user agent ID from UserService
+      final agentId = UserService().user?.agent_id ?? "";
+
+      if (agentId.isEmpty) {
+        throw Exception('Agent ID not found');
+      }
+
+      // Fetch data in parallel
+      final invoicesFuture = getAllInvoices(agentId);
+      final estimatesFuture = getAllEstimates(agentId);
+
+      // Wait for both API calls to complete
+      final invoices = await invoicesFuture;
+      final estimates = await estimatesFuture;
+
+      setState(() {
+        invoiceData = invoices;
+        estimateData = estimates;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error loading data: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _viewInvoicePDF(Invoice invoice) async {
+    try {
+      // Create PDF generator with invoice details
+      final pdfGenerator = InvoicePdfGenerator(
+        customerName: invoice.customerName,
+        customerEmail: invoice.customerEmail,
+        customerAddress: invoice.customerAddress,
+        invoiceNumber: invoice.invoiceNumber,
+        invoiceDate: invoice.invoiceDate,
+        dueDate: invoice.dueDate,
+        items: invoice.items,
+        notes: invoice.notes ?? '',
+        companyName: invoice.companyName ?? 'Nice heating and air',
+        companyAddress: invoice.companyAddress ?? '123 Business St, Business City, 12345',
+        companyPhone: invoice.companyPhone ?? '(123) 456-7890',
+        companyEmail: invoice.companyEmail ?? 'info@tradesmate.com',
+        companyInitials: invoice.companyInitials ?? 'TM',
+      );
+
+      // Open PDF for viewing
+      await pdfGenerator.generateAndView();
+
+      // Show success snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invoice opened for viewing'),
+          backgroundColor: Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    } catch (e) {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error viewing invoice: ${e.toString()}'),
+          backgroundColor: Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
+  }
+
+  void _downloadInvoicePDF(Invoice invoice) async {
+    try {
+      // Show loading indicator with the same style as _saveEstimate
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Dialog(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(primaryGradient.colors.first),
+                  ),
+                  const SizedBox(width: 20),
+                  Text(
+                    'Generating invoice PDF...',
+                    style: GoogleFonts.poppins(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      // Create PDF generator with invoice details
+      final pdfGenerator = InvoicePdfGenerator(
+        customerName: invoice.customerName,
+        customerEmail: invoice.customerEmail ?? '',
+        customerAddress: invoice.customerAddress ?? '',
+        invoiceNumber: invoice.invoiceNumber,
+        invoiceDate: invoice.invoiceDate,
+        dueDate: invoice.dueDate,
+        items: invoice.items,
+        notes: invoice.notes ?? '',
+        companyName: invoice.companyName ?? 'Nice heating and air',
+        companyAddress: invoice.companyAddress ?? '123 Business St, Business City, 12345',
+        companyPhone: invoice.companyPhone ?? '(123) 456-7890',
+        companyEmail: invoice.companyEmail ?? 'info@tradesmate.com',
+        companyInitials: invoice.companyInitials ?? 'TM',
+        companyLogo: 'assets/images/logo.jpg',
+      );
+
+      // Generate PDF file
+      final file = await pdfGenerator.generateInvoicePdf();
+
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show success snackbar with the same style as _saveEstimate
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Invoice downloaded successfully',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    } catch (e) {
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message with the same style as _saveEstimate
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error downloading invoice: ${e.toString()}',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
+  }
+  void _viewEstimatePDF(Estimate estimate) async {
+    try {
+      // Create a list of EstimateItem objects from the estimate items
+      List<EstimateItem> estimateItems = estimate.items.map((item) =>
+          EstimateItem(
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            id: '',
+            unit: '',
+          )
+      ).toList();
+
+      // Create PDF generator with estimate details
+      final pdfGenerator = EstimatePdfGenerator(
+        customerName: estimate.customerName,
+        estimateDate: estimate.estimateDate,
+        validUntilDate: estimate.validUntilDate,
+        jobType: estimate.jobType ?? 'General Service',
+        jobDescription: estimate.jobDescription ?? '',
+        items: estimateItems,
+        notes: estimate.notes ?? '',
+        taxRate: 0.1, // Default 10% tax
+        companyName: estimate.companyName ?? 'Nice heating and air',
+        companyAddress: estimate.companyAddress ?? '123 Business St, Business City, 12345',
+        companyPhone: estimate.companyPhone ?? '(123) 456-7890',
+        companyEmail: estimate.companyEmail ?? 'info@tradesmate.com',
+        // companyInitials: estimate.companyInitials ?? 'TM',
+        estimateId: 'EST-${estimate.estimateId}',
+      );
+
+      // Open PDF for viewing
+      await pdfGenerator.generateAndView();
+
+      // Show success snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Estimate opened for viewing'),
+          backgroundColor: Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    } catch (e) {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error viewing estimate: ${e.toString()}'),
+          backgroundColor: Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
+  }
+
+  void _downloadEstimatePDF(Estimate estimate) async {
+    try {
+      // Show loading indicator with the same style as _saveEstimate
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Dialog(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(primaryGradient.colors.first),
+                  ),
+                  const SizedBox(width: 20),
+                  Text(
+                    'Generating estimate PDF...',
+                    style: GoogleFonts.poppins(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      // Create a list of EstimateItem objects from the estimate items
+      List<EstimateItem> estimateItems = estimate.items.map((item) =>
+          EstimateItem(
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            id: '',
+            unit: '',
+          )
+      ).toList();
+
+      // Create PDF generator with estimate details
+      final pdfGenerator = EstimatePdfGenerator(
+        customerName: estimate.customerName,
+        estimateDate: estimate.estimateDate,
+        validUntilDate: estimate.validUntilDate,
+        jobType: estimate.jobType ?? 'General Service',
+        jobDescription: estimate.jobDescription ?? '',
+        items: estimateItems,
+        notes: estimate.notes ?? '',
+        taxRate: 0.1, // Default 10% tax
+        companyName: estimate.companyName ?? 'Nice heating and air',
+        companyAddress: estimate.companyAddress ?? '123 Business St, Business City, 12345',
+        companyPhone: estimate.companyPhone ?? '(123) 456-7890',
+        companyEmail: estimate.companyEmail ?? 'info@tradesmate.com',
+        // companyInitials: estimate.companyInitials ?? 'TM',
+        estimateId: 'EST-${estimate.estimateId}',
+        companyLogo: 'assets/images/logo.jpg',
+      );
+
+      // Generate PDF file
+      final file = await pdfGenerator.generateEstimatePdf();
+
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show success snackbar with the same style as _saveEstimate
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Estimate downloaded successfully',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    } catch (e) {
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message with the same style as _saveEstimate
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error downloading estimate: ${e.toString()}',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
+  }
   @override
   void dispose() {
     _scrollController.dispose();
@@ -81,16 +370,22 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Color _getStatusColor(String status) {
-    switch (status) {
-      case 'Pending':
+    switch (status.toLowerCase()) {
+      case 'pending':
         return Color(0xFFF59E0B); // Amber (matches dashboard)
-      case 'Approved':
+      case 'approved':
+      case 'accepted':
         return Color(0xFF10B981); // Green (matches dashboard)
-      case 'Draft':
+      case 'draft':
         return Color(0xFF64748B); // Slate (matches dashboard)
-      case 'Paid':
+      case 'paid':
         return Color(0xFF10B981); // Green (matches dashboard)
-      case 'Overdue':
+      case 'due':
+        return Color(0xFFF59E0B); // Amber (matches dashboard)
+      case 'overdue':
+        return Color(0xFFEF4444); // Red (matches dashboard)
+      case 'rejected':
+      case 'cancelled':
         return Color(0xFFEF4444); // Red (matches dashboard)
       default:
         return Colors.black;
@@ -98,21 +393,26 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Color _getStatusBackgroundColor(String status) {
-    switch (status) {
-      case 'Pending':
+    switch (status.toLowerCase()) {
+      case 'pending':
+      case 'due':
         return Color(0xFFF59E0B).withOpacity(0.1); // Light amber
-      case 'Approved':
+      case 'approved':
+      case 'accepted':
+      case 'paid':
         return Color(0xFF10B981).withOpacity(0.1); // Light green
-      case 'Draft':
+      case 'draft':
         return Color(0xFF64748B).withOpacity(0.1); // Light slate
-      case 'Paid':
-        return Color(0xFF10B981).withOpacity(0.1); // Light green
-      case 'Overdue':
+      case 'overdue':
+      case 'rejected':
+      case 'cancelled':
         return Color(0xFFEF4444).withOpacity(0.1); // Light red
       default:
         return Colors.black12;
     }
   }
+
+
 
   Widget _buildStatusIndicator(String status) {
     return Container(
@@ -135,10 +435,16 @@ class _BillingPageState extends State<BillingPage> {
 
   Widget _buildInvoiceCard(dynamic item, String type) {
     final isInvoice = type == 'Invoices';
-    final itemId = isInvoice ? '#INV-${item.id}' : '#EST-${item.id}';
-    final formattedDate = DateFormat('dd MMM, yyyy').format(item.date);
-    final daysAgo = DateTime.now().difference(item.date).inDays;
+    final itemId = isInvoice ? '#INV-${item.invoiceNumber}' : '#EST-${item.estimateId ?? "N/A"}';
+    final formattedDate = DateFormat('dd MMM, yyyy').format(isInvoice ? item.dueDate : item.validUntilDate);
+    final daysAgo = DateTime.now().difference(isInvoice ? item.dueDate : item.validUntilDate).inDays;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Get the amount
+    final amount = isInvoice ? item.total : item.total;
+
+    // Get the first letter of customer name for logo
+    final logoLetter = item.customerName.isNotEmpty ? item.customerName[0].toUpperCase() : '?';
 
     return Container(
       margin: EdgeInsets.only(bottom: 16),
@@ -183,7 +489,7 @@ class _BillingPageState extends State<BillingPage> {
                       ),
                       child: Center(
                         child: Text(
-                          item.logo,
+                          logoLetter,
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -199,7 +505,7 @@ class _BillingPageState extends State<BillingPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.customer,
+                            item.customerName,
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
@@ -249,7 +555,7 @@ class _BillingPageState extends State<BillingPage> {
                           ),
                           SizedBox(height: 8),
                           Text(
-                            '\$${NumberFormat('#,###').format(item.amount)}',
+                            '\$${NumberFormat('#,##0.00').format(amount)}',
                             style: GoogleFonts.poppins(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -266,7 +572,7 @@ class _BillingPageState extends State<BillingPage> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'DUE DATE',
+                          isInvoice ? 'DUE DATE' : 'VALID UNTIL',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: isDark ? Colors.white60 : Color(0xFF64748B),
@@ -292,7 +598,7 @@ class _BillingPageState extends State<BillingPage> {
                               : '$daysAgo days ago',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: daysAgo > 30 && item.status != 'Paid'
+                            color: daysAgo > 30 && (isInvoice ? item.status.toLowerCase() != 'paid' : item.status.toLowerCase() != 'approved')
                                 ? Color(0xFFEF4444)
                                 : isDark ? Colors.white60 : Color(0xFF64748B),
                           ),
@@ -327,13 +633,19 @@ class _BillingPageState extends State<BillingPage> {
                       ),
                       icon: Icon(Icons.remove_red_eye_outlined, size: 16),
                       label: Text(
-                        'Details',
+                        'View',
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
                       ),
-                      onPressed: () {},
+                      onPressed: () {
+                        if (isInvoice) {
+                          _viewInvoicePDF(item);
+                        } else {
+                          _viewEstimatePDF(item);
+                        }
+                      },
                     ),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
@@ -353,7 +665,13 @@ class _BillingPageState extends State<BillingPage> {
                           fontSize: 13,
                         ),
                       ),
-                      onPressed: () {},
+                      onPressed: () {
+                        if (isInvoice) {
+                          _downloadInvoicePDF(item);
+                        } else {
+                          _downloadEstimatePDF(item);
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -364,7 +682,6 @@ class _BillingPageState extends State<BillingPage> {
       ),
     );
   }
-
   Widget _buildSummaryCard(String title, String amount, IconData icon, Color color) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -432,6 +749,13 @@ class _BillingPageState extends State<BillingPage> {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // Calculate summary values for invoices
+    final totalInvoicesAmount = invoiceData.fold(0.0, (sum, item) => sum + item.total);
+    final overdueAmount = invoiceData.where((e) => e.status.toLowerCase() == 'overdue').fold(0.0, (sum, item) => sum + item.total);
+    final paidThisMonth = invoiceData
+        .where((e) => e.status.toLowerCase() == 'paid' && e.invoiceDate.month == DateTime.now().month)
+        .fold(0.0, (sum, item) => sum + item.total);
+
     return Scaffold(
       backgroundColor: isDark ? Color(0xFF121212) : Color(0xFFF7F9FC),
       body: SafeArea(
@@ -478,17 +802,40 @@ class _BillingPageState extends State<BillingPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(height: 30),
+                        // Inside the BillingPage's build method, update the app bar section:
+// Replace the existing Row in the app bar content with this code:
+
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Billing',
-                              style: GoogleFonts.poppins(
-                                fontSize: 25,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: 0.8,
-                              ),
+                            Row(
+                              children: [
+                                // Back Button
+                                Container(
+                                  height: 44,
+                                  width: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: IconButton(
+                                    icon: Icon(Icons.arrow_back, color: Colors.white),
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text(
+                                  'Billing',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
                             ),
                             Row(
                               children: [
@@ -559,283 +906,329 @@ class _BillingPageState extends State<BillingPage> {
 
             // Main scrollable content
             Expanded(
-              child: ListView(
-                controller: _scrollController,
-                physics: BouncingScrollPhysics(),
-                padding: EdgeInsets.zero,
-                children: [
-                  // Main content with rounded corners
-                  Transform.translate(
-                    offset: Offset(0, -20),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark ? Color(0xFF121212) : Color(0xFFF7F9FC),
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(30),
-                          topRight: Radius.circular(30),
-                        ),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Summary Cards
-                          if (isTablet)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildSummaryCard(
-                                    'Total Invoices',
-                                    '\$${NumberFormat('#,###').format(invoiceData.fold(0.0, (sum, item) => sum + item.amount))}',
-                                    Icons.receipt_outlined,
-                                    Color(0xFF3B82F6),
-                                  ),
-                                ),
-                                SizedBox(width: 16),
-                                Expanded(
-                                  child: _buildSummaryCard(
-                                    'Overdue',
-                                    '\$${NumberFormat('#,###').format(invoiceData.where((e) => e.status == 'Overdue').fold(0.0, (sum, item) => sum + item.amount))}',
-                                    Icons.warning_amber_outlined,
-                                    Color(0xFFEF4444),
-                                  ),
-                                ),
-                                SizedBox(width: 16),
-                                Expanded(
-                                  child: _buildSummaryCard(
-                                    'Paid This Month',
-                                    '\$${NumberFormat('#,###').format(invoiceData.where((e) => e.status == 'Paid' && e.date.month == DateTime.now().month).fold(0.0, (sum, item) => sum + item.amount))}',
-                                    Icons.check_circle_outline,
-                                    Color(0xFF10B981),
-                                  ),
-                                ),
-                              ],
-                            )
-                          else
-                            Container(
-                              height: 120,
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                physics: BouncingScrollPhysics(),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: screenWidth * 0.7,
-                                      child: _buildSummaryCard(
-                                        'Total Invoices',
-                                        '\$${NumberFormat('#,###').format(invoiceData.fold(0.0, (sum, item) => sum + item.amount))}',
-                                        Icons.receipt_outlined,
-                                        Color(0xFF3B82F6),
-                                      ),
-                                    ),
-                                    SizedBox(width: 16),
-                                    Container(
-                                      width: screenWidth * 0.7,
-                                      child: _buildSummaryCard(
-                                        'Overdue',
-                                        '\$${NumberFormat('#,###').format(invoiceData.where((e) => e.status == 'Overdue').fold(0.0, (sum, item) => sum + item.amount))}',
-                                        Icons.warning_amber_outlined,
-                                        Color(0xFFEF4444),
-                                      ),
-                                    ),
-                                    SizedBox(width: 16),
-                                    Container(
-                                      width: screenWidth * 0.7,
-                                      child: _buildSummaryCard(
-                                        'Paid This Month',
-                                        '\$${NumberFormat('#,###').format(invoiceData.where((e) => e.status == 'Paid' && e.date.month == DateTime.now().month).fold(0.0, (sum, item) => sum + item.amount))}',
-                                        Icons.check_circle_outline,
-                                        Color(0xFF10B981),
-                                      ),
-                                    ),
-                                    SizedBox(width: 20),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                          SizedBox(height: 24),
-
-                          // Custom Tab Bar
-                          Container(
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: isDark ? Color(0xFF1E1E2E) : Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.03),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        isInvoiceSelected = true;
-                                      });
-                                    },
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        gradient: isInvoiceSelected ? primaryGradient : null,
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: isInvoiceSelected
-                                            ? [
-                                          BoxShadow(
-                                            color: primaryGradient.colors.first.withOpacity(0.3),
-                                            blurRadius: 8,
-                                            offset: Offset(0, 2),
-                                          ),
-                                        ]
-                                            : null,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          'Invoices',
-                                          style: GoogleFonts.poppins(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                            color: isInvoiceSelected ? Colors.white : isDark ? Colors.white60 : Color(0xFF64748B),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        isInvoiceSelected = false;
-                                      });
-                                    },
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        gradient: !isInvoiceSelected ? primaryGradient : null,
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: !isInvoiceSelected
-                                            ? [
-                                          BoxShadow(
-                                            color: primaryGradient.colors.first.withOpacity(0.3),
-                                            blurRadius: 8,
-                                            offset: Offset(0, 2),
-                                          ),
-                                        ]
-                                            : null,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          'Estimates',
-                                          style: GoogleFonts.poppins(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                            color: !isInvoiceSelected ? Colors.white : isDark ? Colors.white60 : Color(0xFF64748B),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+              child: _isLoading
+                  ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(primaryGradient.colors.first),
+                ),
+              )
+                  : RefreshIndicator(
+                onRefresh: _fetchData,
+                color: primaryGradient.colors.first,
+                child: ListView(
+                  controller: _scrollController,
+                  physics: BouncingScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    // Main content with rounded corners
+                    Transform.translate(
+                      offset: Offset(0, -20),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? Color(0xFF121212) : Color(0xFFF7F9FC),
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(30),
+                            topRight: Radius.circular(30),
                           ),
-
-                          SizedBox(height: 20),
-
-                          // Filter and Count
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
+                        ),
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Summary Cards
+                            if (isTablet)
                               Row(
                                 children: [
-                                  Text(
-                                    isInvoiceSelected ? 'Invoices' : 'Estimates',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white : Color(0xFF1E293B),
+                                  Expanded(
+                                    child: _buildSummaryCard(
+                                      'Total Invoices',
+                                      '\$${NumberFormat('#,##0.00').format(totalInvoicesAmount)}',
+                                      Icons.receipt_outlined,
+                                      Color(0xFF3B82F6),
                                     ),
                                   ),
-                                  SizedBox(width: 12),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: primaryGradient.colors.first.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(20),
+                                  SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildSummaryCard(
+                                      'Overdue',
+                                      '\$${NumberFormat('#,##0.00').format(overdueAmount)}',
+                                      Icons.warning_amber_outlined,
+                                      Color(0xFFEF4444),
                                     ),
-                                    child: Text(
-                                      '${isInvoiceSelected ? invoiceData.length : estimateData.length}',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: primaryGradient.colors.first,
+                                  ),
+                                  SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildSummaryCard(
+                                      'Paid This Month',
+                                      '\$${NumberFormat('#,##0.00').format(paidThisMonth)}',
+                                      Icons.check_circle_outline,
+                                      Color(0xFF10B981),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              Container(
+                                height: 120,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: BouncingScrollPhysics(),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: screenWidth * 0.7,
+                                        child: _buildSummaryCard(
+                                          'Total Invoices',
+                                          '\$${NumberFormat('#,##0.00').format(totalInvoicesAmount)}',
+                                          Icons.receipt_outlined,
+                                          Color(0xFF3B82F6),
+                                        ),
+                                      ),
+                                      SizedBox(width: 16),
+                                      Container(
+                                        width: screenWidth * 0.7,
+                                        child: _buildSummaryCard(
+                                          'Overdue',
+                                          '\$${NumberFormat('#,##0.00').format(overdueAmount)}',
+                                          Icons.warning_amber_outlined,
+                                          Color(0xFFEF4444),
+                                        ),
+                                      ),
+                                      SizedBox(width: 16),
+                                      Container(
+                                        width: screenWidth * 0.7,
+                                        child: _buildSummaryCard(
+                                          'Paid This Month',
+                                          '\$${NumberFormat('#,##0.00').format(paidThisMonth)}',
+                                          Icons.check_circle_outline,
+                                          Color(0xFF10B981),
+                                        ),
+                                      ),
+                                      SizedBox(width: 20),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                            SizedBox(height: 24),
+
+                            // Custom Tab Bar
+                            Container(
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: isDark ? Color(0xFF1E1E2E) : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.03),
+                                    blurRadius: 10,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          isInvoiceSelected = true;
+                                        });
+                                      },
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: isInvoiceSelected ? primaryGradient : null,
+                                          borderRadius: BorderRadius.circular(16),
+                                          boxShadow: isInvoiceSelected
+                                              ? [
+                                            BoxShadow(
+                                              color: primaryGradient.colors.first.withOpacity(0.3),
+                                              blurRadius: 8,
+                                              offset: Offset(0, 2),
+                                            ),
+                                          ]
+                                              : null,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Invoices',
+                                            style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              color: isInvoiceSelected ? Colors.white : isDark ? Colors.white60 : Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          isInvoiceSelected = false;
+                                        });
+                                      },
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: !isInvoiceSelected ? primaryGradient : null,
+                                          borderRadius: BorderRadius.circular(16),
+                                          boxShadow: !isInvoiceSelected
+                                              ? [
+                                            BoxShadow(
+                                              color: primaryGradient.colors.first.withOpacity(0.3),
+                                              blurRadius: 8,
+                                              offset: Offset(0, 2),
+                                            ),
+                                          ]
+                                              : null,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Estimates',
+                                            style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              color: !isInvoiceSelected ? Colors.white : isDark ? Colors.white60 : Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: isDark ? Color(0xFF1E1E2E) : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.04),
-                                      blurRadius: 8,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: PopupMenuButton(
-                                  icon: Icon(
-                                    Icons.filter_list_rounded,
-                                    color: primaryGradient.colors.first,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      child: Text('All'),
-                                      value: 'all',
-                                    ),
-                                    PopupMenuItem(
-                                      child: Text('This Month'),
-                                      value: 'this_month',
-                                    ),
-                                    PopupMenuItem(
-                                      child: Text('Last Month'),
-                                      value: 'last_month',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          SizedBox(height: 20),
-
-                          // Invoice/Estimate List
-                          for (int index = 0; index < (isInvoiceSelected ? invoiceData.length : estimateData.length); index++)
-                            Padding(
-                              padding: EdgeInsets.only(bottom: 16),
-                              child: _buildInvoiceCard(
-                                  isInvoiceSelected ? invoiceData[index] : estimateData[index],
-                                  isInvoiceSelected ? 'Invoices' : 'Estimates'
-                              ),
                             ),
 
-                          // Extra space for FAB
-                          SizedBox(height: 100 + bottomPadding),
-                        ],
+                            SizedBox(height: 20),
+
+                            // Filter and Count
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      isInvoiceSelected ? 'Invoices' : 'Estimates',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? Colors.white : Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                    SizedBox(width: 12),
+                                    Container(
+                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: primaryGradient.colors.first.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '${isInvoiceSelected ? invoiceData.length : estimateData.length}',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: primaryGradient.colors.first,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Color(0xFF1E1E2E) : Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.04),
+                                        blurRadius: 8,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: PopupMenuButton(
+                                    icon: Icon(
+                                      Icons.filter_list_rounded,
+                                      color: primaryGradient.colors.first,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        child: Text('All'),
+                                        value: 'all',
+                                      ),
+                                      PopupMenuItem(
+                                        child: Text('This Month'),
+                                        value: 'this_month',
+                                      ),
+                                      PopupMenuItem(
+                                        child: Text('Last Month'),
+                                        value: 'last_month',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            SizedBox(height: 20),
+
+                            // Empty state
+                            if ((isInvoiceSelected && invoiceData.isEmpty) || (!isInvoiceSelected && estimateData.isEmpty))
+                              Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox(height: 20),
+                                    Icon(
+                                      isInvoiceSelected ? Icons.receipt_outlined : Icons.description_outlined,
+                                      color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                      size: 70,
+                                    ),
+                                    SizedBox(height: 16),
+                                    Text(
+                                      'No ${isInvoiceSelected ? 'invoices' : 'estimates'} found',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? Colors.white70 : Colors.grey.shade700,
+                                      ),
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Tap the button below to create a new ${isInvoiceSelected ? 'invoice' : 'estimate'}',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        color: isDark ? Colors.white38 : Colors.grey.shade600,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    SizedBox(height: 30),
+                                  ],
+                                ),
+                              ),
+
+                            // Invoice/Estimate List
+                            if ((isInvoiceSelected && invoiceData.isNotEmpty) || (!isInvoiceSelected && estimateData.isNotEmpty))
+                              for (int index = 0; index < (isInvoiceSelected ? invoiceData.length : estimateData.length); index++)
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 16),
+                                  child: _buildInvoiceCard(
+                                      isInvoiceSelected ? invoiceData[index] : estimateData[index],
+                                      isInvoiceSelected ? 'Invoices' : 'Estimates'
+                                  ),
+                                ),
+
+                            // Extra space for FAB
+                            SizedBox(height: 100 + bottomPadding),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -857,7 +1250,36 @@ class _BillingPageState extends State<BillingPage> {
             ],
           ),
           child: FloatingActionButton.extended(
-            onPressed: () {},
+            onPressed: () {
+              if (isInvoiceSelected) {
+                // Navigate to Create Invoice page
+                // Assuming you have an InvoicePage similar to EstimatePage
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => InvoicePage(),
+                  ),
+                ).then((_) {
+                  setState(() {
+                    // Refresh invoice data after returning
+                    _fetchData();
+                  });
+                });
+              } else {
+                // Navigate to Create Estimate page
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EstimatePage(),
+                  ),
+                ).then((_) {
+                  setState(() {
+                    // Refresh estimate data after returning
+                    _fetchData();
+                  });
+                });
+              }
+            },
             backgroundColor: Colors.transparent,
             elevation: 0,
             highlightElevation: 0,
@@ -874,6 +1296,7 @@ class _BillingPageState extends State<BillingPage> {
           ),
         ),
       ),
+
     );
   }
- }
+}
