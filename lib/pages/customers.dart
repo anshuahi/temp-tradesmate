@@ -167,32 +167,7 @@ class _CustomersPageState extends State<CustomersPage> {
             ),
 
             // Floating action button (add customer)
-            Positioned(
-              right: 20,
-              bottom: 20,
-              child: AnimatedScale(
-                scale: _selectedCustomerIndex != null ? 0.0 : 1.0,
-                duration: const Duration(milliseconds: 300),
-                child: FloatingActionButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AddCustomerPage(
-                          onCustomerAdded: (Map<String, String> customer) {},
-                        ),
-                      ),
-                    ).then((_) {
-                      setState(() {
-                        customers = UserService().getCustomers;
-                      });
-                    });
-                  },
-                  backgroundColor: _primaryColor,
-                  child: const Icon(Icons.add, color: Colors.white),
-                ),
-              ),
-            ),
+
           ],
         ),
       ),

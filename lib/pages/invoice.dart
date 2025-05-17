@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:tradesmate_flutter/components/invoice_pdf_generator.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
@@ -7,6 +8,10 @@ import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:tradesmate_flutter/models/invoice.dart';
 import 'package:tradesmate_flutter/api-integration/get-all-invoice.dart';
+import 'package:tradesmate_flutter/pages/Add_customer.dart';
+
+// Color constant for the app
+const Color kPrimaryColor = Color(0xFF7B61FF);
 
 class InvoicePage extends StatefulWidget {
   @override
@@ -27,22 +32,595 @@ class _InvoicePageState extends State<InvoicePage> {
   DateTime _invoiceDate = DateTime.now();
   DateTime _dueDate = DateTime.now().add(Duration(days: 30));
   List<InvoiceItem> _items = [];
+  bool _isAddingItem = false;
   final _currencyFormat = NumberFormat.currency(symbol: '\$');
 
   // Customer selection variables
   bool _isLoadingCustomers = true;
   List<Customer> _customers = [];
   Customer? _selectedCustomer;
-  bool _isUsingExistingCustomer = false;
-  int? _selectedCustomerIndex;
-
+  String? _customerId;
 
   @override
   void initState() {
     super.initState();
     _invoiceNumberController.text =
-    'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(0, 10)}';
+    'INV-${DateTime
+        .now()
+        .millisecondsSinceEpoch
+        .toString()
+        .substring(0, 10)}';
     _loadCustomers(); // Load customers when the page initializes
+  }
+
+  Widget _buildInvoiceDetailsSection() {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          TextFormField(
+            controller: _invoiceNumberController,
+            style: GoogleFonts.poppins(),
+            decoration: InputDecoration(
+              labelText: 'Invoice Number',
+              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              prefixIcon: Icon(Icons.tag, color: kPrimaryColor),
+            ),
+            validator: (value) =>
+            value!.isEmpty
+                ? 'Please enter invoice number'
+                : null,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: 'Invoice Date',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.calendar_today,
+                      color: kPrimaryColor,
+                    ),
+                  ),
+                  controller: TextEditingController(
+                    text: DateFormat('yyyy-MM-dd').format(_invoiceDate),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.calendar_today, color: kPrimaryColor),
+                onPressed: () => _selectDate(context, true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: 'Due Date',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    prefixIcon: Icon(Icons.date_range, color: kPrimaryColor),
+                  ),
+                  controller: TextEditingController(
+                    text: DateFormat('yyyy-MM-dd').format(_dueDate),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.calendar_today, color: kPrimaryColor),
+                onPressed: () => _selectDate(context, false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemsList() {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    if (_items.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.grey[850] : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.withOpacity(0.2)),
+        ),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(
+                Icons.receipt_long_outlined,
+                size: 48,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No items added yet',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _items.length,
+        separatorBuilder: (context, index) =>
+            Divider(color: Colors.grey.withOpacity(0.2), height: 1),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            title: Text(
+              item.description,
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${item.quantity} × ${_currencyFormat.format(item.unitPrice)}',
+                style: GoogleFonts.poppins(color: Colors.grey[600]),
+              ),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _currencyFormat.format(item.total),
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  onPressed: () => _removeItem(index),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAddItemButton() {
+    return ElevatedButton.icon(
+      onPressed: () {
+        setState(() {
+          _isAddingItem = true;
+        });
+      },
+      icon: const Icon(Icons.add, color: Colors.white),
+      label: Text(
+        'Add Item or Service',
+        style: GoogleFonts.poppins(
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: kPrimaryColor,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  Widget _buildAddItemForm() {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: kPrimaryColor.withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Add New Item',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _descriptionController,
+            style: GoogleFonts.poppins(),
+            decoration: InputDecoration(
+              labelText: 'Description',
+              labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _quantityController,
+                  style: GoogleFonts.poppins(),
+                  decoration: InputDecoration(
+                    labelText: 'Quantity',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: TextFormField(
+                  controller: _unitPriceController,
+                  style: GoogleFonts.poppins(),
+                  decoration: InputDecoration(
+                    labelText: 'Unit Price (\$)',
+                    labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    prefixText: '\$ ',
+                  ),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _isAddingItem = false;
+                    _descriptionController.clear();
+                    _quantityController.clear();
+                    _unitPriceController.clear();
+                  });
+                },
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.poppins(color: Colors.grey[600]),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: _addItem,
+                child: Text(
+                  'Add Item',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kPrimaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPricingSummary() {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Subtotal',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                ),
+              ),
+              Text(
+                _currencyFormat.format(_subtotal),
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Tax (10%)',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                ),
+              ),
+              Text(
+                _currencyFormat.format(_tax),
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                _currencyFormat.format(_total),
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: kPrimaryColor,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotesSection() {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey[850] : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Notes & Terms',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _notesController,
+            style: GoogleFonts.poppins(),
+            decoration: InputDecoration(
+              hintText: 'Add any additional notes, terms, or conditions...',
+              hintStyle: GoogleFonts.poppins(color: Colors.grey[500]),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            maxLines: 4,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
+      appBar: AppBar(
+        backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
+        elevation: 0,
+        title: Text(
+          'Create Invoice',
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Theme
+                .of(context)
+                .textTheme
+                .bodyLarge
+                ?.color,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.picture_as_pdf, color: kPrimaryColor),
+            onPressed: _generatePDF,
+            tooltip: 'Generate PDF',
+          ),
+          TextButton.icon(
+            onPressed: _saveInvoice,
+            icon: Icon(Icons.save_outlined, color: kPrimaryColor),
+            label: Text(
+              'Save',
+              style: GoogleFonts.poppins(
+                color: kPrimaryColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionTitle('Customer Information'),
+              // Customer information section
+              _isLoadingCustomers
+                  ? _buildFormCard(
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+                isDarkMode: isDark,
+              )
+                  : _buildCustomerCard(isDark),
+              const SizedBox(height: 24),
+
+              _buildSectionTitle('Invoice Details'),
+              _buildInvoiceDetailsSection(),
+              const SizedBox(height: 24),
+
+              _buildSectionTitle('Items & Services'),
+              const SizedBox(height: 16),
+              _buildItemsList(),
+              const SizedBox(height: 16),
+
+              if (_isAddingItem) _buildAddItemForm() else
+                _buildAddItemButton(),
+
+              const SizedBox(height: 24),
+              if (_items.isNotEmpty) ...[
+                _buildPricingSummary(),
+                const SizedBox(height: 24),
+              ],
+
+              _buildNotesSection(),
+              const SizedBox(height: 32),
+
+              Center(
+                child: ElevatedButton.icon(
+                  onPressed: _generatePDF,
+                  icon: Icon(Icons.picture_as_pdf, color: Colors.white),
+                  label: Text(
+                    'Generate Invoice PDF',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kPrimaryColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // Load customers method
@@ -72,6 +650,24 @@ class _InvoicePageState extends State<InvoicePage> {
     }
   }
 
+  // Navigate to add customer page
+  void _navigateToAddCustomer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            AddCustomerPage(
+              onCustomerAdded: (Map<String, String> customer) {
+                // Handle customer addition logic here
+              },
+            ),
+      ),
+    ).then((_) {
+      // Refresh customer list after adding new customer
+      _loadCustomers();
+    });
+  }
+
   @override
   void dispose() {
     _customerNameController.dispose();
@@ -92,10 +688,11 @@ class _InvoicePageState extends State<InvoicePage> {
         _unitPriceController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please fill in all item fields'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Please fill in all item fields',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -110,10 +707,11 @@ class _InvoicePageState extends State<InvoicePage> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Quantity must be a valid whole number'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Quantity must be a valid whole number',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -126,10 +724,11 @@ class _InvoicePageState extends State<InvoicePage> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Unit price must be a valid number'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Unit price must be a valid number',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -139,10 +738,11 @@ class _InvoicePageState extends State<InvoicePage> {
     if (quantity <= 0 || unitPrice <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Quantity and price must be greater than zero'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Quantity and price must be greater than zero',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -162,14 +762,16 @@ class _InvoicePageState extends State<InvoicePage> {
       _descriptionController.clear();
       _quantityController.clear();
       _unitPriceController.clear();
+      _isAddingItem = false;
 
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Item added successfully'),
-          backgroundColor: Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Item added successfully',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.green,
         ),
       );
     });
@@ -182,6 +784,7 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   double get _subtotal => _items.fold(0, (sum, item) => sum + item.total);
+
   double get _tax => _subtotal * 0.1; // Assuming 10% tax
   double get _total => _subtotal + _tax;
 
@@ -195,7 +798,7 @@ class _InvoicePageState extends State<InvoicePage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: ColorScheme.light(
-              primary: Color(0xFF6750A4), // Purple primary color
+              primary: kPrimaryColor,
               onPrimary: Colors.white,
               surface: Colors.white,
               onSurface: Colors.black87,
@@ -222,10 +825,11 @@ class _InvoicePageState extends State<InvoicePage> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please fill in all required fields'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Please fill in all required fields',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -235,25 +839,55 @@ class _InvoicePageState extends State<InvoicePage> {
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Add at least one item to generate invoice'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Add at least one item to generate invoice',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
     }
 
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(
+                  color: kPrimaryColor,
+                ),
+                const SizedBox(width: 20),
+                Text(
+                  'Saving invoice...',
+                  style: GoogleFonts.poppins(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
     try {
       // Get agent ID from user service
       String agentId = UserService().user?.agent_id ?? "";
       if (agentId.isEmpty) {
+        // Close the loading dialog
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Agent ID not found. Please log in again.'),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            content: Text(
+              'Agent ID not found. Please log in again.',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
           ),
         );
         return;
@@ -265,7 +899,8 @@ class _InvoicePageState extends State<InvoicePage> {
         customerName: _customerNameController.text,
         customerEmail: _customerEmailController.text,
         customerAddress: _customerAddressController.text,
-        companyName: 'Nice Heating and Air', // Set company name
+        companyName: 'TradesMate',
+        // Set company name
         companyAddress: '123 Business St, Business City, 12345',
         companyPhone: '(123) 456-7890',
         companyEmail: 'info@tradesmate.com',
@@ -280,36 +915,42 @@ class _InvoicePageState extends State<InvoicePage> {
       // Call API to save invoice
       final result = await addInvoice(invoice);
 
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
       if (result != null) {
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Invoice saved successfully'),
-            backgroundColor: Colors.green.shade700,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            content: Text(
+              'Invoice saved successfully',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.green,
           ),
         );
-
-        // Optional: Navigate back or to invoice list
-        // Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to save invoice'),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            content: Text(
+              'Failed to save invoice',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
           ),
         );
       }
     } catch (e) {
+      // Close the loading dialog
+      Navigator.of(context).pop();
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Error: $e',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -320,10 +961,11 @@ class _InvoicePageState extends State<InvoicePage> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please fill in all required fields'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Please fill in all required fields',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -333,10 +975,11 @@ class _InvoicePageState extends State<InvoicePage> {
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Add at least one item to generate invoice'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Add at least one item to generate invoice',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -353,20 +996,22 @@ class _InvoicePageState extends State<InvoicePage> {
         dueDate: _dueDate,
         items: _items,
         notes: _notesController.text,
-        companyName: 'TradesMate', // Set your company name
+        companyName: 'TradesMate',
+        // Set your company name
         companyAddress: '123 Business St, Business City, 12345',
         companyPhone: '(123) 456-7890',
         companyEmail: 'info@tradesmate.com',
-        companyLogo: 'assets/images/foreground4.jpg',
+        companyLogo: 'assets/images/logo.jpg',
       );
 
       // Show a success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Invoice generated successfully'),
-          backgroundColor: Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Invoice generated successfully',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.green,
         ),
       );
 
@@ -375,17 +1020,25 @@ class _InvoicePageState extends State<InvoicePage> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: Text('Your Invoice is Ready'),
-            content: Text('What would you like to do with your invoice?'),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Text(
+              'Your Invoice is Ready',
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+            ),
+            content: Text(
+              'What would you like to do with your invoice?',
+              style: GoogleFonts.poppins(),
+            ),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
             actions: [
               TextButton(
                 onPressed: () {
                   Navigator.of(context).pop();
                   pdfGenerator.generateAndView();
                 },
-                child: Text('Open PDF',
-                  style: TextStyle(color: Color(0xFF6750A4)),
+                child: Text(
+                  'Open PDF',
+                  style: GoogleFonts.poppins(color: kPrimaryColor),
                 ),
               ),
               TextButton(
@@ -393,8 +1046,9 @@ class _InvoicePageState extends State<InvoicePage> {
                   Navigator.of(context).pop();
                   pdfGenerator.generateAndPrint();
                 },
-                child: Text('Print',
-                  style: TextStyle(color: Color(0xFF6750A4)),
+                child: Text(
+                  'Print',
+                  style: GoogleFonts.poppins(color: kPrimaryColor),
                 ),
               ),
             ],
@@ -405,17 +1059,225 @@ class _InvoicePageState extends State<InvoicePage> {
       // Show error message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error generating PDF: $e'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(
+            'Error generating PDF: $e',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
         ),
       );
     }
   }
 
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: Text(
+        title,
+        style: GoogleFonts.poppins(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Theme
+              .of(context)
+              .textTheme
+              .bodyLarge
+              ?.color,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddCustomerButton() {
+    return ElevatedButton.icon(
+      onPressed: _navigateToAddCustomer,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.deepPurple.shade300,
+        elevation: 4,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: const Icon(Icons.add, color: Colors.white, size: 16),
+      label: Text(
+        'Add Customer',
+        style: GoogleFonts.inter(
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  // Build detail row for customer info (similar to customers page)
+  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: kPrimaryColor, size: 16),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            detail,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: isDarkMode ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Add this helper method for form cards
+  Widget _buildFormCard({required Widget child, required bool isDarkMode}) {
+    return Card(
+      color: isDarkMode ? Colors.grey[850] : Colors.white,
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(padding: const EdgeInsets.all(16.0), child: child),
+    );
+  }
+
+  // Build customer card with expandable details
+  Widget _buildCustomerCard(bool isDarkMode) {
+    if (_selectedCustomer == null) {
+      return _buildFormCard(
+        child: _buildCustomerDropdown(isDarkMode),
+        isDarkMode: isDarkMode,
+      );
+    }
+
+    // If a customer is selected, show an expandable card with details
+    final mainColor = kPrimaryColor;
+    final cardColor = isDarkMode ? Colors.grey[850] : Colors.white;
+
+    // Get customer initials for avatar
+    final initials = _selectedCustomer!.name.isNotEmpty
+        ? _selectedCustomer!.name
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .join('')
+        : '?';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            childrenPadding: EdgeInsets.zero,
+            iconColor: isDarkMode ? Colors.white70 : Colors.black87,
+            collapsedIconColor: isDarkMode ? Colors.white54 : Colors.black54,
+            title: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: mainColor,
+                  radius: 24,
+                  child: Text(
+                    initials.length > 2 ? initials.substring(0, 2) : initials,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _selectedCustomer!.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Customer',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: isDarkMode ? Colors.white54 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.edit, color: mainColor, size: 20),
+                  onPressed: () {
+                    // Clear selection to allow picking a different customer
+                    setState(() {
+                      _selectedCustomer = null;
+                      _customerId = null;
+                      _customerNameController.text = "";
+                      _customerEmailController.text = "";
+                      _customerAddressController.text = "";
+                    });
+                  },
+                ),
+              ],
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 24),
+                    _buildDetailRow(
+                      LucideIcons.phone,
+                      _selectedCustomer?.phone ?? "N/A",
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mail,
+                      _selectedCustomer?.email ?? "N/A",
+                      isDarkMode,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      LucideIcons.mapPin,
+                      _selectedCustomer?.address ?? "N/A",
+                      isDarkMode,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // Customer dropdown widget
   Widget _buildCustomerDropdown(bool isDarkMode) {
+    // Colors defined locally to avoid undefined variables
+    final primaryColor = kPrimaryColor;
+    final tertiaryColor = Colors.amber[700];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -423,1318 +1285,408 @@ class _InvoicePageState extends State<InvoicePage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Select Existing Customer',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
+              'Customer',
+              style: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            TextButton.icon(
-              icon: Icon(
-                _isUsingExistingCustomer ? Icons.add : Icons.people,
-                color: Color(0xFF6750A4),
-                size: 16,
-              ),
-              label: Text(
-                _isUsingExistingCustomer ? 'Enter Manually' : 'Use Existing',
-                style: TextStyle(
-                  color: Color(0xFF6750A4),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () {
-                setState(() {
-                  _isUsingExistingCustomer = !_isUsingExistingCustomer;
-                  // Clear fields if switching to manual entry
-                  if (!_isUsingExistingCustomer) {
-                    _selectedCustomer = null;
-                    _customerNameController.clear();
-                    _customerEmailController.clear();
-                    _customerAddressController.clear();
-                  }
-                });
-              },
-            ),
+            _buildAddCustomerButton(),
           ],
         ),
-        if (_isUsingExistingCustomer) ...[
-          const SizedBox(height: 12),
-          _isLoadingCustomers
-              ? Center(
-            child: SizedBox(
-              height: 24,
-              width: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Color(0xFF6750A4),
+        const SizedBox(height: 12),
+        _isLoadingCustomers
+            ? Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: primaryColor,
+            ),
+          ),
+        )
+            : Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: primaryColor.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: DropdownButtonFormField<String>(
+            value: _selectedCustomer?.id,
+            isExpanded: true,
+            isDense: false,
+            icon: Icon(LucideIcons.chevronDown, color: primaryColor),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                      .shade300,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                      .shade300,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: primaryColor,
+                  width: 2,
+                ),
+              ),
+              prefixIcon: Icon(
+                LucideIcons.users,
+                color: primaryColor,
+                size: 20,
+              ),
+              hintText: 'Select Customer',
+              hintStyle: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade500,
               ),
             ),
-          )
-              : Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ],
+            dropdownColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            style: GoogleFonts.poppins(
+              color: isDarkMode ? Colors.white : Colors.black87,
             ),
-            child: DropdownButtonFormField<int>(
-              value: _selectedCustomerIndex,
-              decoration: InputDecoration(
-                hintText: 'Select customer',
-                prefixIcon: Icon(Icons.business, color: Color(0xFF6750A4)),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Color(0xFF6750A4), width: 2),
-                ),
-                filled: true,
-                fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              ),
-              icon: Icon(Icons.arrow_drop_down, color: Color(0xFF6750A4)),
-              elevation: 8,
-              isExpanded: true,
-              style: TextStyle(
-                color: isDarkMode ? Colors.white : Colors.black87,
-                fontSize: 16,
-              ),
-              dropdownColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-              validator: (value) {
-                if (_isUsingExistingCustomer && value == null) {
-                  return 'Please select a customer';
+            validator: (value) {
+              if (_selectedCustomer == null &&
+                  (_customerNameController.text.isEmpty)) {
+                return 'Please select a customer or enter details manually';
+              }
+              return null;
+            },
+            onChanged: (String? newValue) {
+              setState(() {
+                if (newValue != null) {
+                  // Find the customer with the matching ID
+                  _selectedCustomer = _customers.firstWhere(
+                        (customer) => customer.id == newValue,
+                    orElse: () => _customers.first,
+                  );
+                  _customerNameController.text = _selectedCustomer!.name;
+                  _customerEmailController.text = _selectedCustomer!.email;
+                  _customerAddressController.text = _selectedCustomer!.address;
+                } else {
+                  _selectedCustomer = null;
                 }
-                return null;
-              },
-              onChanged: (int? index) {
-                // Use print statements for debugging
-                print('Selected index: $index');
+              });
+            },
+            items: [
+              // If customer list is empty, show a placeholder
+              if (_customers.isEmpty)
+                DropdownMenuItem<String>(
+                  enabled: false,
+                  value: null,
+                  child: Text(
+                    'No customers available',
+                    style: GoogleFonts.poppins(
+                      color: isDarkMode ? Colors.grey.shade500 : Colors.grey
+                          .shade500,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
 
-                if (index != null && index >= 0 && index < _customers.length) {
-                  print('Customer at index $index: ${_customers[index].name}');
+              // Existing customers header (only if we have customers)
+              if (_customers.isNotEmpty)
+                DropdownMenuItem<String>(
+                  enabled: false,
+                  value: null,
+                  child: Text(
+                    'Existing Customers:',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+                    ),
+                  ),
+                ),
 
-                  setState(() {
-                    _selectedCustomerIndex = index;
-                    _selectedCustomer = _customers[index];
-
-                    // Directly use the customer at that index
-                    Customer customer = _customers[index];
-
-                    // Update form fields
-                    _customerNameController.text = customer.name;
-                    _customerEmailController.text = customer.email;
-                    _customerAddressController.text = customer.address;
-
-                    print('Updated form fields with customer: ${customer.name}');
-                  });
-                }
-              },
-              items: List.generate(_customers.length, (index) {
-                Customer customer = _customers[index];
-                return DropdownMenuItem<int>(
-                  value: index,
+              // Customer items
+              ..._customers.map((Customer customer) {
+                return DropdownMenuItem<String>(
+                  value: customer.id,
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.business,
-                        color: Color(0xFF6750A4),
-                        size: 18,
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: primaryColor.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            customer.name.isNotEmpty
+                                ? customer.name.substring(0, 1).toUpperCase()
+                                : '?',
+                            style: GoogleFonts.poppins(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           customer.name,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w500,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
                 );
-              }),
-            ),
-          ),
-          if (_selectedCustomer != null)
-            _buildCustomerDetails(isDarkMode),
-        ],
-      ],
-    );
-  }
+              }).toList(),
 
-// Display customer details
-  Widget _buildCustomerDetails(bool isDarkMode) {
-    // Implement a safety check to ensure _selectedCustomer is not null
-    if (_selectedCustomer == null) {
-      return SizedBox.shrink();
-    }
-
-    // Make a local reference to ensure we're using the right customer
-    final customer = _selectedCustomer!;
-
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDarkMode ? Colors.grey.shade800.withOpacity(0.5) : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade200,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.account_circle, color: Color(0xFF6750A4), size: 20),
-              SizedBox(width: 8),
-              Text(
-                'Customer Details',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
+              // Manual entry option
+              if (_customers.isNotEmpty)
+                const DropdownMenuItem(
+                  enabled: false,
+                  child: Divider(),
+                ),
+              DropdownMenuItem<String>(
+                value: null,
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.edit,
+                      color: tertiaryColor,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Enter manually',
+                      style: GoogleFonts.poppins(
+                        color: tertiaryColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+        ),
+
+        // Manual entry fields - shows only when "Enter manually" is selected
+        if (_selectedCustomer == null) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryColor.withOpacity(0.1),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: TextFormField(
+                controller: _customerNameController,
+                style: GoogleFonts.poppins(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                  hintText: 'Customer name',
+                  hintStyle: GoogleFonts.poppins(
+                    color: isDarkMode ? Colors.grey.shade500 : Colors.grey
+                        .shade500,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                          .shade300,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                          .shade300,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: primaryColor,
+                      width: 2,
+                    ),
+                  ),
+                  prefixIcon: Icon(
+                    LucideIcons.user,
+                    color: primaryColor,
+                    size: 20,
+                  ),
+                ),
+                validator: (value) {
+                  if (_selectedCustomer == null &&
+                      (value == null || value.isEmpty)) {
+                    return 'Please enter customer name';
+                  }
+                  return null;
+                },
+              ),
+            ),
+          ),
+
           const SizedBox(height: 12),
-          _buildDetailRow(LucideIcons.userCircle, customer.name, isDarkMode),
-          const SizedBox(height: 8),
-          _buildDetailRow(LucideIcons.phone, customer.phone, isDarkMode),
-          const SizedBox(height: 8),
-          _buildDetailRow(LucideIcons.mail, customer.email, isDarkMode),
-          const SizedBox(height: 8),
-          _buildDetailRow(LucideIcons.mapPin, customer.address, isDarkMode),
-        ],
-      ),
-    );
-  }
-  // Build detail row for customer info
-  Widget _buildDetailRow(IconData icon, String detail, bool isDarkMode) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: Color(0xFF6750A4), size: 16),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            detail,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDarkMode ? Colors.white.withOpacity(0.8) : Colors.black87,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Color(0xFF6750A4); // Purple primary color
-    final accentColor = Color(0xFFC9B7FD); // Light purple accent
-    final cardColor = isDarkMode ? Colors.grey.shade800 : Colors.white;
-    final backgroundColor = isDarkMode ? Colors.grey.shade900 : Color(0xFFF9F9F9);
-    final textColor = isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87;
-
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-        title: Text(
-          'Invoice Generator',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: textColor,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: IconButton(
-              icon: Icon(Icons.save, color: primaryColor),
-              onPressed: _saveInvoice,
-              tooltip: 'Save Invoice',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: IconButton(
-              icon: Icon(Icons.picture_as_pdf, color: primaryColor),
-              onPressed: _generatePDF,
-              tooltip: 'Generate PDF',
-            ),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: LayoutBuilder(
-            builder: (context, constraints) {
-              return Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header card
-                    Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      color: cardColor,
-                      child: Padding(
-                        padding: EdgeInsets.all(20.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'INVOICE',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryColor,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Create a professional invoice',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              height: 60,
-                              width: 140,
-                              decoration: BoxDecoration(
-                                color: accentColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: primaryColor.withOpacity(0.2),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  'TradesMate',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryColor,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(height: 24),
-
-                    // Customer and invoice details - made responsive
-                    constraints.maxWidth > 600
-                        ? _buildWideLayout(isDarkMode, primaryColor, cardColor)
-                        : _buildNarrowLayout(isDarkMode, primaryColor, cardColor),
-
-                    SizedBox(height: 24),
-
-                    // Items section
-                    Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      color: cardColor,
-                      child: Padding(
-                        padding: EdgeInsets.all(20.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.inventory_2, color: primaryColor, size: 20),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Items',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 16),
-                            // Responsive item input fields
-                            constraints.maxWidth > 600
-                                ? _buildWideItemInput(isDarkMode, primaryColor)
-                                : _buildNarrowItemInput(isDarkMode, primaryColor),
-
-                            SizedBox(height: 20),
-                            if (_items.isNotEmpty) ...[
-                              // Item headers
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: isDarkMode ? Colors.grey.shade700.withOpacity(0.5) : primaryColor.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        'Description',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: isDarkMode ? Colors.white : primaryColor,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 70,
-                                      child: Text(
-                                        'Quantity',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: isDarkMode ? Colors.white : primaryColor,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'Unit Price',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: isDarkMode ? Colors.white : primaryColor,
-                                        ),
-                                        textAlign: TextAlign.right,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'Total',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: isDarkMode ? Colors.white : primaryColor,
-                                        ),
-                                        textAlign: TextAlign.right,
-                                      ),
-                                    ),
-                                    SizedBox(width: 40),
-                                  ],
-                                ),
-                              ),
-
-                              // Item list with dividers
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: NeverScrollableScrollPhysics(),
-                                itemCount: _items.length,
-                                separatorBuilder: (context, index) => Divider(
-                                  color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade200,
-                                  height: 1,
-                                ),
-                                itemBuilder: (context, index) {
-                                  final item = _items[index];
-                                  return Container(
-                                    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          flex: 3,
-                                          child: Text(
-                                            item.description,
-                                            style: TextStyle(
-                                              color: textColor,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: 50,
-                                          child: Text(
-                                            item.quantity.toString(),
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: textColor,
-                                            ),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          flex: 2,
-                                          child: Text(
-                                            _currencyFormat.format(item.unitPrice),
-                                            textAlign: TextAlign.right,
-                                            style: TextStyle(
-                                              color: textColor,
-                                            ),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          flex: 2,
-                                          child: Text(
-                                            _currencyFormat.format(item.total),
-                                            textAlign: TextAlign.right,
-                                            style: TextStyle(
-                                              color: textColor,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: 40,
-                                          child: IconButton(
-                                            icon: Icon(
-                                              Icons.delete_outline,
-                                              color: Colors.red.shade400,
-                                              size: 20,
-                                            ),
-                                            onPressed: () => _removeItem(index),
-                                            padding: EdgeInsets.zero,
-                                            constraints: BoxConstraints(),
-                                            splashRadius: 24,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-
-                              // Summary section
-                              Container(
-                                margin: EdgeInsets.only(top: 20),
-                                padding: EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: isDarkMode ? Colors.grey.shade700.withOpacity(0.3) : Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade200,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Column(
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Spacer(),
-                                        Container(
-                                          width: 120,
-                                          child: Text(
-                                            'Subtotal: ',
-                                            style: TextStyle(
-                                              color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 120,
-                                          child: Text(
-                                            'Tax (10%): ',
-                                            style: TextStyle(
-                                              color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 60,
-                                          child: Text(
-                                            _currencyFormat.format(_tax),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: textColor,
-                                            ),
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Divider(
-                                      color: isDarkMode ? Colors.grey.shade600 : Colors.grey.shade300,
-                                      height: 24,
-                                      thickness: 1,
-                                    ),
-                                    Row(
-                                      children: [
-                                        Spacer(),
-                                        Container(
-                                          width: 120,
-                                          child: Text(
-                                            'Total: ',
-                                            style: TextStyle(
-                                              color: isDarkMode ? Colors.white : Colors.black,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 16,
-                                            ),
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 120,
-                                          child: Text(
-                                            _currencyFormat.format(_total),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: primaryColor,
-                                              fontSize: 16,
-                                            ),
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(height: 24),
-
-                    // Notes section
-                    Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      color: cardColor,
-                      child: Padding(
-                        padding: EdgeInsets.all(20.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.note_alt, color: primaryColor, size: 20),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Notes',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 16),
-                            TextFormField(
-                              controller: _notesController,
-                              maxLines: 4,
-                              decoration: InputDecoration(
-                                hintText: 'Add notes or terms and conditions...',
-                                hintStyle: TextStyle(
-                                  color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade400,
-                                ),
-                                filled: true,
-                                fillColor: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade50,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: primaryColor, width: 2),
-                                ),
-                                contentPadding: EdgeInsets.all(16),
-                              ),
-                              style: TextStyle(
-                                color: textColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(height: 32),
-
-                    // Generate PDF button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: ElevatedButton.icon(
-                        onPressed: _generatePDF,
-                        icon: Icon(Icons.picture_as_pdf, size: 20),
-                        label: Text(
-                          'Generate Invoice PDF',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          foregroundColor: Colors.white, backgroundColor: primaryColor,
-                          elevation: 2,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(height: 40),
-                  ],
+          Container(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: primaryColor.withOpacity(0.1),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
                 ),
-              );
-            }
-        ),
-      ),
-    );
-  }
-
-  // Wide layout for customer and invoice info (on larger screens)
-  Widget _buildWideLayout(bool isDarkMode, Color primaryColor, Color cardColor) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Customer details card
-        Expanded(
-          flex: 1,
-          child: Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            color: cardColor,
-            child: Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.person, color: primaryColor, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Bill To',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16),
-                  // Customer selection
-                  _buildCustomerDropdown(isDarkMode),
-                  if (!_isUsingExistingCustomer) ...[
-                    SizedBox(height: 16),
-                    _buildCustomerInputFields(isDarkMode, primaryColor),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        SizedBox(width: 16),
-
-        // Invoice details card
-        Expanded(
-          flex: 1,
-          child: Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            color: cardColor,
-            child: Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.receipt, color: primaryColor, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Invoice Details',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16),
-                  _buildInvoiceInputFields(isDarkMode, primaryColor),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Narrow layout for customer and invoice info (on smaller screens)
-  Widget _buildNarrowLayout(bool isDarkMode, Color primaryColor, Color cardColor) {
-    return Column(
-      children: [
-        // Customer details card
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          color: cardColor,
-          child: Padding(
-            padding: EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.person, color: primaryColor, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'Bill To',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                // Customer selection
-                _buildCustomerDropdown(isDarkMode),
-                if (!_isUsingExistingCustomer) ...[
-                  SizedBox(height: 16),
-                  _buildCustomerInputFields(isDarkMode, primaryColor),
-                ],
               ],
             ),
-          ),
-        ),
-
-        SizedBox(height: 16),
-
-        // Invoice details card
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          color: cardColor,
-          child: Padding(
-            padding: EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.receipt, color: primaryColor, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'Invoice Details',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: isDarkMode ? Colors.white.withOpacity(0.9) : Colors.black87,
-                      ),
-                    ),
-                  ],
+            child: TextFormField(
+              controller: _customerEmailController,
+              keyboardType: TextInputType.emailAddress,
+              style: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                hintText: 'Customer email',
+                hintStyle: GoogleFonts.poppins(
+                  color: isDarkMode ? Colors.grey.shade500 : Colors.grey
+                      .shade500,
                 ),
-                SizedBox(height: 16),
-                _buildInvoiceInputFields(isDarkMode, primaryColor),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                        .shade300,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                        .shade300,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: primaryColor,
+                    width: 2,
+                  ),
+                ),
+                prefixIcon: Icon(
+                  LucideIcons.mail,
+                  color: primaryColor,
+                  size: 20,
+                ),
+              ),
+              validator: (value) {
+                if (_selectedCustomer == null) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter customer email';
+                  }
+                  if (!value.contains('@') || !value.contains('.')) {
+                    return 'Please enter a valid email';
+                  }
+                }
+                return null;
+              },
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Container(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: primaryColor.withOpacity(0.1),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
               ],
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Customer manual input fields
-  Widget _buildCustomerInputFields(bool isDarkMode, Color primaryColor) {
-    return Column(
-      children: [
-        TextFormField(
-          controller: _customerNameController,
-          decoration: InputDecoration(
-            labelText: 'Customer Name',
-            prefixIcon: Icon(Icons.person_outline, color: primaryColor),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-            filled: true,
-            fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          ),
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter customer name';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: 12),
-        TextFormField(
-          controller: _customerEmailController,
-          decoration: InputDecoration(
-            labelText: 'Customer Email',
-            prefixIcon: Icon(Icons.email_outlined, color: primaryColor),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-            filled: true,
-            fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          ),
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-          keyboardType: TextInputType.emailAddress,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter customer email';
-            }
-            // Simple email validation
-            if (!value.contains('@') || !value.contains('.')) {
-              return 'Please enter a valid email';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: 12),
-        TextFormField(
-          controller: _customerAddressController,
-          decoration: InputDecoration(
-            labelText: 'Customer Address',
-            prefixIcon: Icon(Icons.location_on_outlined, color: primaryColor),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-            filled: true,
-            fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          ),
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-          maxLines: 2,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter customer address';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
-
-  // Invoice input fields
-  Widget _buildInvoiceInputFields(bool isDarkMode, Color primaryColor) {
-    return Column(
-      children: [
-        TextFormField(
-          controller: _invoiceNumberController,
-          decoration: InputDecoration(
-            labelText: 'Invoice Number',
-            prefixIcon: Icon(Icons.numbers, color: primaryColor),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-            filled: true,
-            fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          ),
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter invoice number';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: 16),
-        // Date picker fields
-        Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                onTap: () => _selectDate(context, true),
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Invoice Date',
-                    prefixIcon: Icon(Icons.calendar_today, color: primaryColor),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-                    filled: true,
-                    fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        DateFormat('MM/dd/yyyy').format(_invoiceDate),
-                        style: TextStyle(
-                          color: isDarkMode ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      Icon(Icons.arrow_drop_down, color: primaryColor),
-                    ],
+            child: TextFormField(
+              controller: _customerAddressController,
+              maxLines: 2,
+              style: GoogleFonts.poppins(
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+                hintText: 'Customer address',
+                hintStyle: GoogleFonts.poppins(
+                  color: isDarkMode ? Colors.grey.shade500 : Colors.grey
+                      .shade500,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                        .shade300,
                   ),
                 ),
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: InkWell(
-                onTap: () => _selectDate(context, false),
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Due Date',
-                    prefixIcon: Icon(Icons.calendar_today, color: primaryColor),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-                    filled: true,
-                    fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        DateFormat('MM/dd/yyyy').format(_dueDate),
-                        style: TextStyle(
-                          color: isDarkMode ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      Icon(Icons.arrow_drop_down, color: primaryColor),
-                    ],
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDarkMode ? Colors.grey.shade800 : Colors.grey
+                        .shade300,
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // Wide layout for item input fields (on larger screens)
-  Widget _buildWideItemInput(bool isDarkMode, Color primaryColor) {
-    return Row(
-      children: [
-        // Description
-        Expanded(
-          flex: 3,
-          child: TextFormField(
-            controller: _descriptionController,
-            decoration: InputDecoration(
-              labelText: 'Description',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: primaryColor, width: 2),
-              ),
-              filled: true,
-              fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-            ),
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : Colors.black87,
-            ),
-          ),
-        ),
-        SizedBox(width: 10),
-        // Quantity
-        SizedBox(
-          width: 100,
-          child: TextFormField(
-            controller: _quantityController,
-            decoration: InputDecoration(
-              labelText: 'Qty',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: primaryColor, width: 2),
-              ),
-              filled: true,
-              fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-            ),
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : Colors.black87,
-            ),
-            keyboardType: TextInputType.number,
-          ),
-        ),
-        SizedBox(width: 10),
-        // Unit price
-        Expanded(
-          flex: 2,
-          child: TextFormField(
-            controller: _unitPriceController,
-            decoration: InputDecoration(
-              labelText: 'Unit Price',
-              prefixText: '\$',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: primaryColor, width: 2),
-              ),
-              filled: true,
-              fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-            ),
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : Colors.black87,
-            ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
-          ),
-        ),
-        SizedBox(width: 10),
-        // Add button
-        SizedBox(
-          width: 50,
-          height: 56,
-          child: ElevatedButton(
-            onPressed: _addItem,
-            child: Icon(Icons.add, color: Colors.white),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: EdgeInsets.zero,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Narrow layout for item input fields (on smaller screens)
-  Widget _buildNarrowItemInput(bool isDarkMode, Color primaryColor) {
-    return Column(
-      children: [
-        // Description
-        TextFormField(
-          controller: _descriptionController,
-          decoration: InputDecoration(
-            labelText: 'Description',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-            filled: true,
-            fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          ),
-          style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-        ),
-        SizedBox(height: 10),
-        Row(
-          children: [
-            // Quantity
-            Expanded(
-              child: TextFormField(
-                controller: _quantityController,
-                decoration: InputDecoration(
-                  labelText: 'Quantity',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: primaryColor,
+                    width: 2,
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: primaryColor, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
                 ),
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white : Colors.black87,
+                prefixIcon: Icon(
+                  LucideIcons.mapPin,
+                  color: primaryColor,
+                  size: 20,
                 ),
-                keyboardType: TextInputType.number,
               ),
-            ),
-            SizedBox(width: 10),
-            // Unit price
-            Expanded(
-              child: TextFormField(
-                controller: _unitPriceController,
-                decoration: InputDecoration(
-                  labelText: 'Unit Price',
-                  prefixText: '\$',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: primaryColor, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: isDarkMode ? Colors.grey.shade800 : Colors.white,
-                ),
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 10),
-        // Add button
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: ElevatedButton.icon(
-            onPressed: _addItem,
-            icon: Icon(Icons.add, color: Colors.white),
-            label: Text(
-              'Add Item',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              validator: (value) {
+                if (_selectedCustomer == null &&
+                    (value == null || value.isEmpty)) {
+                  return 'Please enter customer address';
+                }
+                return null;
+              },
             ),
           ),
-        ),
+        ],
       ],
     );
   }

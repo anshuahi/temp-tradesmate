@@ -72,26 +72,20 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    _loadThemePreference(); // Load the saved theme preference when the app starts
+    _loadThemePreference();
   }
 
-  // Load the saved theme preference
   Future<void> _loadThemePreference() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _isDarkMode =
-          prefs.getBool('isDarkMode') ??
-          false; // Default to false if no preference is saved
+      _isDarkMode = prefs.getBool('isDarkMode') ?? false;
     });
   }
 
-
-  // Save the theme preference
   Future<void> _saveThemePreference(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isDarkMode', value);
   }
-
 
   void _onItemTapped(int index) {
     setState(() {
@@ -103,19 +97,27 @@ class _MainScreenState extends State<MainScreen> {
     setState(() {
       _isDarkMode = value;
     });
-    await _saveThemePreference(value); // Save the theme preference
+    await _saveThemePreference(value);
+  }
+
+  Future<void> _refreshData() async {
+    // This will trigger a rebuild of all pages when the refresh is complete
+    setState(() {});
+
+    // You can add any data refresh logic here if needed
+    await Future.delayed(Duration(seconds: 1)); // Simulate network delay
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme:
-          _isDarkMode
-              ? ThemeData.dark()
-              : ThemeData.light(), // Apply the selected theme
+      theme: _isDarkMode ? ThemeData.dark() : ThemeData.light(),
       home: Scaffold(
-        body: _pages[_selectedIndex],
+        body: RefreshIndicator(
+          onRefresh: _refreshData,
+          child: _pages[_selectedIndex],
+        ),
         bottomNavigationBar: _buildBottomNavigationBar(),
       ),
     );
@@ -151,7 +153,7 @@ class _MainScreenState extends State<MainScreen> {
               icon: Icon(Icons.call),
               label: 'Call History',
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'All Job'),
+            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'All Jobs'),
             BottomNavigationBarItem(
               icon: Icon(Icons.people),
               label: 'Customers',
@@ -178,6 +180,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
+// Modifications for the DashboardPage class to create a more compact UI
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
@@ -195,23 +199,23 @@ class DashboardPage extends StatelessWidget {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Premium App Bar with Gradient
+            // Premium App Bar with Gradient - Reduced height
             SliverToBoxAdapter(
               child: _buildPremiumHeader(context, user!.name, formattedDate),
             ),
 
-            // Stats Cards
+            // Stats Cards - Reduced size
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0), // Reduced padding
                 child: _buildStatsCards(context),
               ),
             ),
 
-            // Quick Access Section
+            // Quick Access Section - Reduced height
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20.0, 30.0, 20.0, 10.0),
+                padding: const EdgeInsets.fromLTRB(16.0, 20.0, 16.0, 8.0), // Reduced padding
                 child: _buildModernSectionHeader(
                   context,
                   'Quick Actions',
@@ -221,18 +225,18 @@ class DashboardPage extends StatelessWidget {
               ),
             ),
 
-            // Quick Access Grid
+            // Quick Access Grid - No change, already reduced
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0), // Reduced padding
                 child: _buildPremiumQuickActions(context),
               ),
             ),
 
-            // Upcoming Jobs Section
+            // Upcoming Jobs Section - Reduced height
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20.0, 30.0, 20.0, 5.0),
+                padding: const EdgeInsets.fromLTRB(16.0, 20.0, 16.0, 4.0), // Reduced padding
                 child: _buildModernSectionHeader(
                   context,
                   'Upcoming Jobs',
@@ -242,9 +246,9 @@ class DashboardPage extends StatelessWidget {
               ),
             ),
 
-            // Jobs List
+            // Jobs List - Reduced card size
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 30.0),
+              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 20.0), // Reduced padding
               sliver: _buildPremiumJobsList(context),
             ),
           ],
@@ -257,24 +261,24 @@ class DashboardPage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20), // Reduced padding
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? [const Color(0xFF1E3A8A), const Color(0xFF312E81)]  // Dark blue gradient
-              : [const Color(0xFF4F46E5), const Color(0xFF7C3AED)], // Purple-indigo gradient
+              ? [const Color(0xFF1E3A8A), const Color(0xFF312E81)]
+              : [const Color(0xFF4F46E5), const Color(0xFF7C3AED)],
         ),
         borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(30),
-          bottomRight: Radius.circular(30),
+          bottomLeft: Radius.circular(20), // Reduced radius
+          bottomRight: Radius.circular(20), // Reduced radius
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            blurRadius: 15,
+            offset: const Offset(0, 8), // Reduced offset
           ),
         ],
       ),
@@ -288,22 +292,22 @@ class DashboardPage extends StatelessWidget {
               Text(
                 'Dashboard',
                 style: GoogleFonts.poppins(
-                  fontSize: 25,
+                  fontSize: 20, // Reduced font size
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.5, // Reduced letter spacing
                 ),
               ),
               Row(
                 children: [
                   // Notification Icon with Badge
                   Container(
-                    height: 44,
-                    width: 44,
-                    margin: const EdgeInsets.only(right: 12),
+                    height: 36, // Reduced size
+                    width: 36, // Reduced size
+                    margin: const EdgeInsets.only(right: 10), // Reduced margin
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(10), // Reduced radius
                     ),
                     child: Stack(
                       alignment: Alignment.center,
@@ -311,14 +315,14 @@ class DashboardPage extends StatelessWidget {
                         const Icon(
                           Icons.notifications_outlined,
                           color: Colors.white,
-                          size: 22,
+                          size: 18, // Reduced icon size
                         ),
                         Positioned(
-                          top: 10,
-                          right: 10,
+                          top: 8, // Adjusted position
+                          right: 8, // Adjusted position
                           child: Container(
-                            height: 10,
-                            width: 10,
+                            height: 8, // Reduced size
+                            width: 8, // Reduced size
                             decoration: const BoxDecoration(
                               color: Colors.redAccent,
                               shape: BoxShape.circle,
@@ -330,51 +334,65 @@ class DashboardPage extends StatelessWidget {
                   ),
 
                   // Profile Picture
-                  Container(
-                    height: 44,
-                    width: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => ProfilePage()),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      splashColor: Colors.indigo.withOpacity(0.2),
+                      highlightColor: Colors.indigo.withOpacity(0.1),
+                      child: Container(
+                        height: 36,
+                        width: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 8,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.indigo.shade800,
+                        child: Center(
+                          child: Text(
+                            name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.indigo.shade800,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  )
                 ],
               ),
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 6), // Reduced spacing
 
           // Welcome Message
           Text(
             'Welcome back, $name!',
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: 16, // Reduced font size
               fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2), // Reduced spacing
           Text(
             date,
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: 12, // Reduced font size
               color: Colors.white.withOpacity(0.8),
             ),
           ),
@@ -412,7 +430,7 @@ class DashboardPage extends StatelessWidget {
     }).length;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 16), // Reduced top padding
       child: Row(
         children: [
           Expanded(
@@ -421,29 +439,29 @@ class DashboardPage extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => TotalCallPage(), // Navigate to TotalCallPage
+                    builder: (context) => TotalCallPage(),
                   ),
                 );
               },
               child: _buildStatCard(
                 context,
                 isDark ? const Color(0xFF2A2D3E) : Colors.white,
-                Icons.call_rounded, // Changed to call icon
+                Icons.call_rounded,
                 const Color(0xFF4CAF50),
                 callsToday.toString(),
-                'Calls Today', // Changed title
-                'Today\'s activity', // Changed subtitle
+                'Calls Today',
+                'Today\'s activity',
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12), // Reduced spacing
           Expanded(
             child: GestureDetector(
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => JobsPage(), // Keep navigating to JobsPage
+                    builder: (context) => JobsPage(),
                   ),
                 );
               },
@@ -475,15 +493,15 @@ class DashboardPage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12), // Reduced padding
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16), // Reduced radius
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            blurRadius: 10, // Reduced blur
+            offset: const Offset(0, 3), // Reduced offset
           ),
         ],
       ),
@@ -493,14 +511,14 @@ class DashboardPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(8), // Reduced padding
                 decoration: BoxDecoration(
                   color: iconColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10), // Reduced radius
                 ),
                 child: Icon(
                   icon,
-                  size: 22,
+                  size: 18, // Reduced icon size
                   color: iconColor,
                 ),
               ),
@@ -508,18 +526,18 @@ class DashboardPage extends StatelessWidget {
               Text(
                 value,
                 style: GoogleFonts.poppins(
-                  fontSize: 24,
+                  fontSize: 20, // Reduced font size
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : Colors.black87,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10), // Reduced spacing
           Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: 12, // Reduced font size
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : Colors.black87,
             ),
@@ -528,7 +546,7 @@ class DashboardPage extends StatelessWidget {
           Text(
             subtitle,
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: 10, // Reduced font size
               color: isDark ? Colors.white60 : Colors.black54,
             ),
           ),
@@ -536,6 +554,7 @@ class DashboardPage extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildModernSectionHeader(
       BuildContext context,
       String title,
@@ -547,36 +566,36 @@ class DashboardPage extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(6), // Reduced padding
           decoration: BoxDecoration(
             color: isDark
                 ? const Color(0xFF303030)
                 : const Color(0xFFEEF2FF),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8), // Reduced radius
           ),
           child: Icon(
             icon,
-            size: 20,
+            size: 16, // Reduced icon size
             color: isDark ? const Color(0xFF6366F1) : const Color(0xFF4F46E5),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10), // Reduced spacing
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
               style: GoogleFonts.poppins(
-                fontSize: 18,
+                fontSize: 16, // Reduced font size
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black87,
-                letterSpacing: 0.3,
+                letterSpacing: 0.2, // Reduced letter spacing
               ),
             ),
             Text(
               subtitle,
               style: GoogleFonts.poppins(
-                fontSize: 12,
+                fontSize: 10, // Reduced font size
                 color: isDark ? Colors.white60 : Colors.black54,
               ),
             ),
@@ -586,14 +605,95 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // Quick Actions grid and card - kept as is since already optimized
+
+  Widget _buildPremiumJobsList(BuildContext context) {
+    final scheduledJobs = UserService().upcomingSceduledJobs;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (scheduledJobs.isEmpty) {
+      return SliverToBoxAdapter(
+        child: _buildEmptyJobsCard(context),
+      );
+    }
+
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+            (context, index) {
+          final job = scheduledJobs[index];
+          return _buildPremiumJobCard(context, job);
+        },
+        childCount: scheduledJobs.length,
+      ),
+    );
+  }
+
+  Widget _buildEmptyJobsCard(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      height: 160, // Reduced height
+      margin: const EdgeInsets.only(bottom: 16), // Reduced margin
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF2A2D3E) : Colors.white,
+        borderRadius: BorderRadius.circular(16), // Reduced radius
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10, // Reduced blur
+            offset: const Offset(0, 3), // Reduced offset
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12), // Reduced padding
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.calendar_month_rounded,
+              size: 24, // Reduced icon size
+              color: const Color(0xFF6366F1),
+            ),
+          ),
+          const SizedBox(height: 12), // Reduced spacing
+          Text(
+            'No scheduled jobs',
+            style: GoogleFonts.poppins(
+              fontSize: 14, // Reduced font size
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 6), // Reduced spacing
+          Text(
+            'Tap "New Job" to create your first job',
+            style: GoogleFonts.poppins(
+              fontSize: 12, // Reduced font size
+              color: isDark ? Colors.white60 : Colors.black54,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+// Add this to your DashboardPage class - this method is already in your code
+// but we just need to make sure it's included in the class
+
+// IMPORTANT: Keep the existing _buildPremiumQuickActions method from your code
+// This is the method you already have that's working with the reduced size buttons
   Widget _buildPremiumQuickActions(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: 1.25,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.8, // Increased aspect ratio makes buttons smaller height-wise
       children: [
         _buildActionCard(
           context,
@@ -667,131 +767,68 @@ class DashboardPage extends StatelessWidget {
       ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // Reducing size by 40%
+    final double paddingSize = 12.0; // Reduced from 20
+    final double iconContainerPadding = 7.0; // Reduced from 12
+    final double iconSize = 14.0; // Reduced from 24
+    final double borderRadius = 12.0; // Reduced from 20
+    final double titleFontSize = 12.0; // Increased from 10
+    final double subtitleFontSize = 10.0; // Increased from 8
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(paddingSize),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF2A2D3E) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(borderRadius),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
+              blurRadius: 8, // Reduced from 15
+              offset: const Offset(0, 3), // Reduced from (0, 5)
             ),
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min, // Prevents overflow
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(iconContainerPadding),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8), // Reduced from 14
               ),
-              child: Icon(icon, size: 24, color: color),
+              child: Icon(icon, size: iconSize, color: color),
             ),
             const Spacer(),
             Text(
               title,
               style: GoogleFonts.poppins(
-                fontSize: 16,
+                fontSize: titleFontSize,
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black87,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1), // Reduced spacing
             Text(
               subtitle,
               style: GoogleFonts.poppins(
-                fontSize: 12,
+                fontSize: subtitleFontSize,
                 color: isDark ? Colors.white60 : Colors.black54,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
     );
   }
-
-  Widget _buildPremiumJobsList(BuildContext context) {
-    final scheduledJobs = UserService().upcomingSceduledJobs;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    if (scheduledJobs.isEmpty) {
-      return SliverToBoxAdapter(
-        child: _buildEmptyJobsCard(context),
-      );
-    }
-
-    return SliverList(
-      delegate: SliverChildBuilderDelegate(
-            (context, index) {
-          final job = scheduledJobs[index];
-          return _buildPremiumJobCard(context, job);
-        },
-        childCount: scheduledJobs.length,
-      ),
-    );
-  }
-
-  Widget _buildEmptyJobsCard(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      height: 200,
-      margin: const EdgeInsets.only(bottom: 20),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2D3E) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.calendar_month_rounded,
-              size: 32,
-              color: const Color(0xFF6366F1),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No scheduled jobs',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tap "New Job" to create your first job',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: isDark ? Colors.white60 : Colors.black54,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPremiumJobCard(BuildContext context, dynamic job) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -818,24 +855,21 @@ class DashboardPage extends StatelessWidget {
     final status = statuses[random];
     final statusColor = statusColors[random];
 
-    // Rest of your card building code...
-    // Make sure to access properties using safe access (job?.title ?? 'No Title')
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12), // Reduced margin
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF2A2D3E) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16), // Reduced radius
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            blurRadius: 10, // Reduced blur
+            offset: const Offset(0, 3), // Reduced offset
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16), // Reduced radius
         child: Material(
           color: Colors.transparent,
           child: Theme(
@@ -847,11 +881,11 @@ class DashboardPage extends StatelessWidget {
             ),
             child: ExpansionTile(
               tilePadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 12,
+                horizontal: 16, // Reduced padding
+                vertical: 10, // Reduced padding
               ),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16), // Reduced padding
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -861,26 +895,26 @@ class DashboardPage extends StatelessWidget {
                       // Status pill
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                          horizontal: 10, // Reduced padding
+                          vertical: 4, // Reduced padding
                         ),
                         decoration: BoxDecoration(
                           color: statusColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8), // Reduced radius
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.circle,
-                              size: 8,
+                              size: 6, // Reduced icon size
                               color: statusColor,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 4), // Reduced spacing
                             Text(
                               status,
                               style: GoogleFonts.poppins(
-                                fontSize: 12,
+                                fontSize: 10, // Reduced font size
                                 fontWeight: FontWeight.w500,
                                 color: statusColor,
                               ),
@@ -893,7 +927,7 @@ class DashboardPage extends StatelessWidget {
                       Text(
                         formattedTime,
                         style: GoogleFonts.poppins(
-                          fontSize: 13,
+                          fontSize: 11, // Reduced font size
                           fontWeight: FontWeight.w500,
                           color: isDark ? Colors.white70 : Colors.black54,
                         ),
@@ -901,32 +935,32 @@ class DashboardPage extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8), // Reduced spacing
 
                   Text(
                     job.title?.toString() ?? 'Untitled Job',
                     style: GoogleFonts.poppins(
-                      fontSize: 16,
+                      fontSize: 14, // Reduced font size
                       fontWeight: FontWeight.w600,
                       color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
 
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2), // Reduced spacing
 
                   // Customer row
                   Row(
                     children: [
                       const Icon(
                         Icons.person_rounded,
-                        size: 16,
+                        size: 12, // Reduced icon size
                         color: Color(0xFF64748B),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4), // Reduced spacing
                       Text(
                         job.customer?.toString() ?? 'No Customer',
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
+                          fontSize: 12, // Reduced font size
                           color: isDark ? Colors.white70 : const Color(0xFF64748B),
                         ),
                       ),
@@ -935,7 +969,7 @@ class DashboardPage extends StatelessWidget {
                 ],
               ),
               children: [
-                const Divider(height: 28),
+                const Divider(height: 20), // Reduced height
 
                 // Details grid
                 Row(
@@ -949,7 +983,7 @@ class DashboardPage extends StatelessWidget {
                         const Color(0xFF3B82F6),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12), // Reduced spacing
                     Expanded(
                       child: _buildJobDetailItem(
                         context,
@@ -962,7 +996,7 @@ class DashboardPage extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12), // Reduced spacing
 
                 // Description
                 _buildJobDetailItem(
@@ -974,7 +1008,7 @@ class DashboardPage extends StatelessWidget {
                   fullWidth: true,
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12), // Reduced spacing
 
                 // Contact info
                 _buildJobDetailItem(
@@ -986,31 +1020,37 @@ class DashboardPage extends StatelessWidget {
                   fullWidth: true,
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12), // Reduced spacing
 
                 // Action buttons
                 Row(
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        icon: const Icon(Icons.phone_rounded, size: 18),
-                        label: const Text('Call'),
+                        icon: const Icon(Icons.phone_rounded, size: 14), // Reduced icon size
+                        label: Text(
+                          'Call',
+                          style: TextStyle(fontSize: 12), // Reduced font size
+                        ),
                         onPressed: () {},
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8), // Reduced radius
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 8), // Reduced padding
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8), // Reduced spacing
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: const Icon(Icons.email_rounded, size: 18),
-                        label: const Text('Email'),
+                        icon: const Icon(Icons.email_rounded, size: 14), // Reduced icon size
+                        label: Text(
+                          'Email',
+                          style: TextStyle(fontSize: 12), // Reduced font size
+                        ),
                         onPressed: () {},
                         style: OutlinedButton.styleFrom(
                           foregroundColor: isDark ? Colors.white : const Color(0xFF3B82F6),
@@ -1018,9 +1058,9 @@ class DashboardPage extends StatelessWidget {
                             color: isDark ? Colors.white30 : const Color(0xFF3B82F6).withOpacity(0.5),
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8), // Reduced radius
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 8), // Reduced padding
                         ),
                       ),
                     ),
@@ -1033,6 +1073,7 @@ class DashboardPage extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildJobDetailItem(
       BuildContext context,
       IconData icon,
@@ -1044,10 +1085,10 @@ class DashboardPage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10), // Reduced padding
       decoration: BoxDecoration(
         color: isDark ? Colors.black12 : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10), // Reduced radius
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.grey.shade200,
         ),
@@ -1058,33 +1099,33 @@ class DashboardPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(4), // Reduced padding
                 decoration: BoxDecoration(
                   color: iconColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6), // Reduced radius
                 ),
                 child: Icon(
                   icon,
                   color: iconColor,
-                  size: 14,
+                  size: 12, // Reduced icon size
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6), // Reduced spacing
               Text(
                 label,
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: 10, // Reduced font size
                   fontWeight: FontWeight.w500,
                   color: isDark ? Colors.white60 : Colors.black54,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6), // Reduced spacing
           Text(
             value,
             style: GoogleFonts.poppins(
-              fontSize: fullWidth ? 14 : 13,
+              fontSize: fullWidth ? 12 : 11, // Reduced font size
               fontWeight: FontWeight.w500,
               color: isDark ? Colors.white : Colors.black87,
             ),
@@ -1096,7 +1137,6 @@ class DashboardPage extends StatelessWidget {
     );
   }
 }
-
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 

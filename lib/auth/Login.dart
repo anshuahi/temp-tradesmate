@@ -3,6 +3,9 @@ import 'package:tradesmate_flutter/api-integration/login-api.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/components/HomePage.dart';
 
+import '../pages/privacy and policy.dart';
+import '../pages/terms_of_service_page.dart';
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -569,7 +572,13 @@ class _LoginPageState extends State<LoginPage> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   TextButton(
-                                    onPressed: () {},
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(builder: (context) => const PrivacyPolicyPage()),
+                                      );
+
+                                    },
                                     style: TextButton.styleFrom(
                                       foregroundColor: secondaryColor,
                                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -588,7 +597,12 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   SizedBox(width: 8),
                                   TextButton(
-                                    onPressed: () {},
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(builder: (context) => const TermsOfServicePage()),
+                                      );
+                                    },
                                     style: TextButton.styleFrom(
                                       foregroundColor: secondaryColor,
                                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),

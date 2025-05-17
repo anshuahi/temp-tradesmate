@@ -800,13 +800,6 @@ class _TotalCallPageState extends State<TotalCallPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: theme.primaryColor,
-        child: Icon(Icons.add),
-        onPressed: () {
-          // TODO: Implement new call functionality
-        },
-      ),
     );
   }
 
