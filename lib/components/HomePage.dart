@@ -18,6 +18,7 @@ import '../pages/billingpage.dart';
 import '../pages/customers.dart';
 import '../pages/emailpage.dart';
 
+import '../pages/setting_page.dart';
 import '../pages/total_call.dart';
 
 void main() {
@@ -1171,13 +1172,21 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  // _buildSettingCard(
-                  //   context,
-                  //   Icons.settings_rounded,
-                  //   'Settings',
-                  //   'App preferences and configuration',
-                  //   const Color(0xFF64748B),
-                  // ),
+                  _buildSettingCard(
+                    context,
+                    Icons.settings_rounded,
+                    'Settings',
+                    'App preferences and configuration',
+                    const Color(0xFF64748B),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const SettingsPage(),
+                        ),
+                      );
+                    },
+                  ),
                   _buildSettingCard(
                     context,
                     Icons.person_rounded,
@@ -1225,21 +1234,21 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _buildSettingCard(
-                    context,
-                    Icons.people_alt_rounded,
-                    'Active Agents',
-                    'Manage your team members',
-                    const Color(0xFFF59E0B),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AgentDashboard(),
-                        ),
-                      );
-                    },
-                  ),
+                  // _buildSettingCard(
+                  //   context,
+                  //   Icons.people_alt_rounded,
+                  //   'Active Agents',
+                  //   'Manage your team members',
+                  //   const Color(0xFFF59E0B),
+                  //   onTap: () {
+                  //     Navigator.push(
+                  //       context,
+                  //       MaterialPageRoute(
+                  //         builder: (context) => const AgentDashboard(),
+                  //       ),
+                  //     );
+                  //   },
+                  // ),
                   _buildSettingCard(
                     context,
                     Icons.email_rounded,

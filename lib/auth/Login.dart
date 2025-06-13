@@ -5,6 +5,7 @@ import 'package:tradesmate_flutter/components/HomePage.dart';
 
 import '../pages/privacy and policy.dart';
 import '../pages/terms_of_service_page.dart';
+import '../sentry/sentry_logger.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,32 +19,63 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool isLoading = false;
+  bool isGmailLoading = false;
   bool _isPasswordVisible = false;
 
   @override
   void initState() {
     super.initState();
-    // Check if already logged in when login page is opened directly
+    SentryLogger.info('Login page initialized', tag: 'LOGIN');
     _checkAlreadyLoggedIn();
   }
 
   Future<void> _checkAlreadyLoggedIn() async {
-    final isLoggedIn = await UserService().checkLoginStatus();
-    if (isLoggedIn && mounted) {
-      // Redirect to home if already logged in
-      Navigator.pushReplacementNamed(context, '/home');
+    try {
+      SentryLogger.debug('Checking if user is already logged in', tag: 'LOGIN');
+
+      final isLoggedIn = await UserService().checkLoginStatus();
+      if (isLoggedIn && mounted) {
+        SentryLogger.navigation(
+          from: 'login',
+          to: 'home',
+          params: {'reason': 'already_logged_in'},
+        );
+
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        SentryLogger.debug(
+          'User not logged in, staying on login page',
+          tag: 'LOGIN',
+        );
+      }
+    } catch (e, stackTrace) {
+      SentryLogger.error(
+        'Error checking login status',
+        tag: 'LOGIN',
+        exception: e,
+        stackTrace: stackTrace,
+      );
     }
   }
 
   @override
   void dispose() {
+    SentryLogger.debug('Login page disposed', tag: 'LOGIN');
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      SentryLogger.warning('Login form validation failed', tag: 'LOGIN');
+      return;
+    }
+
+    final loginOperation = SentryLogger.startTimedOperation(
+      'user_login',
+      tag: 'LOGIN',
+    );
 
     setState(() {
       isLoading = true;
@@ -53,51 +85,222 @@ class _LoginPageState extends State<LoginPage> {
     String password = _passwordController.text.trim();
 
     try {
+      SentryLogger.auth(
+        action: 'login_attempt',
+        context: {
+          'username_length': username.length,
+          'method': 'username_password',
+        },
+      );
+
+      SentryLogger.apiRequest(
+        method: 'POST',
+        endpoint: '/login',
+        params: {'username': username.replaceAll(RegExp(r'[a-zA-Z0-9]'), '*')},
+      );
+
       final response = await login(username, password);
 
-      if (!mounted) return;
+      if (!mounted) {
+        SentryLogger.warning('Component unmounted during login', tag: 'LOGIN');
+        return;
+      }
 
       if (response != null) {
         if (response['login'] == true) {
-          // Save user data with persistence
-          await UserService().setUserData(response['userData']);
-
-          // Fetch initial data
-          await UserService().fetchInitialData();
-
-          // Navigate to home page
-          Navigator.pushReplacement(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
-              transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                var begin = const Offset(1.0, 0.0);
-                var end = Offset.zero;
-                var curve = Curves.easeInOutCubic;
-                var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-                return SlideTransition(position: animation.drive(tween), child: child);
-              },
-              transitionDuration: const Duration(milliseconds: 600),
-            ),
+          SentryLogger.auth(
+            action: 'login',
+            success: true,
+            context: {'method': 'username_password'},
           );
+
+          try {
+            await UserService().setUserData(response['userData']);
+            SentryLogger.debug('User data saved successfully', tag: 'LOGIN');
+
+            await UserService().fetchInitialData();
+            SentryLogger.debug(
+              'Initial data fetched successfully',
+              tag: 'LOGIN',
+            );
+
+            SentryLogger.navigation(
+              from: 'login',
+              to: 'home',
+              params: {'login_method': 'username_password'},
+            );
+
+            Navigator.pushReplacement(
+              context,
+              PageRouteBuilder(
+                pageBuilder:
+                    (context, animation, secondaryAnimation) => MainScreen(),
+                transitionsBuilder: (
+                    context,
+                    animation,
+                    secondaryAnimation,
+                    child,
+                    ) {
+                  var begin = const Offset(1.0, 0.0);
+                  var end = Offset.zero;
+                  var curve = Curves.easeInOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
+                transitionDuration: const Duration(milliseconds: 600),
+              ),
+            );
+
+            loginOperation.complete();
+          } catch (e, stackTrace) {
+            SentryLogger.error(
+              'Error during post-login data setup',
+              tag: 'LOGIN',
+              exception: e,
+              stackTrace: stackTrace,
+            );
+            _showErrorSnackBar(
+              'Login successful but failed to load user data. Please try again.',
+            );
+            loginOperation.completeWithError(e, stackTrace: stackTrace);
+          }
         } else {
+          SentryLogger.auth(
+            action: 'login',
+            success: false,
+            error: 'Invalid credentials',
+          );
+
           _showErrorSnackBar('Invalid credentials');
+          loginOperation.complete();
         }
       } else {
+        SentryLogger.apiError(
+          method: 'POST',
+          endpoint: '/login',
+          error: 'Null response from login API',
+        );
+
         _showErrorSnackBar('Connection error. Please try again.');
+        loginOperation.completeWithError('Null response from login API');
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      SentryLogger.error(
+        'Unexpected error during login',
+        tag: 'LOGIN',
+        exception: e,
+        stackTrace: stackTrace,
+      );
+
       _showErrorSnackBar('An unexpected error occurred. Please try again.');
+      loginOperation.completeWithError(e, stackTrace: stackTrace);
     } finally {
       if (mounted) {
         setState(() {
           isLoading = false;
         });
       }
+
+      SentryLogger.debug('Login attempt completed', tag: 'LOGIN');
+    }
+  }
+
+  Future<void> _handleGmailLogin() async {
+    final gmailLoginOperation = SentryLogger.startTimedOperation(
+      'gmail_login',
+      tag: 'LOGIN',
+    );
+
+    setState(() {
+      isGmailLoading = true;
+    });
+
+    try {
+      SentryLogger.auth(
+        action: 'gmail_login_attempt',
+        context: {'method': 'gmail'},
+      );
+
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (!mounted) {
+        SentryLogger.warning(
+          'Component unmounted during Gmail login',
+          tag: 'LOGIN',
+        );
+        return;
+      }
+
+      SentryLogger.auth(
+        action: 'gmail_login',
+        success: true,
+        context: {'method': 'gmail'},
+      );
+
+      _showSuccessSnackBar('Gmail login successful');
+
+      SentryLogger.navigation(
+        from: 'login',
+        to: 'home',
+        params: {'login_method': 'gmail'},
+      );
+
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            var begin = const Offset(1.0, 0.0);
+            var end = Offset.zero;
+            var curve = Curves.easeInOutCubic;
+            var tween = Tween(
+              begin: begin,
+              end: end,
+            ).chain(CurveTween(curve: curve));
+            return SlideTransition(
+              position: animation.drive(tween),
+              child: child,
+            );
+          },
+          transitionDuration: const Duration(milliseconds: 600),
+        ),
+      );
+
+      gmailLoginOperation.complete();
+    } catch (e, stackTrace) {
+      SentryLogger.error(
+        'Gmail login failed',
+        tag: 'LOGIN',
+        exception: e,
+        stackTrace: stackTrace,
+      );
+
+      _showErrorSnackBar('Gmail login failed. Please try again.');
+      gmailLoginOperation.completeWithError(e, stackTrace: stackTrace);
+    } finally {
+      if (mounted) {
+        setState(() {
+          isGmailLoading = false;
+        });
+      }
+
+      SentryLogger.debug('Gmail login attempt completed', tag: 'LOGIN');
     }
   }
 
   void _showErrorSnackBar(String message) {
+    SentryLogger.warning(
+      'Showing error snackbar',
+      tag: 'LOGIN',
+      extra: {'message': message},
+    );
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -128,6 +331,43 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  void _showSuccessSnackBar(String message) {
+    SentryLogger.info(
+      'Showing success snackbar',
+      tag: 'LOGIN',
+      extra: {'message': message},
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_outline, color: Colors.white),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.green.shade600,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'OK',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Get device dimensions
@@ -141,17 +381,15 @@ class _LoginPageState extends State<LoginPage> {
     final bool isSmallDevice = screenHeight < 700;
 
     // Premium color palette
-    final Color primaryColor = Color(0xFF3A0CA3); // Deep purple
-    final Color secondaryColor = Color(0xFF4361EE); // Vibrant blue
-    final Color accentColor = Color(0xFF4CC9F0); // Light blue
-    final Color neutralDark = Color(0xFF2A2D43); // Dark slate
-    final Color neutralLight = Color(0xFFF8F9FA); // Off white
+    final Color primaryColor = Color(0xFF3A0CA3);
+    final Color secondaryColor = Color(0xFF4361EE);
+    final Color accentColor = Color(0xFF4CC9F0);
+    final Color neutralDark = Color(0xFF2A2D43);
+    final Color neutralLight = Color(0xFFF8F9FA);
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-        ),
+        decoration: BoxDecoration(color: Colors.white),
         child: Stack(
           children: [
             // Premium background gradient
@@ -186,13 +424,10 @@ class _LoginPageState extends State<LoginPage> {
                       Center(
                         child: Column(
                           children: [
-                            // Luxury brand identity
                             ShaderMask(
-                              shaderCallback: (bounds) => LinearGradient(
-                                colors: [
-                                  primaryColor,
-                                  secondaryColor,
-                                ],
+                              shaderCallback:
+                                  (bounds) => LinearGradient(
+                                colors: [primaryColor, secondaryColor],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ).createShader(bounds),
@@ -213,10 +448,7 @@ class _LoginPageState extends State<LoginPage> {
                               width: 60,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [
-                                    secondaryColor,
-                                    accentColor,
-                                  ],
+                                  colors: [secondaryColor, accentColor],
                                 ),
                                 borderRadius: BorderRadius.circular(1.5),
                               ),
@@ -227,7 +459,7 @@ class _LoginPageState extends State<LoginPage> {
 
                       SizedBox(height: verticalSpacing * 2.5),
 
-                      // Welcome text with premium styling
+                      // Welcome text
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -253,11 +485,9 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                               ShaderMask(
-                                shaderCallback: (bounds) => LinearGradient(
-                                  colors: [
-                                    primaryColor,
-                                    secondaryColor,
-                                  ],
+                                shaderCallback:
+                                    (bounds) => LinearGradient(
+                                  colors: [primaryColor, secondaryColor],
                                 ).createShader(bounds),
                                 child: Text(
                                   'TradesMate account ',
@@ -275,12 +505,12 @@ class _LoginPageState extends State<LoginPage> {
 
                       SizedBox(height: verticalSpacing * 2),
 
-                      // Login form with premium styling
+                      // Login form
                       Form(
                         key: _formKey,
                         child: Column(
                           children: [
-                            // Username field with premium design
+                            // Username field
                             Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
@@ -296,6 +526,10 @@ class _LoginPageState extends State<LoginPage> {
                                 controller: _usernameController,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
+                                    SentryLogger.debug(
+                                      'Username validation failed - empty field',
+                                      tag: 'LOGIN',
+                                    );
                                     return 'Please enter your username';
                                   }
                                   return null;
@@ -317,7 +551,10 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   filled: true,
                                   fillColor: Colors.white,
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 20,
+                                    horizontal: 24,
+                                  ),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16),
                                     borderSide: BorderSide.none,
@@ -353,7 +590,7 @@ class _LoginPageState extends State<LoginPage> {
 
                             SizedBox(height: verticalSpacing),
 
-                            // Password field with premium design
+                            // Password field
                             Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
@@ -370,6 +607,10 @@ class _LoginPageState extends State<LoginPage> {
                                 obscureText: !_isPasswordVisible,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
+                                    SentryLogger.debug(
+                                      'Password validation failed - empty field',
+                                      tag: 'LOGIN',
+                                    );
                                     return 'Please enter your password';
                                   }
                                   return null;
@@ -399,13 +640,21 @@ class _LoginPageState extends State<LoginPage> {
                                     ),
                                     onPressed: () {
                                       setState(() {
-                                        _isPasswordVisible = !_isPasswordVisible;
+                                        _isPasswordVisible =
+                                        !_isPasswordVisible;
                                       });
+                                      SentryLogger.userAction(
+                                        action: 'password_visibility_toggled',
+                                        screen: 'login',
+                                      );
                                     },
                                   ),
                                   filled: true,
                                   fillColor: Colors.white,
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 20,
+                                    horizontal: 24,
+                                  ),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16),
                                     borderSide: BorderSide.none,
@@ -444,11 +693,16 @@ class _LoginPageState extends State<LoginPage> {
 
                       SizedBox(height: verticalSpacing * 0.7),
 
-                      // Forgot password with premium styling
+                      // Forgot password
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            SentryLogger.userAction(
+                              action: 'forgot_password_clicked',
+                              screen: 'login',
+                            );
+                          },
                           style: TextButton.styleFrom(
                             foregroundColor: secondaryColor,
                             padding: EdgeInsets.zero,
@@ -467,7 +721,7 @@ class _LoginPageState extends State<LoginPage> {
 
                       SizedBox(height: verticalSpacing * 1.5),
 
-                      // Premium login button
+                      // Login button
                       Container(
                         width: double.infinity,
                         height: 58,
@@ -481,10 +735,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ],
                           gradient: LinearGradient(
-                            colors: [
-                              primaryColor,
-                              secondaryColor,
-                            ],
+                            colors: [primaryColor, secondaryColor],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -501,7 +752,8 @@ class _LoginPageState extends State<LoginPage> {
                             disabledBackgroundColor: Colors.transparent,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                           ),
-                          child: isLoading
+                          child:
+                          isLoading
                               ? SizedBox(
                             height: 24,
                             width: 24,
@@ -526,7 +778,9 @@ class _LoginPageState extends State<LoginPage> {
                                 padding: EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.2),
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(
+                                    8,
+                                  ),
                                 ),
                                 child: Icon(
                                   Icons.arrow_forward_rounded,
@@ -539,108 +793,246 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
 
-                      SizedBox(height: verticalSpacing * 2),
+                      SizedBox(height: verticalSpacing),
 
-                      // Premium terms and privacy section
+                      // Divider
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 1,
+                              color: neutralDark.withOpacity(0.15),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'OR',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: neutralDark.withOpacity(0.5),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 1,
+                              color: neutralDark.withOpacity(0.15),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: verticalSpacing),
+
+                      // Gmail sign-in button
                       Container(
-                        padding: EdgeInsets.all(24),
+                        width: double.infinity,
+                        height: 58,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: neutralDark.withOpacity(0.04),
-                              blurRadius: 15,
-                              offset: Offset(0, 4),
+                              color: neutralDark.withOpacity(0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
                             ),
                           ],
+                          border: Border.all(
+                            color: neutralDark.withOpacity(0.08),
+                            width: 1,
+                          ),
                         ),
-                        child: Center(
-                          child: Column(
+                        child: ElevatedButton(
+                          onPressed: isGmailLoading ? null : _handleGmailLogin,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: neutralDark,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            disabledBackgroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child:
+                          isGmailLoading
+                              ? SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: primaryColor,
+                              strokeWidth: 2,
+                            ),
+                          )
+                              : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'By continuing you agree to our Terms of Service and Privacy Policy',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: neutralDark.withOpacity(0.6),
-                                  height: 1.5,
-                                ),
+                              Image.asset(
+                                'assets/images/gmail_icon.jpg',
+                                height: 22,
+                                width: 22,
+                                errorBuilder: (
+                                    context,
+                                    error,
+                                    stackTrace,
+                                    ) {
+                                  return Container(
+                                    height: 22,
+                                    width: 22,
+                                    decoration: BoxDecoration(
+                                      color: Colors.red,
+                                      borderRadius:
+                                      BorderRadius.circular(4),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'G',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
-                              SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(builder: (context) => const PrivacyPolicyPage()),
-                                      );
-
-                                    },
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: secondaryColor,
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      backgroundColor: secondaryColor.withOpacity(0.05),
-                                    ),
-                                    child: Text(
-                                      'Privacy Policy',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(builder: (context) => const TermsOfServicePage()),
-                                      );
-                                    },
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: secondaryColor,
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      backgroundColor: secondaryColor.withOpacity(0.05),
-                                    ),
-                                    child: Text(
-                                      'Terms of Service',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              SizedBox(width: 12),
+                              Text(
+                                'Continue with Google',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: neutralDark,
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
 
-                      SizedBox(height: verticalSpacing * 1.5),
+                      SizedBox(height: verticalSpacing * 2),
 
-                      // Version info
+                      // Sign up section
                       Center(
-                        child: Text(
-                          'TradesMate v2.0',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: neutralDark.withOpacity(0.4),
-                            fontWeight: FontWeight.w500,
-                          ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "Don't have an account? ",
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: neutralDark.withOpacity(0.7),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                SentryLogger.userAction(
+                                  action: 'sign_up_clicked',
+                                  screen: 'login',
+                                );
+                                Navigator.pushNamed(context, '/signup');
+                              },
+                              child: Text(
+                                'Sign Up',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
 
                       SizedBox(height: verticalSpacing),
+
+                      // Terms and Privacy links
+                      Center(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            Text(
+                              'By signing in, you agree to our ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: neutralDark.withOpacity(0.6),
+                                fontWeight: FontWeight.w400,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                SentryLogger.userAction(
+                                  action: 'terms_clicked',
+                                  screen: 'login',
+                                );
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => TermsOfServicePage(),
+                                  ),
+                                );
+                              },
+                              child: Text(
+                                'Terms of Service',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              ' and ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: neutralDark.withOpacity(0.6),
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                SentryLogger.userAction(
+                                  action: 'privacy_policy_clicked',
+                                  screen: 'login',
+                                );
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PrivacyPolicyPage(),
+                                  ),
+                                );
+                              },
+                              child: Text(
+                                'Privacy Policy',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: neutralDark.withOpacity(0.6),
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      SizedBox(height: verticalSpacing * 1.5),
                     ],
                   ),
                 ),

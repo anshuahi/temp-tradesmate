@@ -53,6 +53,8 @@ dependencies:
   animate_do: ^3.0.2   # For elegant fade and slide animations
   lottie: ^2.3.2
   dropdown_button2:
+  get_it:
+
 
 
 
@@ -66,6 +68,10 @@ dependencies:
   open_file: ^3.3.2
   printing: ^5.11.1
   permission_handler: ^11.0.1
+  sentry_flutter:
+  sentry_logging:
+  logging:
+  logger:
 
 dev_dependencies:
   flutter_test:
