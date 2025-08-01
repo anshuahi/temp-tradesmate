@@ -3,13 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/components/ProfilePage.dart';
-import 'package:tradesmate_flutter/models/user.dart';
+
 import 'package:tradesmate_flutter/pages/estimate.dart';
 import 'package:tradesmate_flutter/pages/invoice.dart';
 import 'package:tradesmate_flutter/pages/job_page.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
 import '../auth/Login.dart';
+import '../models/user.dart';
 import '../pages/Add_customer.dart';
 // import '../pages/Payment.dart';
 import '../pages/active_agent.dart';
@@ -18,6 +19,7 @@ import '../pages/billingpage.dart';
 import '../pages/customers.dart';
 import '../pages/emailpage.dart';
 
+import '../pages/notification.dart';
 import '../pages/setting_page.dart';
 import '../pages/total_call.dart';
 
@@ -302,38 +304,7 @@ class DashboardPage extends StatelessWidget {
               Row(
                 children: [
                   // Notification Icon with Badge
-                  Container(
-                    height: 36, // Reduced size
-                    width: 36, // Reduced size
-                    margin: const EdgeInsets.only(right: 10), // Reduced margin
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(10), // Reduced radius
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(
-                          Icons.notifications_outlined,
-                          color: Colors.white,
-                          size: 18, // Reduced icon size
-                        ),
-                        Positioned(
-                          top: 8, // Adjusted position
-                          right: 8, // Adjusted position
-                          child: Container(
-                            height: 8, // Reduced size
-                            width: 8, // Reduced size
-                            decoration: const BoxDecoration(
-                              color: Colors.redAccent,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
+                  IntegratedNotificationWidget(), // Just this one line!
                   // Profile Picture
                   Material(
                     color: Colors.transparent,
@@ -412,7 +383,7 @@ class DashboardPage extends StatelessWidget {
     final calls = UserService().getAllCall?.calls ?? [];
 
     // Calculate job stats
-    int pendingJobs = jobs.where((job) => job.status == 'SCHEDULED' || job.status == 'IN_PROGRESS' || job.status == 'IN_REVIEW').length;
+    int pendingJobs = jobs.where((job) => job?.status == 'SCHEDULED' || job?.status == 'IN_PROGRESS' || job.status == 'IN_REVIEW').length;
 
     // Get current date to filter calls for today
     final now = DateTime.now();
@@ -422,7 +393,7 @@ class DashboardPage extends StatelessWidget {
     // Filter calls made today
     int callsToday = calls.where((call) {
       try {
-        final callDate = DateTime.fromMillisecondsSinceEpoch(int.parse(call.startTimestamp));
+        final callDate = DateTime.fromMillisecondsSinceEpoch(int.parse(call!. startTimestamp));
         return callDate.isAfter(today.subtract(Duration(seconds: 1))) &&
             callDate.isBefore(tomorrow);
       } catch (e) {
@@ -462,7 +433,7 @@ class DashboardPage extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => JobsPage(),
+                    builder: (context) => JobsPage(initialTabIndex: 1), // 1 = Pending tab
                   ),
                 );
               },

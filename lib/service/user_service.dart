@@ -1,15 +1,23 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/api-integration/get-all-calls.dart';
-import 'package:tradesmate_flutter/models/all-calls.dart';
-import 'package:tradesmate_flutter/models/customer.dart';
-import 'package:tradesmate_flutter/models/job.dart';
-import 'package:tradesmate_flutter/models/user.dart';
-import 'package:tradesmate_flutter/models/technician.dart';
-import 'package:tradesmate_flutter/models/estimate.dart';
-import 'package:tradesmate_flutter/models/invoice.dart';
+
 import 'package:tradesmate_flutter/api-integration/get-jobs.dart';
 import 'package:tradesmate_flutter/api-integration/get-customer-details.dart';
+
+import '../models/all-calls.dart';
+import '../models/customer.dart';
+import '../models/estimate.dart';
+import '../models/invoice.dart';
+import '../models/job.dart';
+import '../models/technician.dart';
+import '../models/user.dart';
+
+
 
 class UserService {
   static final UserService _instance = UserService._internal();
@@ -22,13 +30,15 @@ class UserService {
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
   Map<int, String> jobIds = {};   // map to store job id's
-  Map<int, String> customerIds = {}; // mpa to store customer id's
+  Map<int, String> customerIds = {}; // map to store customer id's
   String agentId = "";
   bool _isLoggedIn = false;
+  String? _deviceToken;
 
   // Keys for SharedPreferences
   static const String _userDataKey = 'user_data';
   static const String _isLoggedInKey = 'is_logged_in';
+  static const String _deviceTokenKey = 'device_token';
 
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -52,6 +62,67 @@ class UserService {
   // Initialize the service - call this in main.dart
   Future<void> initialize() async {
     await _loadUserState();
+    await _initDeviceToken();
+  }
+
+  // Device token initialization
+  Future<void> _initDeviceToken() async {
+    try {
+      // First check if we already have a device token
+      final prefs = await SharedPreferences.getInstance();
+      String? existingToken = prefs.getString(_deviceTokenKey);
+      if (existingToken != null) {
+        _deviceToken = existingToken;
+        return;
+      }
+
+      // Generate a new device token based on device information
+      final deviceInfo = DeviceInfoPlugin();
+      PackageInfo packageInfo = await PackageInfo.fromPlatform();
+      String deviceId = '';
+      String deviceModel = '';
+      String osVersion = '';
+      String appVersion = packageInfo.version;
+
+      if (Platform.isAndroid) {
+        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        deviceId = androidInfo.id;
+        deviceModel = androidInfo.model;
+        osVersion = androidInfo.version.release;
+      } else if (Platform.isIOS) {
+        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        deviceId = iosInfo.identifierForVendor ?? '';
+        deviceModel = iosInfo.model ?? '';
+        osVersion = iosInfo.systemVersion ?? '';
+      } else {
+        // Fallback for web or other platforms
+        deviceId = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
+        deviceModel = 'unknown';
+        osVersion = 'unknown';
+      }
+
+      // Create a unique device identifier that can be used as a token
+      final tokenData = {
+        'deviceId': deviceId,
+        'model': deviceModel,
+        'osVersion': osVersion,
+        'appVersion': appVersion,
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      };
+
+      _deviceToken = base64Encode(utf8.encode(json.encode(tokenData)));
+
+      // Save the token for future use
+      await prefs.setString(_deviceTokenKey, _deviceToken!);
+      print('Device Token generated: ${_deviceToken!.substring(0, 20)}...');
+    } catch (e) {
+      print('Error generating device token: $e');
+      // Fallback to a basic token if there's an error
+      _deviceToken = 'device_${DateTime.now().millisecondsSinceEpoch}';
+      // Save the fallback token
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_deviceTokenKey, _deviceToken!);
+    }
   }
 
   // Check if user is logged in
@@ -133,10 +204,11 @@ class UserService {
     allJobs = List.empty();
     upcomingSceduledJobs = List.empty();
 
-    // Clear from SharedPreferences
+    // Clear from SharedPreferences (but keep device token)
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userDataKey);
     await prefs.setBool(_isLoggedInKey, false);
+    // Note: We don't remove the device token on logout as it should persist
   }
 
   // Set user data with persistence
@@ -161,6 +233,7 @@ class UserService {
 
   User? get getUser => user;
   bool get isLoggedIn => _isLoggedIn;
+  String? get deviceToken => _deviceToken;
 
   void setAllCalls(AllCall allCalls) {
     allCall = allCalls;
@@ -303,7 +376,6 @@ class UserService {
 
     allInvoices.removeWhere((invoice) => invoice.id == invoiceId);
   }
-
 
   List<Customer> get getCustomers => allCustomers;
   List<Estimate> get getEstimates => allEstimates;

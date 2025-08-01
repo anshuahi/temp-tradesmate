@@ -2,7 +2,9 @@
 
 // import 'package:tradesmate_flutter_flutter/models/call.dart';
 
-import 'package:tradesmate_flutter/models/call.dart';
+
+
+import 'call.dart';
 
 class AllCall {
   List<Call> calls;

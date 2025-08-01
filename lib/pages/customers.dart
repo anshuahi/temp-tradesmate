@@ -68,6 +68,38 @@ class _CustomersPageState extends State<CustomersPage> {
       throw 'Could not launch $launchUri';
     }
   }
+  Future<void> _sendMessage(String phoneNumber) async {
+    final Uri smsUri = Uri(
+      scheme: 'sms',
+      path: phoneNumber,
+      // Optionally add a pre-filled message
+      // queryParameters: {'body': 'Hello, this is a message from [Your App Name]'},
+    );
+
+    try {
+      if (await canLaunchUrl(smsUri)) {
+        await launchUrl(smsUri);
+      } else {
+        // Handle the case where SMS is not available
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not open messaging app'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      // Handle any errors
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error opening messaging app: $e'),
+          ),
+        );
+      }
+    }
+  }
 
   // Function to navigate to edit customer page
   void _navigateToEditCustomer(Customer customer) {
@@ -86,6 +118,7 @@ class _CustomersPageState extends State<CustomersPage> {
       }
     });
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -709,10 +742,11 @@ class _CustomersPageState extends State<CustomersPage> {
                       isDarkMode,
                           () {
                         // Message action
+                        _sendMessage(customer.phone);
                       },
                     ),
                   ],
-                ),
+                )
               ],
             ),
           ),
@@ -1086,30 +1120,30 @@ class _CustomersPageState extends State<CustomersPage> {
           textColor,
         ),
         const SizedBox(height: 24),
-        Text(
-          'Recent Activity',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: textColor,
-          ),
-        ),
+        // Text(
+        //   'Recent Activity',
+        //   style: GoogleFonts.poppins(
+        //     fontSize: 16,
+        //     fontWeight: FontWeight.w600,
+        //     color: textColor,
+        //   ),
+        // ),
         const SizedBox(height: 12),
-        _buildActivityItem(
-          'Invoice sent',
-          'Yesterday at 2:30 PM',
-          LucideIcons.fileText,
-          _primaryColor,
-          isDarkMode,
-        ),
-        const SizedBox(height: 12),
-        _buildActivityItem(
-          'Phone call',
-          'Jan 15, 2023 at 10:45 AM',
-          LucideIcons.phoneCall,
-          _callColor,
-          isDarkMode,
-        ),
+        // _buildActivityItem(
+        //   'Invoice sent',
+        //   'Yesterday at 2:30 PM',
+        //   LucideIcons.fileText,
+        //   _primaryColor,
+        //   isDarkMode,
+        // ),
+        // const SizedBox(height: 12),
+        // _buildActivityItem(
+        //   'Phone call',
+        //   'Jan 15, 2023 at 10:45 AM',
+        //   LucideIcons.phoneCall,
+        //   _callColor,
+        //   isDarkMode,
+        // ),
       ],
     );
   }

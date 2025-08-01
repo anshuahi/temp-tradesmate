@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import 'package:tradesmate_flutter/pages/privacy%20and%20policy.dart';
+
+import '../provider/language_provider.dart';
+import '../shared/ widgets/language_dropdown_widget.dart';
+import '../utils/app_localizations.dart';
+
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -11,11 +19,12 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool _notificationsEnabled = true;
   bool _emailUpdatesEnabled = true;
-  String _selectedLanguage = 'English';
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final languageProvider = Provider.of<LanguageProvider>(context);
+    final currentLanguage = languageProvider.currentLanguage.code;
 
     return Scaffold(
       backgroundColor: isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
@@ -23,7 +32,7 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: isDarkMode ? const Color(0xFF1E1E2E) : Colors.white,
         elevation: 0,
         title: Text(
-          'Settings',
+          AppLocalizations.translate('settings', currentLanguage),
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -47,12 +56,12 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 20),
 
               // Notifications Section
-              _buildSectionTitle(context, 'Notifications'),
+              _buildSectionTitle(context, AppLocalizations.translate('notifications', currentLanguage)),
               const SizedBox(height: 12),
               _buildSettingToggle(
                 context,
-                'Push Notifications',
-                'Receive alerts and updates on your device',
+                AppLocalizations.translate('push_notifications', currentLanguage),
+                AppLocalizations.translate('push_notifications_desc', currentLanguage),
                 Icons.notifications_outlined,
                 const Color(0xFF6366F1),
                 _notificationsEnabled,
@@ -60,12 +69,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   setState(() {
                     _notificationsEnabled = value;
                   });
+
+                  // Show feedback
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(value
+                          ? AppLocalizations.translate('push_notifications_enabled', currentLanguage)
+                          : AppLocalizations.translate('push_notifications_disabled', currentLanguage)),
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: const Color(0xFF6366F1),
+                    ),
+                  );
                 },
               ),
               _buildSettingToggle(
                 context,
-                'Email Updates',
-                'Receive emails about account activity',
+                AppLocalizations.translate('email_updates', currentLanguage),
+                AppLocalizations.translate('email_updates_desc', currentLanguage),
                 Icons.email_outlined,
                 const Color(0xFF10B981),
                 _emailUpdatesEnabled,
@@ -73,47 +93,60 @@ class _SettingsPageState extends State<SettingsPage> {
                   setState(() {
                     _emailUpdatesEnabled = value;
                   });
+
+                  // Show feedback
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(value
+                          ? AppLocalizations.translate('email_updates_enabled', currentLanguage)
+                          : AppLocalizations.translate('email_updates_disabled', currentLanguage)),
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: const Color(0xFF10B981),
+                    ),
+                  );
                 },
               ),
 
               const SizedBox(height: 24),
 
               // Language Section
-              _buildSectionTitle(context, 'Language'),
+              _buildSectionTitle(context, AppLocalizations.translate('language', currentLanguage)),
               const SizedBox(height: 12),
-              _buildLanguageSelector(context),
+              _buildLanguageSection(context, isDarkMode),
 
               const SizedBox(height: 24),
 
               // Security Section
-              _buildSectionTitle(context, 'Security'),
+              _buildSectionTitle(context, AppLocalizations.translate('security', currentLanguage)),
               const SizedBox(height: 12),
               _buildActionCard(
                 context,
-                'Change Password',
-                'Update your account password',
+                AppLocalizations.translate('change_password', currentLanguage),
+                AppLocalizations.translate('change_password_desc', currentLanguage),
                 Icons.lock_outline,
                 const Color(0xFFEF4444),
                     () {
                   // Navigate to change password screen
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Change Password feature coming soon!'),
+                      content: Text(AppLocalizations.translate('change_password_coming_soon', currentLanguage)),
+                      backgroundColor: const Color(0xFFEF4444),
                     ),
                   );
                 },
               ),
               _buildActionCard(
                 context,
-                'Two-Factor Authentication',
-                'Add an extra layer of security',
+                AppLocalizations.translate('two_factor_auth', currentLanguage),
+                AppLocalizations.translate('two_factor_auth_desc', currentLanguage),
                 Icons.security_outlined,
                 const Color(0xFFF59E0B),
                     () {
                   // Navigate to 2FA screen
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Two-Factor Authentication coming soon!'),
+                      content: Text(AppLocalizations.translate('two_factor_auth_coming_soon', currentLanguage)),
+                      backgroundColor: const Color(0xFFF59E0B),
                     ),
                   );
                 },
@@ -122,34 +155,44 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 24),
 
               // Privacy Section
-              _buildSectionTitle(context, 'Privacy'),
+              _buildSectionTitle(context, AppLocalizations.translate('privacy', currentLanguage)),
               const SizedBox(height: 12),
               _buildActionCard(
                 context,
-                'Privacy Policy',
-                'Read our privacy policy',
+                AppLocalizations.translate('privacy_policy', currentLanguage),
+                AppLocalizations.translate('privacy_policy_desc', currentLanguage),
                 Icons.policy_outlined,
                 const Color(0xFF64748B),
                     () {
-                  // Show privacy policy
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Privacy Policy coming soon!'),
+                  Navigator.push(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                      const PrivacyPolicyPage(),
+                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                        return SlideTransition(
+                          position: animation.drive(
+                            Tween(begin: const Offset(1.0, 0.0), end: Offset.zero),
+                          ),
+                          child: child,
+                        );
+                      },
                     ),
                   );
                 },
               ),
               _buildActionCard(
                 context,
-                'Data & Storage',
-                'Manage app data and storage usage',
+                AppLocalizations.translate('data_storage', currentLanguage),
+                AppLocalizations.translate('data_storage_desc', currentLanguage),
                 Icons.storage_outlined,
                 const Color(0xFF8B5CF6),
                     () {
                   // Navigate to data & storage screen
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Data & Storage management coming soon!'),
+                      content: Text(AppLocalizations.translate('data_storage_coming_soon', currentLanguage)),
+                      backgroundColor: const Color(0xFF8B5CF6),
                     ),
                   );
                 },
@@ -255,10 +298,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _buildLanguageSelector(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final languages = ['English', 'Spanish', 'French', 'German', 'Chinese'];
-
+  Widget _buildLanguageSection(BuildContext context, bool isDarkMode) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
@@ -292,53 +332,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Text(
-                  'App Language',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
+                Consumer<LanguageProvider>(
+                  builder: (context, languageProvider, child) {
+                    return Text(
+                      AppLocalizations.translate('app_language', languageProvider.currentLanguage.code),
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: isDarkMode ? const Color(0xFF2D2D44) : const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDarkMode ? Colors.white12 : Colors.black12,
-                  width: 1,
-                ),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  value: _selectedLanguage,
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                  iconSize: 24,
-                  elevation: 16,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                  dropdownColor: isDarkMode ? const Color(0xFF2D2D44) : Colors.white,
-                  onChanged: (String? newValue) {
-                    setState(() {
-                      _selectedLanguage = newValue!;
-                    });
-                  },
-                  items: languages.map<DropdownMenuItem<String>>((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(value),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
+
+            // Use the new LanguageDropdownWidget
+            LanguageDropdownWidget(isDarkMode: isDarkMode),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:tradesmate_flutter/models/technician.dart';
 import 'package:tradesmate_flutter/service/user_service.dart';
 
@@ -39,10 +40,29 @@ class TechnicianService {
         return []; // Return empty list instead of null
       } else {
         print('Error response: ${response.statusCode} - ${response.body}');
+        // Log non-200 status codes to Sentry
+        await Sentry.captureMessage(
+          'getAllTechnicians API returned non-200 status code: ${response.statusCode}',
+          level: SentryLevel.warning,
+        );
         return []; // Return empty list
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       print('Error fetching technicians: $e');
+      // Capture exception with context to Sentry
+      await Sentry.captureException(
+        e,
+        stackTrace: stackTrace,
+        withScope: (scope) {
+          scope.setTag('function', 'getAllTechnicians');
+          scope.setTag('agent_id', agentId);
+          scope.setTag('url', url.toString());
+          scope.setExtra('request_details', {
+            'agent_id': agentId,
+            'url': url.toString(),
+          });
+        },
+      );
       return []; // Return empty list
     }
   }
@@ -76,10 +96,31 @@ class TechnicianService {
         UserService().addTechnician(newTechnician);
         return true;
       } else {
+        // Log non-201 status codes to Sentry
+        await Sentry.captureMessage(
+          'addTechnician API returned non-201 status code: ${response.statusCode}',
+          level: SentryLevel.warning,
+        );
         return false;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       print('Error adding technician: $e');
+      // Capture exception with context to Sentry
+      await Sentry.captureException(
+        e,
+        stackTrace: stackTrace,
+        withScope: (scope) {
+          scope.setTag('function', 'addTechnician');
+          scope.setTag('technician_id', technician.id ?? 'unknown');
+          scope.setTag('url', url.toString());
+          scope.setExtra('request_details', {
+            'technician_id': technician.id,
+            'technician_name': technician.name,
+            'technician_data': technicianData,
+            'url': url.toString(),
+          });
+        },
+      );
       return false;
     }
   }
@@ -95,6 +136,10 @@ class TechnicianService {
     required double hourlyRate,
   }) async {
     if (technicianId == null || technicianId.isEmpty) {
+      await Sentry.captureMessage(
+        'updateTechnician called with null or empty technicianId',
+        level: SentryLevel.warning,
+      );
       return false;
     }
 
@@ -125,9 +170,29 @@ class TechnicianService {
         UserService().updateTechniciansDetails(technicianId, updatedTechnician);
         return true;
       } else {
+        // Log non-200 status codes to Sentry
+        await Sentry.captureMessage(
+          'updateTechnician API returned non-200 status code: ${response.statusCode}',
+          level: SentryLevel.warning,
+        );
         return false;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Capture exception with context to Sentry
+      await Sentry.captureException(
+        e,
+        stackTrace: stackTrace,
+        withScope: (scope) {
+          scope.setTag('function', 'updateTechnician');
+          scope.setTag('technician_id', technicianId);
+          scope.setTag('url', url.toString());
+          scope.setExtra('request_details', {
+            'technician_id': technicianId,
+            'update_data': updateData,
+            'url': url.toString(),
+          });
+        },
+      );
       return false;
     }
   }
@@ -138,6 +203,10 @@ class TechnicianService {
     final technicianId = technician.id;
 
     if (technicianId == null || technicianId.isEmpty) {
+      await Sentry.captureMessage(
+        'deleteTechnicianByIndex called with technician having null or empty ID at index $index',
+        level: SentryLevel.warning,
+      );
       return false;
     }
 
@@ -160,9 +229,28 @@ class TechnicianService {
         UserService().removeTechnician(technicianId);
         return true;
       } else {
+        // Log non-200 status codes to Sentry
+        await Sentry.captureMessage(
+          'deleteTechnician API returned non-200 status code: ${response.statusCode}',
+          level: SentryLevel.warning,
+        );
         return false;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Capture exception with context to Sentry
+      await Sentry.captureException(
+        e,
+        stackTrace: stackTrace,
+        withScope: (scope) {
+          scope.setTag('function', 'deleteTechnician');
+          scope.setTag('technician_id', technicianId);
+          scope.setTag('url', url.toString());
+          scope.setExtra('request_details', {
+            'technician_id': technicianId,
+            'url': url.toString(),
+          });
+        },
+      );
       return false;
     }
   }

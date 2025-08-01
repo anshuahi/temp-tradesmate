@@ -9,8 +9,140 @@ enum LogLevel {
   fatal,
 }
 
+enum Environment {
+  development,
+  staging,
+  production,
+}
+
 class SentryLogger {
   static const String _tag = 'SentryLogger';
+
+  // Environment configuration - set this based on your build configuration
+  static final Environment _currentEnvironment = kDebugMode
+      ? Environment.development
+      : Environment.production; // Change this based on your build flavors
+
+  // Environment-specific prefixes for highlighting
+  static const String _prodPrefix = '🟢[PROD]';
+  static const String _stagingPrefix = '🟡[STAGING]';
+  static const String _devPrefix = '🔵[DEV]';
+
+  // Production/Staging DSNs - replace with your actual DSNs
+  static const String _prodSentryDsn = 'https://your-prod-dsn@sentry.io/project-id';
+  static const String _stagingSentryDsn = 'https://your-staging-dsn@sentry.io/project-id';
+
+  // Getters for environment checking
+  static bool get isProduction => _currentEnvironment == Environment.production;
+  static bool get isStaging => _currentEnvironment == Environment.staging;
+  static bool get isDevelopment => _currentEnvironment == Environment.development;
+
+  static String get environmentName => _currentEnvironment.name.toUpperCase();
+  static String get environmentPrefix {
+    switch (_currentEnvironment) {
+      case Environment.production:
+        return _prodPrefix;
+      case Environment.staging:
+        return _stagingPrefix;
+      case Environment.development:
+        return _devPrefix;
+    }
+  }
+
+  // Initialize Sentry with environment-specific configuration
+  static Future<void> initializeSentry() async {
+    try {
+      final dsn = isProduction ? _prodSentryDsn : _stagingSentryDsn;
+
+      // Highlight initialization
+      _printHighlighted('=== SENTRY INITIALIZATION ===', LogLevel.info);
+      _printHighlighted('Environment: $environmentName', LogLevel.info);
+      _printHighlighted('DSN: ${dsn.substring(0, 20)}...', LogLevel.info);
+
+      await SentryFlutter.init(
+            (options) {
+          options.dsn = dsn;
+          options.environment = environmentName.toLowerCase();
+          options.debug = !isProduction;
+          options.enableAutoSessionTracking = true;
+          options.tracesSampleRate = isProduction ? 0.1 : 1.0;
+
+          // Add custom tags for environment
+          options.beforeSend = (event, hint) {
+            event.tags?.addAll({
+              'environment': environmentName.toLowerCase(),
+              'build_mode': kDebugMode ? 'debug' : 'release',
+            });
+            return event;
+          };
+        },
+      );
+
+      _printHighlighted('=== SENTRY INITIALIZED SUCCESSFULLY ===', LogLevel.info);
+
+    } catch (e, stackTrace) {
+      _printHighlighted('SENTRY INITIALIZATION FAILED: $e', LogLevel.error);
+      if (kDebugMode) {
+        debugPrint('StackTrace: $stackTrace');
+      }
+    }
+  }
+
+  // Production-specific logging (only logs in production)
+  static void production(
+      String message, {
+        String? tag,
+        Map<String, dynamic>? extra,
+        StackTrace? stackTrace,
+      }) {
+    if (isProduction) {
+      _log(
+        level: LogLevel.info,
+        message: message,
+        tag: tag ?? 'PROD_MAIN',
+        extra: extra,
+        stackTrace: stackTrace,
+        isHighlighted: true,
+      );
+    }
+  }
+
+  // Staging-specific logging (only logs in staging)
+  static void staging(
+      String message, {
+        String? tag,
+        Map<String, dynamic>? extra,
+        StackTrace? stackTrace,
+      }) {
+    if (isStaging) {
+      _log(
+        level: LogLevel.info,
+        message: message,
+        tag: tag ?? 'STAGING_MAIN',
+        extra: extra,
+        stackTrace: stackTrace,
+        isHighlighted: true,
+      );
+    }
+  }
+
+  // Main output logger - highlights important app flow
+  static void mainOutput(
+      String message, {
+        String? tag,
+        LogLevel level = LogLevel.info,
+        Map<String, dynamic>? extra,
+        StackTrace? stackTrace,
+      }) {
+    _log(
+      level: level,
+      message: message,
+      tag: tag ?? 'MAIN_OUTPUT',
+      extra: extra,
+      stackTrace: stackTrace,
+      isHighlighted: true,
+    );
+  }
 
   // Level 1: DEBUG - Development debugging, network requests, state changes
   static void debug(
@@ -98,7 +230,7 @@ class SentryLogger {
 
   // Specialized logging methods for common scenarios
 
-  // API Request logging
+  // API Request logging with environment awareness
   static void apiRequest({
     required String method,
     required String endpoint,
@@ -106,6 +238,9 @@ class SentryLogger {
     Map<String, String>? headers,
   }) {
     try {
+      // Highlight API requests in production
+      final shouldHighlight = isProduction && endpoint.contains('/api/');
+
       debug(
         'API Request: $method $endpoint',
         tag: 'API',
@@ -115,17 +250,21 @@ class SentryLogger {
           'params': params ?? {},
           'headers': _sanitizeHeaders(headers),
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
       );
+
+      if (shouldHighlight) {
+        _printHighlighted('API Request: $method $endpoint', LogLevel.info);
+      }
     } catch (e) {
-      // Fallback logging to prevent logger from breaking the app
       if (kDebugMode) {
         debugPrint('SentryLogger.apiRequest failed: $e');
       }
     }
   }
 
-  // API Response logging
+  // API Response logging with enhanced highlighting
   static void apiResponse({
     required String method,
     required String endpoint,
@@ -136,6 +275,7 @@ class SentryLogger {
     try {
       final isSuccess = statusCode >= 200 && statusCode < 300;
       final logLevel = isSuccess ? LogLevel.debug : LogLevel.error;
+      final shouldHighlight = isProduction || !isSuccess;
 
       _log(
         level: logLevel,
@@ -149,7 +289,9 @@ class SentryLogger {
           'duration_ms': duration?.inMilliseconds,
           'response_size': _getResponseSize(responseData),
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
+        isHighlighted: shouldHighlight,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -158,7 +300,7 @@ class SentryLogger {
     }
   }
 
-  // API Error logging
+  // API Error logging with critical highlighting
   static void apiError({
     required String method,
     required String endpoint,
@@ -180,8 +322,12 @@ class SentryLogger {
           'duration_ms': duration?.inMilliseconds,
           'error_type': error.runtimeType.toString(),
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
       );
+
+      // Always highlight API errors
+      _printHighlighted('🔴 API ERROR: $method $endpoint - $error', LogLevel.error);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('SentryLogger.apiError failed: $e');
@@ -189,7 +335,7 @@ class SentryLogger {
     }
   }
 
-  // User action logging
+  // User action logging with environment context
   static void userAction({
     required String action,
     String? screen,
@@ -204,8 +350,14 @@ class SentryLogger {
           'screen': screen ?? 'unknown',
           'context': context ?? {},
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
       );
+
+      // Highlight important user actions in production
+      if (isProduction && _isImportantAction(action)) {
+        _printHighlighted('User Action: $action', LogLevel.info);
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint('SentryLogger.userAction failed: $e');
@@ -228,6 +380,7 @@ class SentryLogger {
           'to': to,
           'params': params ?? {},
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
       );
     } catch (e) {
@@ -237,7 +390,7 @@ class SentryLogger {
     }
   }
 
-  // Authentication logging
+  // Authentication logging with enhanced security
   static void auth({
     required String action,
     bool success = true,
@@ -255,9 +408,11 @@ class SentryLogger {
           'action': action,
           'success': success,
           'error': error,
-          'context': context ?? {},
+          'context': _sanitizeAuthContext(context),
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
+        isHighlighted: true, // Always highlight auth events
       );
     } catch (e) {
       if (kDebugMode) {
@@ -266,14 +421,16 @@ class SentryLogger {
     }
   }
 
-  // Performance logging
+  // Performance logging with environment-specific thresholds
   static void performance({
     required String operation,
     required Duration duration,
     Map<String, dynamic>? metrics,
   }) {
     try {
-      final isSlowOperation = duration.inMilliseconds > 1000;
+      // Different thresholds for different environments
+      final slowThreshold = isProduction ? 2000 : 1000; // 2s for prod, 1s for others
+      final isSlowOperation = duration.inMilliseconds > slowThreshold;
       final logLevel = isSlowOperation ? LogLevel.warning : LogLevel.debug;
 
       _log(
@@ -284,9 +441,12 @@ class SentryLogger {
           'operation': operation,
           'duration_ms': duration.inMilliseconds,
           'is_slow': isSlowOperation,
+          'threshold_ms': slowThreshold,
           'metrics': metrics ?? {},
           'timestamp': DateTime.now().toIso8601String(),
+          'environment': environmentName,
         },
+        isHighlighted: isSlowOperation,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -295,7 +455,7 @@ class SentryLogger {
     }
   }
 
-  // Core logging method
+  // Core logging method with highlighting support
   static void _log({
     required LogLevel level,
     required String message,
@@ -303,34 +463,43 @@ class SentryLogger {
     dynamic exception,
     StackTrace? stackTrace,
     Map<String, dynamic>? extra,
+    bool isHighlighted = false,
   }) {
     try {
-      // Add to debug console in development
-      if (kDebugMode) {
-        final prefix = '[${level.name.toUpperCase()}]${tag != null ? '[$tag]' : ''}';
-        debugPrint('$prefix $message');
+      // Enhanced console output with environment highlighting
+      if (kDebugMode || isHighlighted) {
+        _printHighlighted(message, level, tag: tag);
+
         if (exception != null) {
-          debugPrint('Exception: $exception');
+          _printHighlighted('Exception: $exception', LogLevel.error);
         }
         if (stackTrace != null && level.index >= LogLevel.error.index) {
-          debugPrint('StackTrace: $stackTrace');
+          _printHighlighted('StackTrace: $stackTrace', LogLevel.error);
         }
       }
 
-      // Send to Sentry based on level
+      // Send to Sentry based on level and environment
       final sentryLevel = _mapToSentryLevel(level);
+
+      // Add environment info to extras
+      final enhancedExtra = <String, dynamic>{
+        'environment': environmentName,
+        'build_mode': kDebugMode ? 'debug' : 'release',
+        'highlighted': isHighlighted,
+        ...(_sanitizeExtras(extra) ?? {}),
+      };
 
       // Add breadcrumb for all levels
       Sentry.addBreadcrumb(Breadcrumb(
         message: message,
         category: tag ?? _tag,
         level: sentryLevel,
-        data: _sanitizeExtras(extra),
+        data: enhancedExtra,
         timestamp: DateTime.now(),
       ));
 
-      // Send events for warning level and above
-      if (level.index >= LogLevel.warning.index) {
+      // Send events for warning level and above, or if explicitly highlighted
+      if (level.index >= LogLevel.warning.index || (isHighlighted && isProduction)) {
         if (exception != null) {
           Sentry.captureException(
             exception,
@@ -338,8 +507,10 @@ class SentryLogger {
             withScope: (scope) {
               scope.level = sentryLevel;
               scope.setTag('log_level', level.name);
+              scope.setTag('environment', environmentName);
+              scope.setTag('highlighted', isHighlighted.toString());
               if (tag != null) scope.setTag('component', tag);
-              _setExtrasToScope(scope, extra);
+              _setExtrasToScope(scope, enhancedExtra);
             },
           );
         } else {
@@ -348,19 +519,69 @@ class SentryLogger {
             level: sentryLevel,
             withScope: (scope) {
               scope.setTag('log_level', level.name);
+              scope.setTag('environment', environmentName);
+              scope.setTag('highlighted', isHighlighted.toString());
               if (tag != null) scope.setTag('component', tag);
-              _setExtrasToScope(scope, extra);
+              _setExtrasToScope(scope, enhancedExtra);
             },
           );
         }
       }
     } catch (e) {
-      // Fallback to prevent logger from breaking the app
       if (kDebugMode) {
         debugPrint('SentryLogger._log failed: $e');
         debugPrint('Original message: $message');
       }
     }
+  }
+
+  // Enhanced printing with environment highlighting
+  static void _printHighlighted(String message, LogLevel level, {String? tag}) {
+    final timestamp = DateTime.now().toIso8601String().substring(11, 19);
+    final levelPrefix = '[${level.name.toUpperCase()}]';
+    final tagPrefix = tag != null ? '[$tag]' : '';
+    final envPrefix = environmentPrefix;
+
+    // Different formatting based on level and environment
+    String output;
+    if (level.index >= LogLevel.error.index) {
+      output = '🔴 $envPrefix$levelPrefix$tagPrefix [$timestamp] $message';
+    } else if (level.index >= LogLevel.warning.index) {
+      output = '🟠 $envPrefix$levelPrefix$tagPrefix [$timestamp] $message';
+    } else if (isProduction) {
+      output = '✅ $envPrefix$levelPrefix$tagPrefix [$timestamp] $message';
+    } else {
+      output = '$envPrefix$levelPrefix$tagPrefix [$timestamp] $message';
+    }
+
+    debugPrint(output);
+  }
+
+  // Helper method to check if an action is important
+  static bool _isImportantAction(String action) {
+    const importantActions = [
+      'login', 'logout', 'signup', 'purchase', 'payment',
+      'order', 'checkout', 'profile_update', 'password_change'
+    ];
+    return importantActions.any((important) =>
+        action.toLowerCase().contains(important));
+  }
+
+  // Helper method to sanitize auth context
+  static Map<String, dynamic>? _sanitizeAuthContext(Map<String, dynamic>? context) {
+    if (context == null) return null;
+
+    final sanitized = <String, dynamic>{};
+    context.forEach((key, value) {
+      if (key.toLowerCase().contains('password') ||
+          key.toLowerCase().contains('token') ||
+          key.toLowerCase().contains('secret')) {
+        sanitized[key] = '[REDACTED]';
+      } else {
+        sanitized[key] = value;
+      }
+    });
+    return sanitized;
   }
 
   static SentryLevel _mapToSentryLevel(LogLevel level) {
@@ -384,7 +605,6 @@ class SentryLogger {
 
     final sanitized = <String, String>{};
     headers.forEach((key, value) {
-      // Don't log sensitive headers
       if (key.toLowerCase().contains('authorization') ||
           key.toLowerCase().contains('cookie') ||
           key.toLowerCase().contains('token')) {
@@ -411,7 +631,6 @@ class SentryLogger {
     final sanitized = <String, dynamic>{};
     extra.forEach((key, value) {
       try {
-        // Convert complex objects to strings to avoid serialization issues
         if (value is String || value is num || value is bool || value == null) {
           sanitized[key] = value;
         } else if (value is List || value is Map) {
@@ -445,7 +664,7 @@ class SentryLogger {
   }
 }
 
-// Helper class for timing operations
+// Enhanced TimedOperation class with environment awareness
 class TimedOperation {
   final String operation;
   final String? tag;

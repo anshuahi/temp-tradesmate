@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:tradesmate_flutter/api-integration/login-api.dart';
+
 import 'package:tradesmate_flutter/service/user_service.dart';
 import 'package:tradesmate_flutter/components/HomePage.dart';
 
 import '../pages/privacy and policy.dart';
 import '../pages/terms_of_service_page.dart';
 import '../sentry/sentry_logger.dart';
+import '../LOGIN/login-api.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

@@ -9,7 +9,9 @@ import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:tradesmate_flutter/pages/estimate.dart'; // Import the EstimatePage for EstimateItem
 import 'package:permission_handler/permission_handler.dart';
-import 'package:tradesmate_flutter/models/estimate.dart';
+
+import '../models/estimate.dart';
+
 
 class EstimatePdfGenerator {
   final String customerName;

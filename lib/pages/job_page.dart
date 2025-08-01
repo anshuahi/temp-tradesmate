@@ -10,7 +10,8 @@ import 'package:intl/intl.dart';
 import '../components/HomePage.dart';
 
 class JobsPage extends StatefulWidget {
-  const JobsPage({Key? key}) : super(key: key);
+  final int? initialTabIndex;
+  const JobsPage({Key? key, this.initialTabIndex}) : super(key: key);
 
   @override
   State<JobsPage> createState() => _JobsPageState();
@@ -41,7 +42,11 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController = TabController(
+      length: _tabs.length,
+      vsync: this,
+      initialIndex: widget.initialTabIndex ?? 0,
+    );
     _tabController.addListener(_handleTabSelection);
     _loadJobs();
   }
@@ -76,7 +81,7 @@ class _JobsPageState extends State<JobsPage> with SingleTickerProviderStateMixin
       await Future.delayed(Duration(milliseconds: 800));
       jobs = UserService().getJobs;
     } catch (e) {
-      _showErrorSnackBar('Failed to load jobs: $e');
+      print('Failed to load jobs: $e');
     } finally {
       setState(() {
         _isLoading = false;
