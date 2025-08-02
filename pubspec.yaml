@@ -58,7 +58,16 @@ dependencies:
   device_info_plus:
   package_info_plus:
   provider: ^6.1.1
-
+  firebase_analytics:
+  firebase_core:
+  firebase_crashlytics:
+  firebase_messaging:
+  firebase_performance:
+  flutter_bloc: ^8.1.2
+  dio:
+  equatable:
+  flutter_gen:
+  pull_to_refresh: ^2.0.0
 
 
 
