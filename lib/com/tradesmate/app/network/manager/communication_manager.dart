@@ -126,7 +126,6 @@ class CommunicationManager {
           response = await dioClient.post(
             apiEndPoint,
             queryParameters: clearQueryParams ? null : queryParams,
-            // queryParameters: queryParams,
             data: params,
             cancelToken: cancelToken,
           );

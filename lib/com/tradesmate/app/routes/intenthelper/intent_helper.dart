@@ -14,3 +14,15 @@ goToLoginPagePage({dynamic arguments}) {
 goToHomePage({dynamic arguments}) {
   Navigator.pushNamed(App.context!, AppRoute.routeHome, arguments: arguments);
 }
+
+goToAddCustomerPage({dynamic arguments}) {
+  Navigator.pushNamed(
+    App.context!,
+    AppRoute.routeAddCustomer,
+    arguments: arguments,
+  );
+}
+
+void goToPreviousPage() {
+  Navigator.pop(App.context!);
+}

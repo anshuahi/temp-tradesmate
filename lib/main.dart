@@ -4,18 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/firebase_options.dart';
 
+import 'com/tradesmate/app/app_constants/app.dart';
 import 'com/tradesmate/app/auth/Login.dart';
 import 'com/tradesmate/app/components/HomePage.dart';
 import 'com/tradesmate/app/config/global_config.dart';
+import 'com/tradesmate/app/environment/manager/environment_manager.dart';
+import 'com/tradesmate/app/network/manager/communication_manager.dart';
 import 'com/tradesmate/app/notifications/firebase_push_notifications.dart';
 import 'com/tradesmate/app/pages/splash_screen.dart';
+import 'com/tradesmate/app/preference/preference_manager.dart';
+import 'com/tradesmate/app/preference/preference_manager_impl.dart';
+import 'com/tradesmate/app/preference/preference_methods.dart';
+import 'com/tradesmate/app/preference/preference_methods_impl.dart';
 import 'com/tradesmate/app/provider/language_provider.dart';
+import 'com/tradesmate/app/routes/app_route.dart';
 import 'com/tradesmate/app/service/user_service.dart';
 import 'com/tradesmate/app/theme/app_theme.dart';
 
 final getItInstance = GetIt.instance;
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   GlobalConfig.allowEnvChange = kDebugMode;
   await SentryFlutter.init(
@@ -35,7 +45,6 @@ Future<void> main() async {
     },
     appRunner: () async {
       WidgetsFlutterBinding.ensureInitialized();
-
       FlutterError.onError = (FlutterErrorDetails details) {
         Sentry.captureException(
           details.exception,
@@ -60,6 +69,7 @@ Future<void> main() async {
           'user_service_init',
         );
         await UserService().initialize();
+        await init();
         await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform,
         );
@@ -91,6 +101,7 @@ class MyApp extends StatelessWidget {
       child: Consumer<LanguageProvider>(
         builder: (context, languageProvider, child) {
           return MaterialApp(
+            navigatorKey: navigatorKey,
             debugShowCheckedModeBanner: false,
             title: 'TradesMate',
             locale: languageProvider.locale,
@@ -108,12 +119,14 @@ class MyApp extends StatelessWidget {
             darkTheme: AppTheme.darkTheme,
             themeMode: ThemeMode.system,
             navigatorObservers: [SentryNavigatorObserver()],
+            onGenerateRoute: (settings) => AppRoute.generateRoute(settings),
             home: const SplashScreen(),
             routes: {
               '/login': (context) => const LoginPage(),
               '/home': (context) => const MainScreen(),
             },
             builder: (context, widget) {
+              App.context = navigatorKey.currentContext;
               ErrorWidget.builder = (FlutterErrorDetails details) {
                 Sentry.captureException(
                   details.exception,
@@ -161,4 +174,25 @@ class MyApp extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> init() async {
+  SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
+  getItInstance.registerSingleton<SharedPreferences>(sharedPreferences);
+  getItInstance.registerSingleton<PreferenceMethods>(
+    PreferenceMethodsImpl(preferences: getItInstance<SharedPreferences>()),
+  );
+  getItInstance.registerSingleton<PreferenceManager>(
+    PreferenceManagerImpl(
+      preferenceMethods: getItInstance<PreferenceMethods>(),
+    ),
+  );
+
+  getItInstance.registerSingleton<EnvironmentManager>(
+    EnvironmentManager(getItInstance<PreferenceManager>()),
+  );
+
+  getItInstance.registerSingleton<CommunicationManager>(
+    CommunicationManager(preferenceManager: getItInstance<PreferenceManager>()),
+  );
 }
