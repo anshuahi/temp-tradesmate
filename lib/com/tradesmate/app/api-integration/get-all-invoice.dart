@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
-
 import '../models/invoice.dart';
 import '../service/user_service.dart';
 
@@ -19,9 +17,9 @@ Future<List<Invoice>> getAllInvoices(String agentId) async {
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
       List<Invoice> invoices =
-          (parsedJson['invoices'] as List)
-              .map((invoiceJson) => Invoice.fromJson(invoiceJson))
-              .toList();
+      (parsedJson['invoices'] as List)
+          .map((invoiceJson) => Invoice.fromJson(invoiceJson))
+          .toList();
       UserService().setAllInvoices(invoices);
       return invoices;
     } else {
@@ -32,12 +30,9 @@ Future<List<Invoice>> getAllInvoices(String agentId) async {
   }
 }
 
-Future<List<Invoice>> getCustomerInvoices(
-  String agentId,
-  String customerId,
-) async {
+Future<List<Invoice>> getCustomerInvoices(String agentId, String customerId) async {
   final url = Uri.parse(
-    '${UserService().baseUrl}api/invoices/customer/$customerId?agent_id=$agentId',
+    '${UserService().baseUrl}api/invoices/customer/$customerId?agent_id=$agentId/',
   );
 
   try {
@@ -49,9 +44,9 @@ Future<List<Invoice>> getCustomerInvoices(
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
       List<Invoice> invoices =
-          (parsedJson['invoices'] as List)
-              .map((invoiceJson) => Invoice.fromJson(invoiceJson))
-              .toList();
+      (parsedJson['invoices'] as List)
+          .map((invoiceJson) => Invoice.fromJson(invoiceJson))
+          .toList();
       return invoices;
     } else {
       return List.empty();
@@ -62,7 +57,9 @@ Future<List<Invoice>> getCustomerInvoices(
 }
 
 Future<Invoice?> getInvoiceById(String invoiceId) async {
-  final url = Uri.parse('${UserService().baseUrl}api/invoices/$invoiceId');
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/invoices/$invoiceId/',
+  );
 
   try {
     final response = await http.get(
@@ -82,7 +79,9 @@ Future<Invoice?> getInvoiceById(String invoiceId) async {
 }
 
 Future<Map<String, dynamic>?> addInvoice(Invoice invoice) async {
-  final url = Uri.parse('${UserService().baseUrl}api/invoices/add');
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/invoices/add/',
+  );
 
   try {
     final response = await http.post(
@@ -107,7 +106,7 @@ Future<bool> updateInvoice(String? invoiceId, Invoice updatedInvoice) async {
   }
 
   final url = Uri.parse(
-    '${UserService().baseUrl}api/invoices/update/$invoiceId',
+    '${UserService().baseUrl}api/invoices/update/$invoiceId/',
   );
 
   try {
@@ -137,7 +136,7 @@ Future<bool> updateInvoiceStatus(String invoiceId, String status) async {
   }
 
   final url = Uri.parse(
-    '${UserService().baseUrl}api/invoices/status/$invoiceId',
+    '${UserService().baseUrl}api/invoices/status/$invoiceId/',
   );
 
   try {
@@ -173,7 +172,7 @@ Future<bool> deleteInvoiceByIndex(int index) async {
 
 Future<bool> deleteInvoice(String invoiceId) async {
   final url = Uri.parse(
-    '${UserService().baseUrl}api/invoices/delete/$invoiceId',
+    '${UserService().baseUrl}api/invoices/delete/$invoiceId/',
   );
 
   try {

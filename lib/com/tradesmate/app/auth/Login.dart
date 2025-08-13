@@ -22,6 +22,8 @@ class _LoginPageState extends State<LoginPage> {
   bool isGmailLoading = false;
   bool _isPasswordVisible = false;
 
+
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +59,7 @@ class _LoginPageState extends State<LoginPage> {
       );
     }
   }
+
 
   @override
   void dispose() {

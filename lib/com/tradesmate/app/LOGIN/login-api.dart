@@ -1,12 +1,34 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:http/http.dart' as http;
+import '../service/user_service.dart';
+
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+
 import '../sentry/sentry_logger.dart' as CustomSentryLogger;
-import '../service/user_service.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class LoginApi {
+  static const String baseUrl = "https://django-backend-1-rox1.onrender.com/api/auth/login/";
+
+  static Future<Map<String, dynamic>> login(String username, String password) async {
+    final response = await http.post(
+      Uri.parse(baseUrl),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({"username": username, "password": password}),
+    );
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception("Failed to login");
+    }
+  }
+}
+
 
 Future<Map<String, dynamic>?> login(String userId, String password) async {
   // Input validation
@@ -22,7 +44,7 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
     return null;
   }
 
-  final url = Uri.parse('${UserService().baseUrl}api/auth/login');
+  final url = Uri.parse('${UserService().baseUrl}api/auth/login/');
 
   ISentrySpan? transaction;
   CustomSentryLogger.TimedOperation? timedOperation;
@@ -36,16 +58,16 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
     );
 
     // Start timed operation
-    timedOperation = CustomSentryLogger.SentryLogger.startTimedOperation(
-      'login_request',
-      tag: 'AUTH',
-    );
+    timedOperation = CustomSentryLogger.SentryLogger.startTimedOperation('login_request', tag: 'AUTH');
 
     // Log auth action start
     CustomSentryLogger.SentryLogger.auth(
       action: 'login_attempt',
       success: true,
-      context: {'user_id': userId, 'endpoint': url.toString()},
+      context: {
+        'user_id': userId,
+        'endpoint': url.toString(),
+      },
     );
 
     // Log API request (don't log password for security)
@@ -64,39 +86,34 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
 
     final stopwatch = Stopwatch()..start();
 
-    final response = await http
-        .post(
-          url,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'user_id': userId, 'password': password}),
-        )
-        .timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            stopwatch.stop();
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'user_id': userId, 'password': password}),
+    ).timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        stopwatch.stop();
 
-            final timeoutError = TimeoutException(
-              'Login request timeout after 30 seconds',
-              30 as Duration?,
-            );
+        final timeoutError = TimeoutException('Login request timeout after 30 seconds', 30 as Duration?);
 
-            // Log timeout error using specialized method
-            CustomSentryLogger.SentryLogger.apiError(
-              method: 'POST',
-              endpoint: url.toString(),
-              error: timeoutError,
-              duration: stopwatch.elapsed,
-            );
-
-            // Complete timed operation with error
-            timedOperation?.completeWithError(
-              timeoutError,
-              stackTrace: StackTrace.current,
-            );
-
-            throw timeoutError;
-          },
+        // Log timeout error using specialized method
+        CustomSentryLogger.SentryLogger.apiError(
+          method: 'POST',
+          endpoint: url.toString(),
+          error: timeoutError,
+          duration: stopwatch.elapsed,
         );
+
+        // Complete timed operation with error
+        timedOperation?.completeWithError(
+          timeoutError,
+          stackTrace: StackTrace.current,
+        );
+
+        throw timeoutError;
+      },
+    );
 
     stopwatch.stop();
     httpSpan.finish();
@@ -126,6 +143,7 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
         transaction: transaction,
       );
     }
+
   } on SocketException catch (socketError, stackTrace) {
     return await _handleSocketException(
       error: socketError,
@@ -181,9 +199,7 @@ Future<Map<String, dynamic>?> _handleSuccessResponse({
 
     // Validate response structure
     if (responseData is! Map<String, dynamic>) {
-      throw FormatException(
-        'Invalid response format: expected Map<String, dynamic>',
-      );
+      throw FormatException('Invalid response format: expected Map<String, dynamic>');
     }
 
     // Log successful authentication
@@ -199,26 +215,22 @@ Future<Map<String, dynamic>?> _handleSuccessResponse({
     );
 
     // Complete timed operation successfully
-    timedOperation?.complete(
-      metrics: {
-        'status_code': response.statusCode,
-        'response_size': response.body.length,
-        'success': true,
-      },
-    );
+    timedOperation?.complete(metrics: {
+      'status_code': response.statusCode,
+      'response_size': response.body.length,
+      'success': true,
+    });
 
     // Set user context for future error tracking
     try {
       Sentry.configureScope((scope) {
-        scope.setUser(
-          SentryUser(
-            id: userId,
-            extras: {
-              'login_timestamp': DateTime.now().toIso8601String(),
-              'login_success': true,
-            },
-          ),
-        );
+        scope.setUser(SentryUser(
+          id: userId,
+          extras: {
+            'login_timestamp': DateTime.now().toIso8601String(),
+            'login_success': true,
+          },
+        ));
       });
     } catch (e) {
       CustomSentryLogger.SentryLogger.warning(
@@ -232,6 +244,7 @@ Future<Map<String, dynamic>?> _handleSuccessResponse({
     transaction?.finish(status: SpanStatus.ok());
 
     return responseData;
+
   } catch (jsonError, stackTrace) {
     // Log JSON parsing error using specialized method
     CustomSentryLogger.SentryLogger.error(
@@ -242,10 +255,9 @@ Future<Map<String, dynamic>?> _handleSuccessResponse({
       extra: {
         'user_id': userId,
         'status_code': response.statusCode,
-        'response_body':
-            response.body.length > 1000
-                ? '${response.body.substring(0, 1000)}...[TRUNCATED]'
-                : response.body,
+        'response_body': response.body.length > 1000
+            ? '${response.body.substring(0, 1000)}...[TRUNCATED]'
+            : response.body,
         'response_length': response.body.length,
         'error_type': 'json_parse_error',
       },
@@ -276,22 +288,19 @@ Future<Map<String, dynamic>?> _handleErrorResponse({
     context: {
       'user_id': userId,
       'status_code': response.statusCode,
-      'response_body':
-          response.body.length > 500
-              ? '${response.body.substring(0, 500)}...[TRUNCATED]'
-              : response.body,
+      'response_body': response.body.length > 500
+          ? '${response.body.substring(0, 500)}...[TRUNCATED]'
+          : response.body,
       'endpoint': url.toString(),
     },
   );
 
   // Complete timed operation with metrics
-  timedOperation?.complete(
-    metrics: {
-      'status_code': response.statusCode,
-      'response_size': response.body.length,
-      'success': false,
-    },
-  );
+  timedOperation?.complete(metrics: {
+    'status_code': response.statusCode,
+    'response_size': response.body.length,
+    'success': false,
+  });
 
   transaction?.setData('login_result', 'auth_failed');
   transaction?.setData('status_code', response.statusCode);

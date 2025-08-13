@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
-
 import '../models/estimate.dart';
 import '../service/user_service.dart';
 
@@ -20,9 +18,9 @@ Future<List<Estimate>> getAllEstimates(String agentId) async {
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
       List<Estimate> estimates =
-          (parsedJson['estimates'] as List)
-              .map((estimateJson) => Estimate.fromJson(estimateJson))
-              .toList();
+      (parsedJson['estimates'] as List)
+          .map((estimateJson) => Estimate.fromJson(estimateJson))
+          .toList();
       UserService().setAllEstimates(estimates);
       return estimates;
     } else {
@@ -34,12 +32,9 @@ Future<List<Estimate>> getAllEstimates(String agentId) async {
 }
 
 // customer estimates separately
-Future<List<Estimate>> getCustomerEstimates(
-  String agentId,
-  String customerId,
-) async {
+Future<List<Estimate>> getCustomerEstimates(String agentId, String customerId) async {
   final url = Uri.parse(
-    '${UserService().baseUrl}api/estimates/customer/$customerId?agent_id=$agentId',
+    '${UserService().baseUrl}api/estimates/customer/$customerId?agent_id=$agentId/',
   );
 
   try {
@@ -51,9 +46,9 @@ Future<List<Estimate>> getCustomerEstimates(
     if (response.statusCode == 200) {
       Map<String, dynamic> parsedJson = jsonDecode(response.body);
       List<Estimate> estimates =
-          (parsedJson['estimates'] as List)
-              .map((estimateJson) => Estimate.fromJson(estimateJson))
-              .toList();
+      (parsedJson['estimates'] as List)
+          .map((estimateJson) => Estimate.fromJson(estimateJson))
+          .toList();
       return estimates;
     } else {
       return List.empty();
@@ -65,7 +60,9 @@ Future<List<Estimate>> getCustomerEstimates(
 
 //fetching estimates using estimate object ID
 Future<Estimate?> getEstimateById(String estimateId) async {
-  final url = Uri.parse('${UserService().baseUrl}api/estimates/$estimateId');
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/estimates/$estimateId/',
+  );
 
   try {
     final response = await http.get(
@@ -86,7 +83,9 @@ Future<Estimate?> getEstimateById(String estimateId) async {
 
 // adding estimate object
 Future<Map<String, dynamic>?> addEstimate(Estimate estimate) async {
-  final url = Uri.parse('${UserService().baseUrl}api/estimates/add');
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/estimates/add/',
+  );
 
   final Map<String, dynamic> requestBody = {
     'customerName': estimate.customerName,
@@ -118,16 +117,13 @@ Future<Map<String, dynamic>?> addEstimate(Estimate estimate) async {
 }
 
 // updating estimate using estimateId
-Future<bool> updateEstimate(
-  String? estimateId,
-  Estimate updatedEstimate,
-) async {
+Future<bool> updateEstimate(String? estimateId, Estimate updatedEstimate) async {
   if (estimateId == null || estimateId.isEmpty) {
     return false;
   }
 
   final url = Uri.parse(
-    '${UserService().baseUrl}api/estimates/update/$estimateId',
+    '${UserService().baseUrl}api/estimates/update/$estimateId/',
   );
 
   final Map<String, dynamic> requestBody = {
@@ -167,7 +163,7 @@ Future<bool> updateEstimateStatus(String estimateId, String status) async {
   }
 
   final url = Uri.parse(
-    '${UserService().baseUrl}api/estimates/status/$estimateId',
+    '${UserService().baseUrl}api/estimates/status/$estimateId/',
   );
 
   try {
@@ -204,7 +200,7 @@ Future<bool> deleteEstimateByIndex(int index) async {
 
 Future<bool> deleteEstimate(String estimateId) async {
   final url = Uri.parse(
-    '${UserService().baseUrl}api/estimates/delete/$estimateId',
+    '${UserService().baseUrl}api/estimates/delete/$estimateId/',
   );
 
   try {
