@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 
 class IntegratedNotificationWidget extends StatefulWidget {
+  const IntegratedNotificationWidget({super.key});
+
   @override
-  _IntegratedNotificationWidgetState createState() =>
+  State<IntegratedNotificationWidget> createState() =>
       _IntegratedNotificationWidgetState();
 }
 
 class _IntegratedNotificationWidgetState
     extends State<IntegratedNotificationWidget>
     with SingleTickerProviderStateMixin {
-  bool isNotificationOpen = false;
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
+  late AnimationController _controller;
+  late Animation<double> _fade;
+  late Animation<double> _scale;
 
-  // Sample notification data
-  List<Map<String, dynamic>> notifications = [
+  // Sample data
+  final List<Map<String, dynamic>> notifications = [
     {
       'title': 'New Message',
       'subtitle': 'You have received a new message from John',
@@ -46,464 +49,331 @@ class _IntegratedNotificationWidgetState
     },
   ];
 
+  bool get isOpen => _overlayEntry != null;
+  int get unreadCount => notifications.where((n) => n['isRead'] == false).length;
+
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 200),
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    _controller =
+        AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+    _scale = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
+    _hideOverlay(immediate: true);
+    _controller.dispose();
     super.dispose();
   }
 
-  void _toggleNotifications() {
-    setState(() {
-      isNotificationOpen = !isNotificationOpen;
-      if (isNotificationOpen) {
-        _animationController.forward();
-      } else {
-        _animationController.reverse();
-      }
-    });
-  }
+  void _toggle() => isOpen ? _hideOverlay() : _showOverlay();
 
-  void _markAsRead(int index) {
-    print('Marking notification $index as read'); // Debug print
-    setState(() {
-      notifications[index]['isRead'] = true;
-    });
-  }
+  void _showOverlay() {
+    if (isOpen) return;
+    final overlay = Overlay.of(context);
+    if (overlay == null) return;
 
-  void _markAllAsRead() {
-    print('Mark all as read tapped'); // Debug print
-    setState(() {
-      for (int i = 0; i < notifications.length; i++) {
-        notifications[i]['isRead'] = true;
-      }
-    });
-  }
+    const double panelWidth = 320;
+    const double buttonSize = 36;
+    const double verticalOffset = 46; // matches your old top:46
 
-  void _viewAllNotifications() {
-    print('View all notifications tapped'); // Debug print
-    _toggleNotifications();
-    // Add your navigation logic here
-    // Navigator.push(context, MaterialPageRoute(builder: (context) => AllNotificationsPage()));
-  }
-
-  int get unreadCount => notifications.where((n) => !n['isRead']).length;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // Notification icon button
-        GestureDetector(
-          onTap: _toggleNotifications,
-          child: Container(
-            height: 36,
-            width: 36,
-            margin: const EdgeInsets.only(right: 10),
-            decoration: BoxDecoration(
-              color:
-                  isNotificationOpen
-                      ? Colors.white.withOpacity(0.3)
-                      : Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(10),
-              border:
-                  isNotificationOpen
-                      ? Border.all(
-                        color: Colors.white.withOpacity(0.4),
-                        width: 1,
-                      )
-                      : null,
+    _overlayEntry = OverlayEntry(
+      builder: (context) {
+        return Stack(
+          children: [
+            // Full-screen barrier to capture taps behind
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _hideOverlay,
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  isNotificationOpen
-                      ? Icons.notifications
-                      : Icons.notifications_outlined,
-                  color: Colors.white,
-                  size: 18,
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      height: 8,
-                      width: 8,
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
 
-        // Notification Panel
-        if (isNotificationOpen)
-          Positioned(
-            top: 46,
-            right: 10,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                // Prevent panel from closing when tapping inside
-                print('Panel tapped - preventing close');
-              },
+            // Anchored panel
+            CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              offset: const Offset(-(panelWidth - buttonSize), verticalOffset),
               child: FadeTransition(
-                opacity: _fadeAnimation,
+                opacity: _fade,
                 child: ScaleTransition(
-                  scale: _scaleAnimation,
+                  scale: _scale,
                   alignment: Alignment.topRight,
                   child: Material(
                     elevation: 8,
                     borderRadius: BorderRadius.circular(16),
                     color: Colors.white,
-                    child: Container(
-                      width: 320,
+                    child: ConstrainedBox(
                       constraints: BoxConstraints(
                         maxHeight: MediaQuery.of(context).size.height * 0.5,
                         minHeight: 200,
+                        maxWidth: panelWidth,
+                        minWidth: panelWidth,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.15),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Header
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.grey[50],
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(16),
-                                topRight: Radius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Notifications',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                if (unreadCount > 0)
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      print('Mark all read button tapped!');
-                                      _markAllAsRead();
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue[100],
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(
-                                          color: Colors.blue[300]!,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'Mark all read',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.blue[700],
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-
-                          // Notifications List
-                          Flexible(
-                            child:
-                                notifications.isEmpty
-                                    ? Container(
-                                      padding: const EdgeInsets.all(32),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.notifications_off_outlined,
-                                            size: 48,
-                                            color: Colors.grey[400],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            'No notifications',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              color: Colors.grey[600],
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            'We\'ll notify you when something arrives!',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.grey[500],
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                    : ListView.builder(
-                                      shrinkWrap: true,
-                                      padding: EdgeInsets.zero,
-                                      itemCount: notifications.length,
-                                      itemBuilder: (context, index) {
-                                        final notification =
-                                            notifications[index];
-                                        final isRead =
-                                            notification['isRead'] as bool;
-
-                                        return GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () {
-                                            print('Notification $index tapped');
-                                            _markAsRead(index);
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.all(12),
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  isRead
-                                                      ? Colors.white
-                                                      : Colors.blue[50]
-                                                          ?.withOpacity(0.7),
-                                              border: Border(
-                                                bottom: BorderSide(
-                                                  color: Colors.grey[200]!,
-                                                  width: 0.5,
-                                                ),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.all(
-                                                    8,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        isRead
-                                                            ? Colors.grey[200]
-                                                            : Colors.blue[100],
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          8,
-                                                        ),
-                                                  ),
-                                                  child: Icon(
-                                                    notification['icon']
-                                                        as IconData,
-                                                    size: 16,
-                                                    color:
-                                                        isRead
-                                                            ? Colors.grey[600]
-                                                            : Colors.blue[700],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 12),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Row(
-                                                        children: [
-                                                          Expanded(
-                                                            child: Text(
-                                                              notification['title']
-                                                                  as String,
-                                                              style: TextStyle(
-                                                                fontSize: 14,
-                                                                fontWeight:
-                                                                    isRead
-                                                                        ? FontWeight
-                                                                            .w500
-                                                                        : FontWeight
-                                                                            .w700,
-                                                                color:
-                                                                    Colors
-                                                                        .black87,
-                                                              ),
-                                                              maxLines: 1,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                            ),
-                                                          ),
-                                                          if (!isRead)
-                                                            Container(
-                                                              height: 6,
-                                                              width: 6,
-                                                              margin:
-                                                                  const EdgeInsets.only(
-                                                                    left: 6,
-                                                                  ),
-                                                              decoration:
-                                                                  const BoxDecoration(
-                                                                    color:
-                                                                        Colors
-                                                                            .blue,
-                                                                    shape:
-                                                                        BoxShape
-                                                                            .circle,
-                                                                  ),
-                                                            ),
-                                                        ],
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        notification['subtitle']
-                                                            as String,
-                                                        style: TextStyle(
-                                                          fontSize: 12,
-                                                          color:
-                                                              Colors.grey[600],
-                                                          height: 1.3,
-                                                        ),
-                                                        maxLines: 2,
-                                                        overflow:
-                                                            TextOverflow
-                                                                .ellipsis,
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        notification['time']
-                                                            as String,
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          color:
-                                                              Colors.grey[500],
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                          ),
-
-                          // Footer
-                          if (notifications.isNotEmpty)
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.grey[50],
-                                borderRadius: const BorderRadius.only(
-                                  bottomLeft: Radius.circular(16),
-                                  bottomRight: Radius.circular(16),
-                                ),
-                              ),
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  print(
-                                    'View all notifications button tapped!',
-                                  );
-                                  _viewAllNotifications();
-                                },
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue[50],
-                                    borderRadius: const BorderRadius.only(
-                                      bottomLeft: Radius.circular(16),
-                                      bottomRight: Radius.circular(16),
-                                    ),
-                                    border: Border.all(
-                                      color: Colors.blue[200]!,
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      'View All Notifications',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.blue[700],
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                      child: _buildPanel(),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
+        );
+      },
+    );
 
-        // Background overlay to close panel when tapping outside
-        if (isNotificationOpen)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () {
-                print('Background tapped - closing panel');
-                _toggleNotifications();
-              },
-              child: Container(color: Colors.transparent),
+    overlay.insert(_overlayEntry!);
+    _controller.forward();
+  }
+
+  void _hideOverlay({bool immediate = false}) {
+    if (!isOpen) return;
+    if (immediate) {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+      return;
+    }
+    _controller.reverse().whenComplete(() {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+    });
+  }
+
+  void _markAsRead(int index) {
+    setState(() => notifications[index]['isRead'] = true);
+  }
+
+  void _markAllAsRead() {
+    setState(() {
+      for (var n in notifications) {
+        n['isRead'] = true;
+      }
+    });
+  }
+
+  void _viewAllNotifications() {
+    _hideOverlay();
+    // Navigator.push(...);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Only the bell lives in the normal tree; the panel is in the Overlay
+    return CompositedTransformTarget(
+      link: _layerLink,
+      child: GestureDetector(
+        onTap: _toggle,
+        child: Container(
+          height: 36,
+          width: 36,
+          margin: const EdgeInsets.only(right: 10),
+          decoration: BoxDecoration(
+            color: isOpen ? Colors.white.withOpacity(0.3) : Colors.white.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(10),
+            border: isOpen
+                ? Border.all(color: Colors.white.withOpacity(0.4), width: 1)
+                : null,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                isOpen ? Icons.notifications : Icons.notifications_outlined,
+                color: Colors.white,
+                size: 18,
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    height: 8,
+                    width: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPanel() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Notifications',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+              ),
+              if (unreadCount > 0)
+                GestureDetector(
+                  onTap: _markAllAsRead,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.blue[100],
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.blue[300]!, width: 1),
+                    ),
+                    child: Text(
+                      'Mark all read',
+                      style: TextStyle(fontSize: 11, color: Colors.blue[700], fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        // List
+        Expanded(
+          child: notifications.isEmpty
+              ? _emptyState()
+              : ListView.builder(
+            padding: EdgeInsets.zero,
+            itemCount: notifications.length,
+            itemBuilder: (context, index) {
+              final n = notifications[index];
+              final isRead = n['isRead'] as bool;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _markAsRead(index),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isRead ? Colors.white : Colors.blue[50]?.withOpacity(0.7),
+                    border: Border(bottom: BorderSide(color: Colors.grey[200]!, width: 0.5)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isRead ? Colors.grey[200] : Colors.blue[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(n['icon'] as IconData,
+                            size: 16, color: isRead ? Colors.grey[600] : Colors.blue[700]),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    n['title'] as String,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black87,
+                                      fontWeight: isRead ? FontWeight.w500 : FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (!isRead)
+                                  Container(
+                                    height: 6,
+                                    width: 6,
+                                    margin: const EdgeInsets.only(left: 6),
+                                    decoration: const BoxDecoration(
+                                        color: Colors.blue, shape: BoxShape.circle),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              n['subtitle'] as String,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: Colors.grey[600], height: 1.3),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              n['time'] as String,
+                              style: TextStyle(
+                                  fontSize: 11, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+
+        // Footer
+        if (notifications.isNotEmpty)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _viewAllNotifications,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.blue[50],
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(16),
+                ),
+                border: Border.all(color: Colors.blue[200]!, width: 1),
+              ),
+              child: Center(
+                child: Text(
+                  'View All Notifications',
+                  style: TextStyle(fontSize: 13, color: Colors.blue[700], fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
           ),
       ],
+    );
+  }
+
+  Widget _emptyState() {
+    return Container(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.notifications_off_outlined, size: 48, color: Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text('No notifications',
+              style: TextStyle(fontSize: 16, color: Colors.grey[600], fontWeight: FontWeight.w500)),
+          const SizedBox(height: 6),
+          Text("We'll notify you when something arrives!",
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+        ],
+      ),
     );
   }
 }

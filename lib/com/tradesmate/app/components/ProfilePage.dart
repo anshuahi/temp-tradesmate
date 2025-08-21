@@ -155,10 +155,6 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
 
             // Preferences Section
-            _sectionHeader('PREFERENCES'),
-            _buildSettingItem(Icons.language, 'Language'),
-            _divider(),
-            _buildSettingItem(Icons.lock, 'Change Password'),
           ],
         ),
       ),

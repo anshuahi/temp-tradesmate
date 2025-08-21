@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
 import 'package:tradesmate_flutter/com/tradesmate/app/pages/privacy%20and%20policy.dart';
 
-import '../provider/language_provider.dart';
-import '../shared/ widgets/language_dropdown_widget.dart';
-import '../utils/app_localizations.dart';
+import 'change_password.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -17,21 +14,19 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool _notificationsEnabled = true;
   bool _emailUpdatesEnabled = true;
+  String _selectedLanguage = 'English';
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final languageProvider = Provider.of<LanguageProvider>(context);
-    final currentLanguage = languageProvider.currentLanguage.code;
 
     return Scaffold(
-      backgroundColor:
-          isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
+      backgroundColor: isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
       appBar: AppBar(
         backgroundColor: isDarkMode ? const Color(0xFF1E1E2E) : Colors.white,
         elevation: 0,
         title: Text(
-          AppLocalizations.translate('settings', currentLanguage),
+          'Settings',
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -55,147 +50,73 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 20),
 
               // Notifications Section
-              _buildSectionTitle(
-                context,
-                AppLocalizations.translate('notifications', currentLanguage),
-              ),
+              _buildSectionTitle(context, 'Notifications'),
               const SizedBox(height: 12),
               _buildSettingToggle(
                 context,
-                AppLocalizations.translate(
-                  'push_notifications',
-                  currentLanguage,
-                ),
-                AppLocalizations.translate(
-                  'push_notifications_desc',
-                  currentLanguage,
-                ),
+                'Push Notifications',
+                'Receive alerts and updates on your device',
                 Icons.notifications_outlined,
                 const Color(0xFF6366F1),
                 _notificationsEnabled,
-                (value) {
+                    (value) {
                   setState(() {
                     _notificationsEnabled = value;
                   });
-
-                  // Show feedback
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        value
-                            ? AppLocalizations.translate(
-                              'push_notifications_enabled',
-                              currentLanguage,
-                            )
-                            : AppLocalizations.translate(
-                              'push_notifications_disabled',
-                              currentLanguage,
-                            ),
-                      ),
-                      duration: const Duration(seconds: 2),
-                      backgroundColor: const Color(0xFF6366F1),
-                    ),
-                  );
                 },
               ),
               _buildSettingToggle(
                 context,
-                AppLocalizations.translate('email_updates', currentLanguage),
-                AppLocalizations.translate(
-                  'email_updates_desc',
-                  currentLanguage,
-                ),
+                'Email Updates',
+                'Receive emails about account activity',
                 Icons.email_outlined,
                 const Color(0xFF10B981),
                 _emailUpdatesEnabled,
-                (value) {
+                    (value) {
                   setState(() {
                     _emailUpdatesEnabled = value;
                   });
-
-                  // Show feedback
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        value
-                            ? AppLocalizations.translate(
-                              'email_updates_enabled',
-                              currentLanguage,
-                            )
-                            : AppLocalizations.translate(
-                              'email_updates_disabled',
-                              currentLanguage,
-                            ),
-                      ),
-                      duration: const Duration(seconds: 2),
-                      backgroundColor: const Color(0xFF10B981),
-                    ),
-                  );
                 },
               ),
 
               const SizedBox(height: 24),
 
               // Language Section
-              _buildSectionTitle(
-                context,
-                AppLocalizations.translate('language', currentLanguage),
-              ),
+              _buildSectionTitle(context, 'Language'),
               const SizedBox(height: 12),
-              _buildLanguageSection(context, isDarkMode),
+              _buildLanguageSelector(context),
 
               const SizedBox(height: 24),
 
               // Security Section
-              _buildSectionTitle(
-                context,
-                AppLocalizations.translate('security', currentLanguage),
-              ),
+              _buildSectionTitle(context, 'Security'),
               const SizedBox(height: 12),
               _buildActionCard(
                 context,
-                AppLocalizations.translate('change_password', currentLanguage),
-                AppLocalizations.translate(
-                  'change_password_desc',
-                  currentLanguage,
-                ),
+                'Change Password',
+                'Update your account password',
                 Icons.lock_outline,
                 const Color(0xFFEF4444),
-                () {
+                    () {
                   // Navigate to change password screen
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        AppLocalizations.translate(
-                          'change_password_coming_soon',
-                          currentLanguage,
-                        ),
-                      ),
-                      backgroundColor: const Color(0xFFEF4444),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (context) => const ChangePasswordPage()
                     ),
                   );
                 },
               ),
               _buildActionCard(
                 context,
-                AppLocalizations.translate('two_factor_auth', currentLanguage),
-                AppLocalizations.translate(
-                  'two_factor_auth_desc',
-                  currentLanguage,
-                ),
+                'Two-Factor Authentication',
+                'Add an extra layer of security',
                 Icons.security_outlined,
                 const Color(0xFFF59E0B),
-                () {
+                    () {
                   // Navigate to 2FA screen
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                        AppLocalizations.translate(
-                          'two_factor_auth_coming_soon',
-                          currentLanguage,
-                        ),
-                      ),
-                      backgroundColor: const Color(0xFFF59E0B),
+                      content: Text('Two-Factor Authentication coming soon!'),
                     ),
                   );
                 },
@@ -204,67 +125,39 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 24),
 
               // Privacy Section
-              _buildSectionTitle(
-                context,
-                AppLocalizations.translate('privacy', currentLanguage),
-              ),
+              _buildSectionTitle(context, 'Privacy'),
               const SizedBox(height: 12),
               _buildActionCard(
                 context,
-                AppLocalizations.translate('privacy_policy', currentLanguage),
-                AppLocalizations.translate(
-                  'privacy_policy_desc',
-                  currentLanguage,
-                ),
+                'Privacy Policy',
+                'Read our privacy policy',
                 Icons.policy_outlined,
                 const Color(0xFF64748B),
-                () {
-                  Navigator.push(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder:
+                    () {
+                  // Show privacy policy
+                      Navigator.push(
+                          context,
+                          PageRouteBuilder(
+                          pageBuilder:
                           (context, animation, secondaryAnimation) =>
-                              const PrivacyPolicyPage(),
-                      transitionsBuilder: (
-                        context,
-                        animation,
-                        secondaryAnimation,
-                        child,
-                      ) {
-                        return SlideTransition(
-                          position: animation.drive(
-                            Tween(
-                              begin: const Offset(1.0, 0.0),
-                              end: Offset.zero,
-                            ),
-                          ),
-                          child: child,
-                        );
-                      },
-                    ),
-                  );
-                },
+                          PrivacyPolicyPage(),
+                          )
+
+                      );
+
+                    },
               ),
               _buildActionCard(
                 context,
-                AppLocalizations.translate('data_storage', currentLanguage),
-                AppLocalizations.translate(
-                  'data_storage_desc',
-                  currentLanguage,
-                ),
+                'Data & Storage',
+                'Manage app data and storage usage',
                 Icons.storage_outlined,
                 const Color(0xFF8B5CF6),
-                () {
+                    () {
                   // Navigate to data & storage screen
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                        AppLocalizations.translate(
-                          'data_storage_coming_soon',
-                          currentLanguage,
-                        ),
-                      ),
-                      backgroundColor: const Color(0xFF8B5CF6),
+                      content: Text('Data & Storage management coming soon!'),
                     ),
                   );
                 },
@@ -309,14 +202,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildSettingToggle(
-    BuildContext context,
-    String title,
-    String subtitle,
-    IconData icon,
-    Color iconColor,
-    bool value,
-    Function(bool) onChanged,
-  ) {
+      BuildContext context,
+      String title,
+      String subtitle,
+      IconData icon,
+      Color iconColor,
+      bool value,
+      Function(bool) onChanged,
+      ) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -341,7 +234,11 @@ class _SettingsPageState extends State<SettingsPage> {
               color: iconColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
+            child: Icon(
+              icon,
+              size: 22,
+              color: iconColor,
+            ),
           ),
           title: Text(
             title,
@@ -366,7 +263,10 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _buildLanguageSection(BuildContext context, bool isDarkMode) {
+  Widget _buildLanguageSelector(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final languages = ['English', 'Spanish', 'French', 'German', 'Chinese'];
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
@@ -400,27 +300,53 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Consumer<LanguageProvider>(
-                  builder: (context, languageProvider, child) {
-                    return Text(
-                      AppLocalizations.translate(
-                        'app_language',
-                        languageProvider.currentLanguage.code,
-                      ),
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: isDarkMode ? Colors.white : Colors.black87,
-                      ),
-                    );
-                  },
+                Text(
+                  'App Language',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-
-            // Use the new LanguageDropdownWidget
-            LanguageDropdownWidget(isDarkMode: isDarkMode),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: isDarkMode ? const Color(0xFF2D2D44) : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDarkMode ? Colors.white12 : Colors.black12,
+                  width: 1,
+                ),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: _selectedLanguage,
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  iconSize: 24,
+                  elevation: 16,
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    color: isDarkMode ? Colors.white : Colors.black87,
+                  ),
+                  dropdownColor: isDarkMode ? const Color(0xFF2D2D44) : Colors.white,
+                  onChanged: (String? newValue) {
+                    setState(() {
+                      _selectedLanguage = newValue!;
+                    });
+                  },
+                  items: languages.map<DropdownMenuItem<String>>((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(value),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -428,13 +354,13 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildActionCard(
-    BuildContext context,
-    String title,
-    String subtitle,
-    IconData icon,
-    Color iconColor,
-    VoidCallback onTap,
-  ) {
+      BuildContext context,
+      String title,
+      String subtitle,
+      IconData icon,
+      Color iconColor,
+      VoidCallback onTap,
+      ) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -465,7 +391,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     color: iconColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, size: 22, color: iconColor),
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: iconColor,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(

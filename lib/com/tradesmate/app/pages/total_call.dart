@@ -1,5 +1,5 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:intl/intl.dart';
 
 import '../components/HomePage.dart';
@@ -7,6 +7,8 @@ import '../models/call.dart';
 import '../service/user_service.dart';
 
 class TotalCallPage extends StatefulWidget {
+  const TotalCallPage({super.key});
+
   @override
   _TotalCallPageState createState() => _TotalCallPageState();
 }
@@ -17,15 +19,14 @@ class ModernFilterBottomSheet extends StatefulWidget {
   final List<String> initialSentiments; // Add initial values
 
   const ModernFilterBottomSheet({
-    Key? key,
+    super.key,
     required this.isDarkMode,
     required this.onApplyFilters,
     this.initialSentiments = const [], // Default to empty list
-  }) : super(key: key);
+  });
 
   @override
-  _ModernFilterBottomSheetState createState() =>
-      _ModernFilterBottomSheetState();
+  _ModernFilterBottomSheetState createState() => _ModernFilterBottomSheetState();
 }
 
 class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
@@ -34,12 +35,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
   DateTime? _endDate;
   String _selectedDuration = 'Any';
 
-  final List<String> _durations = [
-    'Any',
-    'Short (<2m)',
-    'Medium (2-5m)',
-    'Long (>5m)',
-  ];
+  final List<String> _durations = ['Any', 'Short (<2m)', 'Medium (2-5m)', 'Long (>5m)'];
 
   @override
   void initState() {
@@ -62,9 +58,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
         return Container(
           decoration: BoxDecoration(
             color: widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(20),
-            ), // Reduced from 24
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)), // Reduced from 24
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -75,18 +69,14 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                 width: 36, // Reduced from 40
                 height: 4, // Reduced from 5
                 decoration: BoxDecoration(
-                  color:
-                      widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
+                  color: widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
                   borderRadius: BorderRadius.circular(2), // Reduced from 3
                 ),
               ),
 
               // Title
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
-                ), // Reduced padding
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10), // Reduced padding
                 child: Row(
                   children: [
                     Text(
@@ -94,19 +84,16 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 18, // Reduced from 20
                         fontWeight: FontWeight.bold,
-                        color:
-                            widget.isDarkMode ? Colors.white : Colors.black87,
+                        color: widget.isDarkMode ? Colors.white : Colors.black87,
                       ),
                     ),
                     Spacer(),
                     IconButton(
                       icon: Icon(Icons.close_rounded, size: 20), // Reduced size
                       padding: EdgeInsets.all(6), // Reduced padding
-                      constraints:
-                          BoxConstraints(), // Removes minimum constraints
+                      constraints: BoxConstraints(), // Removes minimum constraints
                       onPressed: () => Navigator.pop(context),
-                      color:
-                          widget.isDarkMode ? Colors.white70 : Colors.black54,
+                      color: widget.isDarkMode ? Colors.white70 : Colors.black54,
                     ),
                   ],
                 ),
@@ -118,9 +105,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
               Expanded(
                 child: ListView(
                   controller: scrollController,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20,
-                  ), // Reduced from 24
+                  padding: EdgeInsets.symmetric(horizontal: 20), // Reduced from 24
                   children: [
                     // Sentiment Filter
                     _buildSectionTitle('Sentiment'),
@@ -138,10 +123,12 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                     ),
 
                     SizedBox(height: 20), // Reduced from 24
+
                     // Date Range
                     _buildSectionTitle('Date Range'),
                     _buildPresetDateChips(),
                     SizedBox(height: 10), // Reduced from 12
+
                     // Use a Column instead of Row to avoid overflow
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -150,55 +137,46 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                           context,
                           'Start Date',
                           _startDate,
-                          (date) => setState(() => _startDate = date),
+                              (date) => setState(() => _startDate = date),
                         ),
                         SizedBox(height: 10),
                         _buildDatePickerField(
                           context,
                           'End Date',
                           _endDate,
-                          (date) => setState(() => _endDate = date),
+                              (date) => setState(() => _endDate = date),
                         ),
                       ],
                     ),
 
                     SizedBox(height: 20), // Reduced from 24
+
                     // Duration
                     _buildSectionTitle('Call Duration'),
                     SizedBox(
                       height: 36, // Fixed height to avoid overflow
                       child: ListView(
                         scrollDirection: Axis.horizontal,
-                        children:
-                            _durations
-                                .map(
-                                  (duration) => Padding(
-                                    padding: EdgeInsets.only(right: 8),
-                                    child: _buildDurationChip(duration),
-                                  ),
-                                )
-                                .toList(),
+                        children: _durations.map((duration) =>
+                            Padding(
+                              padding: EdgeInsets.only(right: 8),
+                              child: _buildDurationChip(duration),
+                            )
+                        ).toList(),
                       ),
                     ),
 
                     SizedBox(height: 20), // Reduced from 24
+
                     // Call Type
                     _buildSectionTitle('Call Type'),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildCallTypeChip(
-                            'Incoming',
-                            Icons.call_received_rounded,
-                            Colors.green,
-                          ),
+                          _buildCallTypeChip('Incoming', Icons.call_received_rounded, Colors.green),
                           SizedBox(width: 10), // Reduced from 12
-                          _buildCallTypeChip(
-                            'Outgoing',
-                            Icons.call_made_rounded,
-                            Colors.blue,
-                          ),
+                          _buildCallTypeChip('Outgoing', Icons.call_made_rounded, Colors.blue),
                         ],
                       ),
                     ),
@@ -232,29 +210,18 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                             _endDate = null;
                             _selectedDuration = 'Any';
                           });
-                        },
-                        child: Text(
-                          'Reset',
-                          style: TextStyle(fontSize: 12),
-                        ), // Reduced font size
+                        }, // Reduced font size
                         style: OutlinedButton.styleFrom(
-                          foregroundColor:
-                              widget.isDarkMode ? Colors.white : Colors.black87,
+                          foregroundColor: widget.isDarkMode ? Colors.white : Colors.black87,
                           side: BorderSide(
-                            color:
-                                widget.isDarkMode
-                                    ? Colors.grey[700]!
-                                    : Colors.grey[400]!,
+                            color: widget.isDarkMode ? Colors.grey[700]! : Colors.grey[400]!,
                           ),
-                          padding: EdgeInsets.symmetric(
-                            vertical: 12,
-                          ), // Reduced from 16
+                          padding: EdgeInsets.symmetric(vertical: 12), // Reduced from 16
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              10,
-                            ), // Reduced from 12
+                            borderRadius: BorderRadius.circular(10), // Reduced from 12
                           ),
                         ),
+                        child: Text('Reset', style: TextStyle(fontSize: 12)),
                       ),
                     ),
                     SizedBox(width: 12), // Reduced from 16
@@ -267,23 +234,16 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                             _endDate,
                           );
                           Navigator.pop(context);
-                        },
-                        child: Text(
-                          'Apply',
-                          style: TextStyle(fontSize: 12),
-                        ), // Reduced text and font size
+                        }, // Reduced text and font size
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.primaryColor,
                           foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: 12,
-                          ), // Reduced from 16
+                          padding: EdgeInsets.symmetric(vertical: 12), // Reduced from 16
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              10,
-                            ), // Reduced from 12
+                            borderRadius: BorderRadius.circular(10), // Reduced from 12
                           ),
                         ),
+                        child: Text('Apply', style: TextStyle(fontSize: 12)),
                       ),
                     ),
                   ],
@@ -318,12 +278,9 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
         label,
         style: TextStyle(
           fontSize: 12, // Reduced font size
-          color:
-              isSelected
-                  ? color
-                  : widget.isDarkMode
-                  ? Colors.white70
-                  : Colors.black87,
+          color: isSelected
+              ? color
+              : widget.isDarkMode ? Colors.white70 : Colors.black87,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
@@ -331,10 +288,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
       selectedColor: color.withOpacity(0.2),
       checkmarkColor: color,
       backgroundColor: widget.isDarkMode ? Color(0xFF2A2A2A) : Colors.grey[100],
-      padding: EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 0,
-      ), // Reduced padding
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 0), // Reduced padding
       visualDensity: VisualDensity.compact, // More compact
       onSelected: (selected) {
         setState(() {
@@ -356,63 +310,52 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children:
-            chips.map((label) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: ChoiceChip(
-                  label: Text(
-                    label,
-                    style: TextStyle(fontSize: 12), // Reduced font size
-                  ),
-                  selected: false,
-                  visualDensity: VisualDensity.compact, // More compact
-                  onSelected: (selected) {
-                    if (selected) {
-                      // Apply preset date range
-                      setState(() {
-                        final now = DateTime.now();
-                        _endDate = now;
+        children: chips.map((label) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: ChoiceChip(
+              label: Text(
+                label,
+                style: TextStyle(fontSize: 12), // Reduced font size
+              ),
+              selected: false,
+              visualDensity: VisualDensity.compact, // More compact
+              onSelected: (selected) {
+                if (selected) {
+                  // Apply preset date range
+                  setState(() {
+                    final now = DateTime.now();
+                    _endDate = now;
 
-                        if (label == 'Today') {
-                          _startDate = DateTime(now.year, now.month, now.day);
-                        } else if (label == 'Last Week') {
-                          _startDate = now.subtract(Duration(days: 7));
-                        } else if (label == 'Last Month') {
-                          _startDate = DateTime(
-                            now.year,
-                            now.month - 1,
-                            now.day,
-                          );
-                        } else if (label == 'Last 3 Months') {
-                          _startDate = DateTime(
-                            now.year,
-                            now.month - 3,
-                            now.day,
-                          );
-                        }
-                      });
+                    if (label == 'Today') {
+                      _startDate = DateTime(now.year, now.month, now.day);
+                    } else if (label == 'Last Week') {
+                      _startDate = now.subtract(Duration(days: 7));
+                    } else if (label == 'Last Month') {
+                      _startDate = DateTime(now.year, now.month - 1, now.day);
+                    } else if (label == 'Last 3 Months') {
+                      _startDate = DateTime(now.year, now.month - 3, now.day);
                     }
-                  },
-                  backgroundColor:
-                      widget.isDarkMode ? Color(0xFF2A2A2A) : Colors.grey[100],
-                ),
-              );
-            }).toList(),
+                  });
+                }
+              },
+              backgroundColor: widget.isDarkMode ? Color(0xFF2A2A2A) : Colors.grey[100],
+            ),
+          );
+        }).toList(),
       ),
     );
   }
 
   Widget _buildDatePickerField(
-    BuildContext context,
-    String label,
-    DateTime? selectedDate,
-    Function(DateTime) onDateSelected,
-  ) {
-    final formattedDate =
-        selectedDate != null
-            ? DateFormat('MMM d, yyyy').format(selectedDate)
-            : 'Select';
+      BuildContext context,
+      String label,
+      DateTime? selectedDate,
+      Function(DateTime) onDateSelected,
+      ) {
+    final formattedDate = selectedDate != null
+        ? DateFormat('MMM d, yyyy').format(selectedDate)
+        : 'Select';
 
     return GestureDetector(
       onTap: () async {
@@ -429,9 +372,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                   onPrimary: Colors.white,
                   surface: widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
                   onSurface: widget.isDarkMode ? Colors.white : Colors.black87,
-                ),
-                dialogBackgroundColor:
-                    widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
+                ), dialogTheme: DialogThemeData(backgroundColor: widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white),
               ),
               child: child!,
             );
@@ -443,18 +384,14 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
         }
       },
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ), // Reduced padding
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10), // Reduced padding
         decoration: BoxDecoration(
           color: widget.isDarkMode ? Color(0xFF2A2A2A) : Colors.grey[100],
           borderRadius: BorderRadius.circular(10), // Reduced from 12
           border: Border.all(
-            color:
-                selectedDate != null
-                    ? Theme.of(context).primaryColor
-                    : Colors.transparent,
+            color: selectedDate != null
+                ? Theme.of(context).primaryColor
+                : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -463,12 +400,9 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
             Icon(
               Icons.calendar_today_rounded,
               size: 14, // Reduced from 16
-              color:
-                  selectedDate != null
-                      ? Theme.of(context).primaryColor
-                      : widget.isDarkMode
-                      ? Colors.white60
-                      : Colors.grey[700],
+              color: selectedDate != null
+                  ? Theme.of(context).primaryColor
+                  : widget.isDarkMode ? Colors.white60 : Colors.grey[700],
             ),
             SizedBox(width: 8),
             Column(
@@ -479,8 +413,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                   label,
                   style: TextStyle(
                     fontSize: 10, // Reduced from 12
-                    color:
-                        widget.isDarkMode ? Colors.white60 : Colors.grey[700],
+                    color: widget.isDarkMode ? Colors.white60 : Colors.grey[700],
                   ),
                 ),
                 SizedBox(height: 2), // Reduced from 4
@@ -488,18 +421,10 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
                   formattedDate,
                   style: TextStyle(
                     fontSize: 12, // Reduced font size
-                    fontWeight:
-                        selectedDate != null
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                    color:
-                        selectedDate != null
-                            ? widget.isDarkMode
-                                ? Colors.white
-                                : Colors.black87
-                            : widget.isDarkMode
-                            ? Colors.white60
-                            : Colors.grey[700],
+                    fontWeight: selectedDate != null ? FontWeight.w600 : FontWeight.normal,
+                    color: selectedDate != null
+                        ? widget.isDarkMode ? Colors.white : Colors.black87
+                        : widget.isDarkMode ? Colors.white60 : Colors.grey[700],
                   ),
                 ),
               ],
@@ -518,12 +443,9 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
         duration,
         style: TextStyle(
           fontSize: 12, // Reduced font size
-          color:
-              isSelected
-                  ? Theme.of(context).primaryColor
-                  : widget.isDarkMode
-                  ? Colors.white70
-                  : Colors.black87,
+          color: isSelected
+              ? Theme.of(context).primaryColor
+              : widget.isDarkMode ? Colors.white70 : Colors.black87,
         ),
       ),
       selected: isSelected,
@@ -537,10 +459,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
       backgroundColor: widget.isDarkMode ? Color(0xFF2A2A2A) : Colors.grey[100],
       selectedColor: Theme.of(context).primaryColor.withOpacity(0.2),
       visualDensity: VisualDensity.compact, // More compact
-      padding: EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 0,
-      ), // Reduced padding
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 0), // Reduced padding
     );
   }
 
@@ -563,10 +482,7 @@ class _ModernFilterBottomSheetState extends State<ModernFilterBottomSheet> {
       ),
       selected: false,
       visualDensity: VisualDensity.compact, // More compact
-      padding: EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 0,
-      ), // Reduced padding
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 0), // Reduced padding
       onSelected: (selected) {
         // Implement selection
       },
@@ -595,6 +511,52 @@ class _TotalCallPageState extends State<TotalCallPage> {
       return timestamp;
     }
   }
+
+  //helper method to parse duration string
+  int _parseDurationToSeconds(String duration) {
+    try {
+      final parts = duration.split(':');
+      if (parts.length == 2) {
+        final minutes = int.parse(parts[0]);
+        final seconds = int.parse(parts[1]);
+        return minutes * 60 + seconds;
+      }
+    } catch (e) {
+      //if parsing fails return 0
+    }
+    return 0;
+  }
+
+  //helper method to convert seconds back to duration string
+  String _formatSecondsToDuration(int totalSeconds) {
+    if (totalSeconds <= 0) return '0:00';
+
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  //average duration from all calls
+  String _calculateAverageDuration() {
+    if (calls.isEmpty) return '0:00';
+
+    int totalSeconds = 0;
+    int validCallsCount = 0;
+
+    for (final call in calls) {
+      final seconds = _parseDurationToSeconds(call.durationMin);
+      if (seconds > 0) {
+        totalSeconds += seconds;
+        validCallsCount++;
+      }
+    }
+
+    if (validCallsCount == 0) return '0:00';
+
+    final averageSeconds = totalSeconds ~/ validCallsCount;
+    return _formatSecondsToDuration(averageSeconds);
+  }
+
 
   void _togglePlayPause(int index, String url) async {
     if (currentlyPlayingIndex == index) {
@@ -638,29 +600,23 @@ class _TotalCallPageState extends State<TotalCallPage> {
     final theme = Theme.of(context);
 
     // Filter calls based on search query and selected sentiment
-    var filteredCalls =
-        calls.where((call) {
-          final matchesSearch =
-              _searchQuery.isEmpty ||
-              call.fromNumber.toLowerCase().contains(
-                _searchQuery.toLowerCase(),
-              ) ||
-              call.callSummary.toLowerCase().contains(
-                _searchQuery.toLowerCase(),
-              );
+    var filteredCalls = calls.where((call) {
+      final matchesSearch = _searchQuery.isEmpty ||
+          call.fromNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          call.callSummary.toLowerCase().contains(_searchQuery.toLowerCase());
 
-          final matchesSentiment =
-              _selectedSentiment == 'All' ||
-              call.sentiment == _selectedSentiment;
+      final matchesSentiment = _selectedSentiment == 'All' ||
+          call.sentiment == _selectedSentiment;
 
-          return matchesSearch && matchesSentiment;
-        }).toList();
+      return matchesSearch && matchesSentiment;
+    }).toList();
 
     // Calculate stats
     final positiveCount = calls.where((c) => c.sentiment == 'Positive').length;
     final neutralCount = calls.where((c) => c.sentiment == 'Neutral').length;
     final negativeCount = calls.where((c) => c.sentiment == 'Negative').length;
     final totalCount = calls.length;
+    final averageDuration = _calculateAverageDuration(); //declaring the average duration
 
     return Scaffold(
       backgroundColor: isDarkMode ? Color(0xFF121212) : Color(0xFFF8F9FA),
@@ -687,15 +643,17 @@ class _TotalCallPageState extends State<TotalCallPage> {
                   Icons.arrow_back_ios_rounded,
                   color: isDarkMode ? Colors.white : Colors.black87,
                 ),
-                onPressed:
-                    () => Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (context) => MainScreen()),
-                    ),
+                onPressed: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (context) => MainScreen())
+                ),
               ),
               actions: [
                 IconButton(
-                  icon: Icon(Icons.refresh_rounded, color: theme.primaryColor),
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    color: theme.primaryColor,
+                  ),
                   onPressed: _refreshCalls,
                 ),
                 IconButton(
@@ -727,27 +685,23 @@ class _TotalCallPageState extends State<TotalCallPage> {
                       color: isDarkMode ? Colors.white60 : Colors.black45,
                       size: 20, // Smaller icon
                     ),
-                    suffixIcon:
-                        _searchQuery.isNotEmpty
-                            ? IconButton(
-                              icon: Icon(Icons.clear_rounded, size: 20),
-                              onPressed: () {
-                                setState(() {
-                                  _searchQuery = '';
-                                });
-                              },
-                            )
-                            : null,
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                      icon: Icon(Icons.clear_rounded, size: 20),
+                      onPressed: () {
+                        setState(() {
+                          _searchQuery = '';
+                        });
+                      },
+                    )
+                        : null,
                     filled: true,
-                    fillColor:
-                        isDarkMode ? Color(0xFF2A2A2A) : Color(0xFFF1F3F4),
+                    fillColor: isDarkMode ? Color(0xFF2A2A2A) : Color(0xFFF1F3F4),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: 8,
-                    ), // Reduced padding
+                    contentPadding: EdgeInsets.symmetric(vertical: 8), // Reduced padding
                   ),
                 ),
               ),
@@ -764,23 +718,11 @@ class _TotalCallPageState extends State<TotalCallPage> {
                     children: [
                       _buildFilterChip('All', totalCount),
                       SizedBox(width: 8),
-                      _buildFilterChip(
-                        'Positive',
-                        positiveCount,
-                        color: Colors.green,
-                      ),
+                      _buildFilterChip('Positive', positiveCount, color: Colors.green),
                       SizedBox(width: 8),
-                      _buildFilterChip(
-                        'Neutral',
-                        neutralCount,
-                        color: Colors.amber,
-                      ),
+                      _buildFilterChip('Neutral', neutralCount, color: Colors.amber),
                       SizedBox(width: 8),
-                      _buildFilterChip(
-                        'Negative',
-                        negativeCount,
-                        color: Colors.redAccent,
-                      ),
+                      _buildFilterChip('Negative', negativeCount, color: Colors.redAccent),
                     ],
                   ),
                 ),
@@ -815,7 +757,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
                         SizedBox(width: 10),
                         _buildSmallStatCard(
                           'Avg. Duration',
-                          '3:24',
+                          averageDuration,
                           Icons.timer,
                           Colors.purple,
                         ),
@@ -871,10 +813,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
                       ),
                       style: TextButton.styleFrom(
                         foregroundColor: theme.primaryColor,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ), // Increased padding
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6), // Increased padding
                       ),
                       onPressed: () {
                         // Sort functionality
@@ -887,20 +826,24 @@ class _TotalCallPageState extends State<TotalCallPage> {
 
             // Call List
             filteredCalls.isEmpty
-                ? SliverFillRemaining(child: _buildEmptyState(isDarkMode))
+                ? SliverFillRemaining(
+              child: _buildEmptyState(isDarkMode),
+            )
                 : SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final call = filteredCalls[index];
-                    return ModernCallCard(
-                      call: call,
-                      isPlaying: currentlyPlayingIndex == index,
-                      onPlayPause:
-                          () => _togglePlayPause(index, call.recordingUrl),
-                      formatTimestamp: _formatTimestamp,
-                      isDarkMode: isDarkMode,
-                    );
-                  }, childCount: filteredCalls.length),
-                ),
+              delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                  final call = filteredCalls[index];
+                  return ModernCallCard(
+                    call: call,
+                    isPlaying: currentlyPlayingIndex == index,
+                    onPlayPause: () => _togglePlayPause(index, call.recordingUrl),
+                    formatTimestamp: _formatTimestamp,
+                    isDarkMode: isDarkMode,
+                  );
+                },
+                childCount: filteredCalls.length,
+              ),
+            ),
           ],
         ),
       ),
@@ -916,21 +859,19 @@ class _TotalCallPageState extends State<TotalCallPage> {
         '$label ($count)',
         style: TextStyle(
           fontSize: 12, // Reduced font size
-          color:
-              isSelected
-                  ? Colors.white
-                  : Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white70
-                  : Colors.black87,
+          color: isSelected
+              ? Colors.white
+              : Theme.of(context).brightness == Brightness.dark
+              ? Colors.white70
+              : Colors.black87,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         ),
       ),
       selected: isSelected,
       selectedColor: color ?? theme.primaryColor,
-      backgroundColor:
-          Theme.of(context).brightness == Brightness.dark
-              ? Color(0xFF2A2A2A)
-              : Color(0xFFF1F3F4),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Color(0xFF2A2A2A)
+          : Color(0xFFF1F3F4),
       onSelected: (selected) {
         if (selected) {
           setState(() {
@@ -945,12 +886,7 @@ class _TotalCallPageState extends State<TotalCallPage> {
     );
   }
 
-  Widget _buildSmallStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
+  Widget _buildSmallStatCard(String title, String value, IconData icon, Color color) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Expanded(
@@ -975,7 +911,11 @@ class _TotalCallPageState extends State<TotalCallPage> {
                 color: color.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: 14),
+              child: Icon(
+                icon,
+                color: color,
+                size: 14,
+              ),
             ),
             SizedBox(width: 8),
             Expanded(
@@ -1046,16 +986,10 @@ class _TotalCallPageState extends State<TotalCallPage> {
           SizedBox(height: 20), // Reduced from 24
           OutlinedButton.icon(
             icon: Icon(Icons.refresh, size: 16), // Reduced icon size
-            label: Text(
-              'Refresh',
-              style: TextStyle(fontSize: 13),
-            ), // Reduced font size
+            label: Text('Refresh', style: TextStyle(fontSize: 13)), // Reduced font size
             onPressed: _refreshCalls,
             style: OutlinedButton.styleFrom(
-              padding: EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 8,
-              ), // Reduced padding
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8), // Reduced padding
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16), // Reduced from 20
               ),
@@ -1071,24 +1005,21 @@ class _TotalCallPageState extends State<TotalCallPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder:
-          (context) => ModernFilterBottomSheet(
-            isDarkMode: isDarkMode,
-            onApplyFilters: (sentiments, startDate, endDate) {
-              // Implement filtering logic
-              setState(() {
-                if (sentiments.isNotEmpty) {
-                  _selectedSentiment =
-                      sentiments.first; // Update the selected sentiment
-                } else {
-                  _selectedSentiment =
-                      'All'; // Reset to All if no sentiment is selected
-                }
-                // You could also store startDate and endDate in state variables if needed
-              });
-            },
-            initialSentiments: [_selectedSentiment], // Pass current selection
-          ),
+      builder: (context) => ModernFilterBottomSheet(
+        isDarkMode: isDarkMode,
+        onApplyFilters: (sentiments, startDate, endDate) {
+          // Implement filtering logic
+          setState(() {
+            if (sentiments.isNotEmpty) {
+              _selectedSentiment = sentiments.first; // Update the selected sentiment
+            } else {
+              _selectedSentiment = 'All'; // Reset to All if no sentiment is selected
+            }
+            // You could also store startDate and endDate in state variables if needed
+          });
+        },
+        initialSentiments: [_selectedSentiment], // Pass current selection
+      ),
     );
   }
 }
@@ -1101,13 +1032,13 @@ class ModernCallCard extends StatefulWidget {
   final bool isDarkMode;
 
   const ModernCallCard({
-    Key? key,
+    super.key,
     required this.call,
     required this.isPlaying,
     required this.onPlayPause,
     required this.formatTimestamp,
     required this.isDarkMode,
-  }) : super(key: key);
+  });
 
   @override
   _ModernCallCardState createState() => _ModernCallCardState();
@@ -1118,14 +1049,10 @@ class _ModernCallCardState extends State<ModernCallCard> {
 
   Color _getSentimentColor() {
     switch (widget.call.sentiment) {
-      case 'Positive':
-        return Colors.green;
-      case 'Negative':
-        return Colors.redAccent;
-      case 'Neutral':
-        return Colors.amber;
-      default:
-        return Colors.grey;
+      case 'Positive': return Colors.green;
+      case 'Negative': return Colors.redAccent;
+      case 'Neutral': return Colors.amber;
+      default: return Colors.grey;
     }
   }
 
@@ -1180,10 +1107,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
                             style: TextStyle(
                               fontSize: 14, // Reduced from 16
                               fontWeight: FontWeight.w600,
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white
-                                      : Colors.black87,
+                              color: widget.isDarkMode ? Colors.white : Colors.black87,
                             ),
                           ),
                           SizedBox(height: 2),
@@ -1191,10 +1115,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
                             widget.call.fromNumber,
                             style: TextStyle(
                               fontSize: 12, // Reduced from 13
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white60
-                                      : Colors.black54,
+                              color: widget.isDarkMode ? Colors.white60 : Colors.black54,
                             ),
                           ),
                         ],
@@ -1207,23 +1128,15 @@ class _ModernCallCardState extends State<ModernCallCard> {
                           widget.formatTimestamp(widget.call.startTimestamp),
                           style: TextStyle(
                             fontSize: 11, // Reduced from 12
-                            color:
-                                widget.isDarkMode
-                                    ? Colors.white54
-                                    : Colors.black54,
+                            color: widget.isDarkMode ? Colors.white54 : Colors.black54,
                           ),
                         ),
                         SizedBox(height: 3), // Reduced from 4
                         Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ), // Reduced padding
+                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2), // Reduced padding
                           decoration: BoxDecoration(
                             color: sentimentColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(
-                              10,
-                            ), // Reduced from 12
+                            borderRadius: BorderRadius.circular(10), // Reduced from 12
                           ),
                           child: Text(
                             widget.call.sentiment,
@@ -1247,8 +1160,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13, // Increased from 12
-                      color:
-                          widget.isDarkMode ? Colors.white70 : Colors.black87,
+                      color: widget.isDarkMode ? Colors.white70 : Colors.black87,
                     ),
                   ),
                 ],
@@ -1257,8 +1169,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
                 if (_isExpanded) ...[
                   SizedBox(height: 12), // Reduced from 16
                   Divider(
-                    color:
-                        widget.isDarkMode ? Colors.grey[800] : Colors.grey[200],
+                    color: widget.isDarkMode ? Colors.grey[800] : Colors.grey[200],
                   ),
 
                   // Summary Section
@@ -1308,13 +1219,9 @@ class _ModernCallCardState extends State<ModernCallCard> {
                 // See More / Less
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: 6.0,
-                    ), // Reduced from 8.0
+                    padding: const EdgeInsets.only(top: 6.0), // Reduced from 8.0
                     child: Icon(
-                      _isExpanded
-                          ? Icons.keyboard_arrow_up
-                          : Icons.keyboard_arrow_down,
+                      _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                       color: widget.isDarkMode ? Colors.white54 : Colors.grey,
                       size: 18, // Reduced from 20
                     ),
@@ -1329,12 +1236,11 @@ class _ModernCallCardState extends State<ModernCallCard> {
   }
 
   Widget _buildCallTypeIndicator(Color color) {
-    final sentimentIcon =
-        widget.call.sentiment == 'Positive'
-            ? Icons.sentiment_satisfied_alt_rounded
-            : widget.call.sentiment == 'Negative'
-            ? Icons.sentiment_dissatisfied_rounded
-            : Icons.sentiment_neutral_rounded;
+    final sentimentIcon = widget.call.sentiment == 'Positive'
+        ? Icons.sentiment_satisfied_alt_rounded
+        : widget.call.sentiment == 'Negative'
+        ? Icons.sentiment_dissatisfied_rounded
+        : Icons.sentiment_neutral_rounded;
 
     return Stack(
       children: [
@@ -1465,10 +1371,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
                 child: InkWell(
                   onTap: widget.onPlayPause,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ), // Reduced padding
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10), // Reduced padding
                     child: Row(
                       children: [
                         Container(
@@ -1490,25 +1393,19 @@ class _ModernCallCardState extends State<ModernCallCard> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.isPlaying
-                                    ? 'Playing...'
-                                    : 'Voice Recording',
+                                widget.isPlaying ? 'Playing...' : 'Voice Recording',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w500,
                                   fontSize: 12, // Added reduced font size
-                                  color:
-                                      widget.isDarkMode
-                                          ? Colors.white
-                                          : Colors.black87,
+                                  color: widget.isDarkMode ? Colors.white : Colors.black87,
                                 ),
                               ),
                               SizedBox(height: 3), // Reduced from 4
                               LinearProgressIndicator(
                                 value: widget.isPlaying ? null : 0,
-                                backgroundColor:
-                                    widget.isDarkMode
-                                        ? Colors.grey[800]
-                                        : Colors.grey[300],
+                                backgroundColor: widget.isDarkMode
+                                    ? Colors.grey[800]
+                                    : Colors.grey[300],
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   Theme.of(context).primaryColor,
                                 ),
@@ -1518,12 +1415,9 @@ class _ModernCallCardState extends State<ModernCallCard> {
                         ),
                         SizedBox(width: 6), // Reduced from 8
                         Text(
-                          '3:45',
+                          widget.call.durationMin,
                           style: TextStyle(
-                            color:
-                                widget.isDarkMode
-                                    ? Colors.white60
-                                    : Colors.grey[700],
+                            color: widget.isDarkMode ? Colors.white60 : Colors.grey[700],
                             fontSize: 11, // Reduced from 12
                           ),
                         ),
@@ -1544,170 +1438,125 @@ class _ModernCallCardState extends State<ModernCallCard> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder:
-          (context) => DraggableScrollableSheet(
-            initialChildSize: 0.6, // Reduced from 0.7
-            minChildSize: 0.4, // Reduced from 0.5
-            maxChildSize: 0.9, // Reduced from 0.95
-            builder: (context, scrollController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ), // Reduced from 24
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.6, // Reduced from 0.7
+        minChildSize: 0.4, // Reduced from 0.5
+        maxChildSize: 0.9, // Reduced from 0.95
+        builder: (context, scrollController) {
+          return Container(
+            decoration: BoxDecoration(
+              color: widget.isDarkMode ? Color(0xFF1E1E1E) : Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)), // Reduced from 24
+            ),
+            child: Column(
+              children: [
+                // Handle
+                Container(
+                  margin: EdgeInsets.symmetric(vertical: 10), // Reduced from 12
+                  width: 36, // Reduced from 40
+                  height: 4, // Reduced from 5
+                  decoration: BoxDecoration(
+                    color: widget.isDarkMode ? Colors.grey[700] : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2), // Reduced from 3
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    // Handle
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        vertical: 10,
-                      ), // Reduced from 12
-                      width: 36, // Reduced from 40
-                      height: 4, // Reduced from 5
-                      decoration: BoxDecoration(
-                        color:
-                            widget.isDarkMode
-                                ? Colors.grey[700]
-                                : Colors.grey[300],
-                        borderRadius: BorderRadius.circular(
-                          2,
-                        ), // Reduced from 3
-                      ),
-                    ),
 
-                    // Title
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        20,
-                        0,
-                        20,
-                        12,
-                      ), // Reduced padding
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.text_snippet_outlined,
-                            color: Theme.of(context).primaryColor,
-                            size: 18, // Reduced from default
-                          ),
-                          SizedBox(width: 8), // Reduced from 12
-                          Text(
-                            'Call Transcript',
-                            style: TextStyle(
-                              fontSize: 16, // Reduced from 18
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white
-                                      : Colors.black87,
-                            ),
-                          ),
-                          Spacer(),
-                          IconButton(
-                            icon: Icon(
-                              Icons.close,
-                              size: 20,
-                            ), // Reduced icon size
-                            padding: EdgeInsets.all(6), // Reduced padding
-                            constraints:
-                                BoxConstraints(), // Removes minimum size constraints
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
+                // Title
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), // Reduced padding
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.text_snippet_outlined,
+                        color: Theme.of(context).primaryColor,
+                        size: 18, // Reduced from default
                       ),
-                    ),
-
-                    Divider(),
-
-                    // Transcript Content
-                    Expanded(
-                      child: ListView(
-                        controller: scrollController,
-                        padding: EdgeInsets.all(20), // Reduced from 24
-                        children: [
-                          Text(
-                            widget.call.transcript,
-                            style: TextStyle(
-                              height: 1.4, // Reduced from 1.5
-                              fontSize: 13, // Reduced from 15
-                              color:
-                                  widget.isDarkMode
-                                      ? Colors.white70
-                                      : Colors.black87,
-                            ),
-                          ),
-                        ],
+                      SizedBox(width: 8), // Reduced from 12
+                      Text(
+                        'Call Transcript',
+                        style: TextStyle(
+                          fontSize: 16, // Reduced from 18
+                          fontWeight: FontWeight.bold,
+                          color: widget.isDarkMode ? Colors.white : Colors.black87,
+                        ),
                       ),
-                    ),
-
-                    // Actions
-                    Padding(
-                      padding: const EdgeInsets.all(12.0), // Reduced from 16.0
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              icon: Icon(
-                                Icons.copy_outlined,
-                                size: 16,
-                              ), // Reduced icon size
-                              label: Text(
-                                'Copy',
-                                style: TextStyle(fontSize: 12),
-                              ), // Reduced font size
-                              style: OutlinedButton.styleFrom(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ), // Reduced from 12
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    10,
-                                  ), // Reduced from 12
-                                ),
-                              ),
-                              onPressed: () {
-                                // Implement copy functionality
-                              },
-                            ),
-                          ),
-                          SizedBox(width: 10), // Reduced from 12
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              icon: Icon(
-                                Icons.share_outlined,
-                                size: 16,
-                              ), // Reduced icon size
-                              label: Text(
-                                'Share',
-                                style: TextStyle(fontSize: 12),
-                              ), // Reduced font size
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context).primaryColor,
-                                foregroundColor: Colors.white,
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ), // Reduced from 12
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    10,
-                                  ), // Reduced from 12
-                                ),
-                              ),
-                              onPressed: () {
-                                // Implement share functionality
-                              },
-                            ),
-                          ),
-                        ],
+                      Spacer(),
+                      IconButton(
+                        icon: Icon(Icons.close, size: 20), // Reduced icon size
+                        padding: EdgeInsets.all(6), // Reduced padding
+                        constraints: BoxConstraints(), // Removes minimum size constraints
+                        onPressed: () => Navigator.pop(context),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
+
+                Divider(),
+
+                // Transcript Content
+                Expanded(
+                  child: ListView(
+                    controller: scrollController,
+                    padding: EdgeInsets.all(20), // Reduced from 24
+                    children: [
+                      Text(
+                        widget.call.transcript,
+                        style: TextStyle(
+                          height: 1.4, // Reduced from 1.5
+                          fontSize: 13, // Reduced from 15
+                          color: widget.isDarkMode ? Colors.white70 : Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Actions
+                Padding(
+                  padding: const EdgeInsets.all(12.0), // Reduced from 16.0
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: Icon(Icons.copy_outlined, size: 16), // Reduced icon size
+                          label: Text('Copy', style: TextStyle(fontSize: 12)), // Reduced font size
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 10), // Reduced from 12
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10), // Reduced from 12
+                            ),
+                          ),
+                          onPressed: () {
+                            // Implement copy functionality
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 10), // Reduced from 12
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          icon: Icon(Icons.share_outlined, size: 16), // Reduced icon size
+                          label: Text('Share', style: TextStyle(fontSize: 12)), // Reduced font size
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context).primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 10), // Reduced from 12
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10), // Reduced from 12
+                            ),
+                          ),
+                          onPressed: () {
+                            // Implement share functionality
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1720,10 +1569,7 @@ class _ModernCallCardState extends State<ModernCallCard> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10), // Reduced from 12
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 6,
-        ), // Reduced padding
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), // Reduced padding
         child: Column(
           children: [
             Container(

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:tradesmate_flutter/models/password_change.dart';
-import 'package:tradesmate_flutter/service/user_service.dart';
+
+import '../models/password_change.dart';
+import '../service/user_service.dart';
 
 Future<PasswordChangeResponse> updatePassword({
   required String currentPassword,

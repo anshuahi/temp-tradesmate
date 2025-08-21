@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api-integration/fetch_fcm.dart';
 import '../auth/Login.dart';
@@ -1014,60 +1015,69 @@ class DashboardPage extends StatelessWidget {
                         icon: const Icon(
                           Icons.phone_rounded,
                           size: 14,
-                        ), // Reduced icon size
-                        label: Text(
-                          'Call',
-                          style: TextStyle(fontSize: 12), // Reduced font size
                         ),
-                        onPressed: () {},
+                        label: const Text(
+                          'Call',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () async {
+                          final Uri callUri = Uri(scheme: 'tel', path: '+911234567890'); // Replace with your number
+                          if (await canLaunchUrl(callUri)) {
+                            await launchUrl(callUri);
+                          } else {
+                            throw 'Could not launch $callUri';
+                          }
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              8,
-                            ), // Reduced radius
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                          ), // Reduced padding
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8), // Reduced spacing
+                    const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(
                           Icons.email_rounded,
                           size: 14,
-                        ), // Reduced icon size
-                        label: Text(
-                          'Email',
-                          style: TextStyle(fontSize: 12), // Reduced font size
                         ),
-                        onPressed: () {},
+                        label: const Text(
+                          'Email',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () async {
+                          final Uri emailUri = Uri(
+                            scheme: 'mailto',
+                            path: 'example@email.com', // Replace with your email
+                            query: 'subject=Hello&body=Hi, I wanted to reach out to you.', // Optional
+                          );
+                          if (await canLaunchUrl(emailUri)) {
+                            await launchUrl(emailUri);
+                          } else {
+                            throw 'Could not launch $emailUri';
+                          }
+                        },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor:
-                              isDark ? Colors.white : const Color(0xFF3B82F6),
+                          foregroundColor: isDark ? Colors.white : const Color(0xFF3B82F6),
                           side: BorderSide(
-                            color:
-                                isDark
-                                    ? Colors.white30
-                                    : const Color(0xFF3B82F6).withOpacity(0.5),
+                            color: isDark
+                                ? Colors.white30
+                                : const Color(0xFF3B82F6).withOpacity(0.5),
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              8,
-                            ), // Reduced radius
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                          ), // Reduced padding
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                         ),
                       ),
                     ),
                   ],
                 ),
+
               ],
             ),
           ),
@@ -1145,11 +1155,13 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor:
-          isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
+      isDarkMode ? const Color(0xFF121212) : const Color(0xFFF7F9FC),
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -1287,7 +1299,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildProfileHeader(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -1332,9 +1346,9 @@ class MorePage extends StatelessWidget {
                 width: 80,
                 decoration: BoxDecoration(
                   color:
-                      isDarkMode
-                          ? const Color(0xFF6366F1)
-                          : const Color(0xFF4F46E5),
+                  isDarkMode
+                      ? const Color(0xFF6366F1)
+                      : const Color(0xFF4F46E5),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isDarkMode ? Colors.white24 : Colors.white,
@@ -1352,11 +1366,11 @@ class MorePage extends StatelessWidget {
                   child: Text(
                     UserService().getUser?.name.isNotEmpty ?? false
                         ? UserService().getUser!.name
-                            .split(' ')
-                            .map((e) => e[0])
-                            .take(2)
-                            .join()
-                            .toUpperCase()
+                        .split(' ')
+                        .map((e) => e[0])
+                        .take(2)
+                        .join()
+                        .toUpperCase()
                         : 'U',
                     style: GoogleFonts.poppins(
                       fontSize: 24,
@@ -1420,7 +1434,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildSectionTitle(BuildContext context, String title) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1449,15 +1465,16 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingCard(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String subtitle,
-    Color iconColor, {
-    VoidCallback? onTap,
-  }) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildSettingCard(BuildContext context,
+      IconData icon,
+      String title,
+      String subtitle,
+      Color iconColor, {
+        VoidCallback? onTap,
+      }) {
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -1532,7 +1549,9 @@ class MorePage extends StatelessWidget {
   }
 
   Widget _buildThemeToggleCard(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
@@ -1580,7 +1599,7 @@ class MorePage extends StatelessWidget {
           activeColor: const Color(0xFF6366F1),
           onChanged: (value) {
             final mainScreenState =
-                context.findAncestorStateOfType<_MainScreenState>();
+            context.findAncestorStateOfType<_MainScreenState>();
             mainScreenState?._toggleDarkMode(value);
           },
         ),
@@ -1588,45 +1607,55 @@ class MorePage extends StatelessWidget {
     );
   }
 
+
+
+  static const kAccent = Color(0xFF6366F1); // your accent color
+
   Widget _buildLogoutButton(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF1E1E2E) : Colors.white,
+        color: isDarkMode ? const Color(0xFF111827) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
           ),
         ],
+        border: Border.all(
+          color: kAccent.withOpacity(0.18),
+          width: 1,
+        ),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _logout(context),
+          onTap: () => _logout(context), // (logic unchanged)
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
+                // Leading icon pill
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withOpacity(0.1),
+                    color: kAccent.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.logout_rounded,
                     size: 22,
-                    color: Color(0xFFEF4444),
+                    color: kAccent,
                   ),
                 ),
-
                 const SizedBox(width: 16),
-
+                // Title + subtitle
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1635,8 +1664,8 @@ class MorePage extends StatelessWidget {
                         'Logout',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFFEF4444),
+                          fontWeight: FontWeight.w700,
+                          color: kAccent,
                         ),
                       ),
                       Text(
@@ -1649,6 +1678,10 @@ class MorePage extends StatelessWidget {
                     ],
                   ),
                 ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: isDarkMode ? Colors.white60 : Colors.black45,
+                ),
               ],
             ),
           ),
@@ -1658,79 +1691,137 @@ class MorePage extends StatelessWidget {
   }
 
   void _logout(BuildContext context) async {
-    // Show confirmation dialog
-    final shouldLogout =
-        await showDialog<bool>(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                title: Text(
+    // Confirmation dialog (logic unchanged)
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) =>
+          AlertDialog(
+            backgroundColor:
+            Theme
+                .of(context)
+                .brightness == Brightness.dark
+                ? const Color(0xFF0F172A)
+                : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: kAccent.withOpacity(0.18)),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: kAccent.withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                      Icons.logout_rounded, color: kAccent, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Text(
                   'Logout',
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                ),
-                content: Text(
-                  'Are you sure you want to logout?',
-                  style: GoogleFonts.poppins(),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(
-                      'CANCEL',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Color(0xFF3A0CA3),
-                    ),
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    color: Theme
+                        .of(context)
+                        .brightness == Brightness.dark
+                        ? Colors.white
+                        : const Color(0xFF111827),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(
-                      'LOGOUT',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Color(0xFFEF4444),
-                    ),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            content: Text(
+              'Are you sure you want to logout?',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Theme
+                    .of(context)
+                    .brightness == Brightness.dark
+                    ? Colors.white70
+                    : Colors.black87,
               ),
-        ) ??
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: kAccent.withOpacity(0.5)),
+                  foregroundColor: kAccent,
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 12, horizontal: 18),
+                  textStyle: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kAccent,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 12, horizontal: 18),
+                  textStyle: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text('Logout'),
+              ),
+            ],
+          ),
+    ) ??
         false;
 
     if (!shouldLogout) return;
 
-    // Show loading indicator
+    // Loading dialog (logic unchanged)
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => Center(child: CircularProgressIndicator()),
+      builder: (context) =>
+      const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(kAccent),
+        ),
+      ),
     );
 
-    // Perform logout - this will clear SharedPreferences
     try {
       await UserService().logout();
 
       // Close loading dialog
       Navigator.of(context, rootNavigator: true).pop();
 
-      // Navigate to login screen and clear all previous routes
+      // Navigate to login (logic unchanged)
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (context) => const LoginPage()),
-        (route) => false, // This removes all previous routes
+            (route) => false,
       );
     } catch (e) {
       // Close loading dialog
       Navigator.of(context, rootNavigator: true).pop();
 
-      // Show error snackbar
+      // Error snackbar (logic unchanged)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error logging out. Please try again.'),
+          content: Text(
+            'Error logging out. Please try again.',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+          ),
           backgroundColor: Colors.red,
         ),
       );

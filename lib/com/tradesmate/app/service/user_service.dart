@@ -1,18 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
-
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api-integration/get-all-calls.dart';
 import '../api-integration/get-customer-details.dart';
 import '../api-integration/get-jobs.dart';
+import '../api-integration/update_password.dart';
 import '../models/all-calls.dart';
 import '../models/customer.dart';
 import '../models/estimate.dart';
 import '../models/invoice.dart';
 import '../models/job.dart';
+import '../models/password_change.dart';
 import '../models/technician.dart';
 import '../models/user.dart';
 
@@ -26,16 +24,15 @@ class UserService {
   List<Invoice> allInvoices = List.empty();
   List<Job> allJobs = List.empty();
   List<Job> upcomingSceduledJobs = List.empty();
-  Map<int, String> jobIds = {}; // map to store job id's
-  Map<int, String> customerIds = {}; // map to store customer id's
+  Map<int, String> jobIds = {};   // map to store job id's
+  Map<int, String> customerIds = {}; // mpa to store customer id's
   String agentId = "";
+  String userId = "";
   bool _isLoggedIn = false;
-  String? _deviceToken;
 
   // Keys for SharedPreferences
   static const String _userDataKey = 'user_data';
   static const String _isLoggedInKey = 'is_logged_in';
-  static const String _deviceTokenKey = 'device_token';
 
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -43,9 +40,9 @@ class UserService {
     todaysCalls: 0,
     creditsUsed: 0,
   );
-
-  String baseUrl = "https://django-backend-1-rox1.onrender.com/";
+  String baseUrl = //"https://mern-tradesmate-backend.onrender.com/";
   //"http://localhost:5001/";
+      "https://django-backend-1-rox1.onrender.com/";
 
   factory UserService() {
     return _instance;
@@ -60,67 +57,6 @@ class UserService {
   // Initialize the service - call this in main.dart
   Future<void> initialize() async {
     await _loadUserState();
-    await _initDeviceToken();
-  }
-
-  // Device token initialization
-  Future<void> _initDeviceToken() async {
-    try {
-      // First check if we already have a device token
-      final prefs = await SharedPreferences.getInstance();
-      String? existingToken = prefs.getString(_deviceTokenKey);
-      if (existingToken != null) {
-        _deviceToken = existingToken;
-        return;
-      }
-
-      // Generate a new device token based on device information
-      final deviceInfo = DeviceInfoPlugin();
-      PackageInfo packageInfo = await PackageInfo.fromPlatform();
-      String deviceId = '';
-      String deviceModel = '';
-      String osVersion = '';
-      String appVersion = packageInfo.version;
-
-      if (Platform.isAndroid) {
-        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-        deviceId = androidInfo.id;
-        deviceModel = androidInfo.model;
-        osVersion = androidInfo.version.release;
-      } else if (Platform.isIOS) {
-        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
-        deviceId = iosInfo.identifierForVendor ?? '';
-        deviceModel = iosInfo.model ?? '';
-        osVersion = iosInfo.systemVersion ?? '';
-      } else {
-        // Fallback for web or other platforms
-        deviceId = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
-        deviceModel = 'unknown';
-        osVersion = 'unknown';
-      }
-
-      // Create a unique device identifier that can be used as a token
-      final tokenData = {
-        'deviceId': deviceId,
-        'model': deviceModel,
-        'osVersion': osVersion,
-        'appVersion': appVersion,
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-      };
-
-      _deviceToken = base64Encode(utf8.encode(json.encode(tokenData)));
-
-      // Save the token for future use
-      await prefs.setString(_deviceTokenKey, _deviceToken!);
-      print('Device Token generated: ${_deviceToken!.substring(0, 20)}...');
-    } catch (e) {
-      print('Error generating device token: $e');
-      // Fallback to a basic token if there's an error
-      _deviceToken = 'device_${DateTime.now().millisecondsSinceEpoch}';
-      // Save the fallback token
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_deviceTokenKey, _deviceToken!);
-    }
   }
 
   // Check if user is logged in
@@ -166,6 +102,7 @@ class UserService {
       );
 
       agentId = data['agent_id'] ?? "";
+      userId = data['user_id'] ?? "";
       _isLoggedIn = true;
 
       return true;
@@ -187,12 +124,23 @@ class UserService {
     }
   }
 
+  Future<PasswordChangeResponse> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return await updatePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
   // Log out the user
   Future<void> logout() async {
     _userData = null;
     user = null;
     _isLoggedIn = false;
     agentId = "";
+    userId = "";
 
     // Clear cached data
     allCustomers = List.empty();
@@ -202,11 +150,10 @@ class UserService {
     allJobs = List.empty();
     upcomingSceduledJobs = List.empty();
 
-    // Clear from SharedPreferences (but keep device token)
+    // Clear from SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userDataKey);
     await prefs.setBool(_isLoggedInKey, false);
-    // Note: We don't remove the device token on logout as it should persist
   }
 
   // Set user data with persistence
@@ -221,6 +168,7 @@ class UserService {
 
     _userData = data;
     agentId = data['agent_id'] ?? "";
+    userId = data['user_id'] ?? "";
     _isLoggedIn = true;
 
     // Save to SharedPreferences
@@ -231,7 +179,6 @@ class UserService {
 
   User? get getUser => user;
   bool get isLoggedIn => _isLoggedIn;
-  String? get deviceToken => _deviceToken;
 
   void setAllCalls(AllCall allCalls) {
     allCall = allCalls;
@@ -296,9 +243,7 @@ class UserService {
   void updateEstimateDetails(String? estimateId, Estimate updatedEstimate) {
     if (estimateId == null || estimateId.isEmpty) return;
 
-    final index = allEstimates.indexWhere(
-      (estimate) => estimate.id == estimateId,
-    );
+    final index = allEstimates.indexWhere((estimate) => estimate.id == estimateId);
     if (index != -1) {
       allEstimates[index] = updatedEstimate;
     }
@@ -335,9 +280,7 @@ class UserService {
   void updateCustomerDetails(String? customerId, Customer updatedCustomer) {
     if (customerId == null || customerId.isEmpty) return;
 
-    final index = allCustomers.indexWhere(
-      (customer) => customer.id == customerId,
-    );
+    final index = allCustomers.indexWhere((customer) => customer.id == customerId);
     if (index != -1) {
       allCustomers[index] = updatedCustomer;
     }
@@ -351,21 +294,16 @@ class UserService {
     setScheduledJobs();
   }
 
-  void updateTechniciansDetails(
-    String? technicianId,
-    Technician updatedTechnician,
-  ) {
+  void updateTechniciansDetails(String? technicianId, Technician updatedTechnician) {
     if (technicianId == null || technicianId.isEmpty) return;
 
-    final index = allTechnicians.indexWhere(
-      (technician) => technician.id == technicianId,
-    );
+    final index = allTechnicians.indexWhere((technician) => technician.id == technicianId);
     if (index != -1) {
       allTechnicians[index] = updatedTechnician;
     }
   }
 
-  // method to remove a customer from the local list
+// method to remove a customer from the local list
   void removeTechnician(String? technicianId) {
     if (technicianId == null || technicianId.isEmpty) return;
 
@@ -384,6 +322,7 @@ class UserService {
     allInvoices.removeWhere((invoice) => invoice.id == invoiceId);
   }
 
+
   List<Customer> get getCustomers => allCustomers;
   List<Estimate> get getEstimates => allEstimates;
   List<Invoice> get getInvoices => allInvoices;
@@ -394,4 +333,5 @@ class UserService {
   Map<String, dynamic>? get userData => _userData;
 
   String get getAgentId => agentId;
+  String get getUserId => userId;
 }

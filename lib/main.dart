@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradesmate_flutter/firebase_options.dart';
-
 import 'com/tradesmate/app/app_constants/app.dart';
 import 'com/tradesmate/app/auth/Login.dart';
 import 'com/tradesmate/app/components/HomePage.dart';
@@ -124,6 +123,7 @@ class MyApp extends StatelessWidget {
             routes: {
               '/login': (context) => const LoginPage(),
               '/home': (context) => const MainScreen(),
+             // '/notifications': (context) => const NotificationPage(), // ← add this
             },
             builder: (context, widget) {
               App.context = navigatorKey.currentContext;
