@@ -76,7 +76,7 @@ dependencies:
   # PDF functionality
   pdf: ^3.10.7
   path_provider: ^2.1.2
-  open_file: ^3.3.2
+  open_file:
   printing: ^5.11.1
   permission_handler: ^11.0.1
   sentry_flutter:

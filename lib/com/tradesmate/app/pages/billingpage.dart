@@ -163,7 +163,8 @@ class _BillingPageState extends State<BillingPage> {
           companyEmail: item.companyEmail ?? 'info@tradesmate.com',
           estimateId: 'EST-${item.estimateId}',
         );
-        await pdfGenerator.generateAndView();
+        await pdfGenerator.generateAndView(context);
+
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
