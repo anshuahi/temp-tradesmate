@@ -26,7 +26,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.example.tradesmate_flutter"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -41,17 +41,17 @@ android {
 
     defaultConfig {
         applicationId = "com.tradesmate.app"
-        minSdk = 21
-        targetSdk = 35
+        minSdk = flutter.minSdkVersion
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
     }
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
+            keyAlias = keystoreProperties["keyAlias"] as? String ?: ""
+            keyPassword = keystoreProperties["keyPassword"] as? String ?: ""
             storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+            storePassword = keystoreProperties["storePassword"] as? String ?: ""
         }
     }
     buildTypes {
@@ -63,4 +63,9 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Suppress obsolete options warnings for Java compiler
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-Xlint:-options")
 }
