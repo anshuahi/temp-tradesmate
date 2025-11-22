@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' show BuildContext, debugPrint;
@@ -40,13 +41,14 @@ class EstimatePdfGenerator {
 
   late pw.Document _pdf;
 
-  // Theme colors
-  final PdfColor primaryColor = PdfColor.fromHex('8264E6');
-  final PdfColor lightPurple = PdfColor.fromHex('F5F2FF');
-  final PdfColor backgroundColor = PdfColor.fromHex('F8F9FC');
-  final PdfColor lightGrey = PdfColor.fromHex('F9FAFD');
-  final PdfColor borderGrey = PdfColor.fromHex('EEEEEE');
-  final PdfColor darkGrey = PdfColor.fromHex('666666');
+  // Theme colors - Professional Blue/Gray palette
+  final PdfColor primaryColor = PdfColor.fromHex('#1a56db');
+  final PdfColor secondaryColor = PdfColor.fromHex('#6b7280');
+  final PdfColor lightBlue = PdfColor.fromHex('#eff6ff');
+  final PdfColor backgroundColor = PdfColor.fromHex('#f9fafb');
+  final PdfColor borderColor = PdfColor.fromHex('#e5e7eb');
+  final PdfColor darkText = PdfColor.fromHex('#111827');
+  final PdfColor lightText = PdfColor.fromHex('#6b7280');
 
   EstimatePdfGenerator({
     required this.customerName,
@@ -87,9 +89,10 @@ class EstimatePdfGenerator {
     }
     return true;
   }
+
   /// Public: build and return the PDF as raw bytes for sharing/downloading (web-safe).
   Future<Uint8List> buildPdfBytes() async {
-    final doc = await _buildPdfDocument(); // call your existing private method
+    final doc = await _buildPdfDocument();
     return doc.save();
   }
 
@@ -98,7 +101,7 @@ class EstimatePdfGenerator {
     final pdf = pw.Document();
     final currencyFormat = NumberFormat.currency(symbol: '\$');
 
-    // Load logo if available
+    // Load logo if available (graceful fallback)
     pw.MemoryImage? logoImage;
     try {
       final logoBytes = await rootBundle.load(companyLogo);
@@ -109,7 +112,7 @@ class EstimatePdfGenerator {
         ),
       );
     } catch (_) {
-      // Proceed without logo
+      logoImage = null;
     }
 
     // Totals
@@ -120,512 +123,522 @@ class EstimatePdfGenerator {
     final tax = subtotal * taxRate;
     final total = subtotal + tax;
 
-    final baseTextStyle = pw.TextStyle(fontSize: 10, color: PdfColors.black);
-
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: pw.EdgeInsets.all(0),
-        build: (context) => pw.Container(
-          height: PdfPageFormat.a4.height,
-          child: pw.Column(
+        margin: pw.EdgeInsets.all(40),
+        header: (pw.Context context) {
+          return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // Header
-              pw.Container(
-                height: 100,
-                padding: pw.EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-                decoration: pw.BoxDecoration(
-                  gradient: pw.LinearGradient(
-                    colors: [primaryColor, PdfColor.fromHex('A08FF0')],
-                    begin: pw.Alignment.topLeft,
-                    end: pw.Alignment.bottomRight,
+              // Header with company info and invoice title
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  // Left side - Company info
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        companyName,
+                        style: pw.TextStyle(
+                          fontSize: 24,
+                          fontWeight: pw.FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                      pw.SizedBox(height: 8),
+                      pw.Text(
+                        companyAddress,
+                        style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        companyPhone,
+                        style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        companyEmail,
+                        style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                      ),
+                    ],
                   ),
-                ),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Row(
-                      crossAxisAlignment: pw.CrossAxisAlignment.center,
-                      children: [
-                        pw.Container(
-                          width: 40,
-                          height: 40,
-                          decoration: pw.BoxDecoration(
+                  // Right side - Invoice title
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Container(
+                        padding: pw.EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        decoration: pw.BoxDecoration(
+                          color: primaryColor,
+                        ),
+                        child: pw.Text(
+                          'COMMERCIAL INVOICE',
+                          style: pw.TextStyle(
+                            fontSize: 18,
+                            fontWeight: pw.FontWeight.bold,
                             color: PdfColors.white,
-                            shape: pw.BoxShape.circle,
-                          ),
-                          child: pw.Center(
-                            child: pw.Text(
-                              companyInitials,
-                              style: pw.TextStyle(
-                                color: primaryColor,
-                                fontWeight: pw.FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
                           ),
                         ),
-                        pw.SizedBox(width: 15),
-                        pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          mainAxisAlignment: pw.MainAxisAlignment.center,
-                          children: [
-                            pw.Text(
-                              companyName,
-                              style: pw.TextStyle(
-                                color: PdfColors.white,
-                                fontSize: 24,
-                                fontWeight: pw.FontWeight.bold,
-                              ),
-                            ),
-                            pw.Text(
-                              jobType,
-                              style: pw.TextStyle(
-                                color: PdfColors.white,
-                                fontSize: 16,
-                                fontWeight: pw.FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
-                      mainAxisAlignment: pw.MainAxisAlignment.center,
+                      ),
+                      pw.SizedBox(height: 8),
+                      pw.Text(
+                        'Invoice #: $estimateId',
+                        style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.Text(
+                        'Date: ${DateFormat('MM/dd/yyyy').format(estimateDate)}',
+                        style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                      ),
+                      pw.Text(
+                        'Due Date: ${DateFormat('MM/dd/yyyy').format(validUntilDate)}',
+                        style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 20),
+              pw.Divider(thickness: 1, color: borderColor),
+              pw.SizedBox(height: 15),
+
+              // Bill To and Ship To section
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  // Bill To
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Container(
-                          padding: pw.EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 8,
-                          ),
-                          decoration: pw.BoxDecoration(
-                            color: PdfColors.white.withOpacity(0.2),
-                            borderRadius: pw.BorderRadius.circular(20),
-                          ),
+                          padding: pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          color: lightBlue,
                           child: pw.Text(
-                            'Estimate #: $estimateId',
+                            'BILL TO',
                             style: pw.TextStyle(
-                              color: PdfColors.white,
-                              fontSize: 12,
+                              fontSize: 10,
+                              fontWeight: pw.FontWeight.bold,
+                              color: primaryColor,
                             ),
                           ),
                         ),
                         pw.SizedBox(height: 8),
                         pw.Text(
-                          'Valid until: ${DateFormat('MMM d, yyyy').format(validUntilDate)}',
+                          customerName,
                           style: pw.TextStyle(
-                            color: PdfColors.white.withOpacity(0.9),
-                            fontSize: 12,
+                            fontSize: 11,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        if (customerAddress.isNotEmpty) ...[
+                          pw.SizedBox(height: 4),
+                          pw.Text(
+                            customerAddress,
+                            style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                          ),
+                        ],
+                        if (customerPhone.isNotEmpty) ...[
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'Phone: $customerPhone',
+                            style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                          ),
+                        ],
+                        if (customerEmail.isNotEmpty) ...[
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'Email: $customerEmail',
+                            style: pw.TextStyle(fontSize: 9, color: secondaryColor),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(width: 40),
+                  // Job Details
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Container(
+                          padding: pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          color: lightBlue,
+                          child: pw.Text(
+                            'JOB DETAILS',
+                            style: pw.TextStyle(
+                              fontSize: 10,
+                              fontWeight: pw.FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ),
+                        pw.SizedBox(height: 8),
+                        _buildInfoRow('Job ID:', jobId),
+                        _buildInfoRow('Job Type:', jobType),
+                        _buildInfoRow('Technician:', technicianName),
+                        if (requestedDate.isNotEmpty)
+                          _buildInfoRow('Requested Date:', requestedDate),
+                        if (estimatedDuration.isNotEmpty)
+                          _buildInfoRow('Est. Duration:', estimatedDuration),
+                        if (systemSize.isNotEmpty)
+                          _buildInfoRow('System Size:', systemSize),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 20),
+
+              // Job Description
+              if (jobDescription.isNotEmpty) ...[
+                pw.Container(
+                  padding: pw.EdgeInsets.all(12),
+                  decoration: pw.BoxDecoration(
+                    color: backgroundColor,
+                    border: pw.Border.all(color: borderColor),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'JOB DESCRIPTION',
+                        style: pw.TextStyle(
+                          fontSize: 9,
+                          fontWeight: pw.FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                      pw.SizedBox(height: 6),
+                      pw.Text(
+                        jobDescription,
+                        style: pw.TextStyle(fontSize: 9, color: darkText),
+                      ),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(height: 20),
+              ],
+            ],
+          );
+        },
+        build: (pw.Context context) {
+          return [
+            // Items table
+            pw.Table.fromTextArray(
+              context: context,
+              headerStyle: pw.TextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: pw.BoxDecoration(
+                color: primaryColor,
+              ),
+              cellStyle: pw.TextStyle(fontSize: 9),
+              cellHeight: 30,
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.center,
+                2: pw.Alignment.centerRight,
+                3: pw.Alignment.centerRight,
+              },
+              headerAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.center,
+                2: pw.Alignment.centerRight,
+                3: pw.Alignment.centerRight,
+              },
+              headers: ['DESCRIPTION', 'QTY', 'UNIT PRICE', 'AMOUNT'],
+              data: items.map((item) {
+                return [
+                  item.description,
+                  item.quantity.toString(),
+                  currencyFormat.format(item.unitPrice),
+                  currencyFormat.format(item.quantity * item.unitPrice),
+                ];
+              }).toList(),
+              border: pw.TableBorder.all(color: borderColor, width: 0.5),
+              columnWidths: {
+                0: pw.FlexColumnWidth(3),
+                1: pw.FlexColumnWidth(1),
+                2: pw.FlexColumnWidth(1.5),
+                3: pw.FlexColumnWidth(1.5),
+              },
+              cellPadding: pw.EdgeInsets.all(8),
+              headerCount: 1,
+              oddRowDecoration: pw.BoxDecoration(color: backgroundColor),
+            ),
+
+            pw.SizedBox(height: 20),
+
+            // Totals section
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                // Notes section (left side)
+                pw.Expanded(
+                  flex: 3,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      if (notes.isNotEmpty) ...[
+                        pw.Container(
+                          padding: pw.EdgeInsets.all(12),
+                          decoration: pw.BoxDecoration(
+                            color: backgroundColor,
+                            border: pw.Border.all(color: borderColor),
+                            borderRadius: pw.BorderRadius.circular(4),
+                          ),
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
+                              pw.Text(
+                                'NOTES & TERMS',
+                                style: pw.TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                              pw.SizedBox(height: 6),
+                              pw.Text(
+                                notes,
+                                style: pw.TextStyle(fontSize: 8, color: secondaryColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                pw.SizedBox(width: 20),
+                // Totals (right side)
+                pw.Expanded(
+                  flex: 2,
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: borderColor),
+                      borderRadius: pw.BorderRadius.circular(4),
+                    ),
+                    child: pw.Column(
+                      children: [
+                        _buildTotalRow('Subtotal:', currencyFormat.format(subtotal), false),
+                        pw.Divider(height: 1, color: borderColor),
+                        _buildTotalRow(
+                          'Tax (${(taxRate * 100).toStringAsFixed(1)}%):',
+                          currencyFormat.format(tax),
+                          false,
+                        ),
+                        pw.Divider(height: 1, color: borderColor),
+                        pw.Container(
+                          color: lightBlue,
+                          padding: pw.EdgeInsets.all(12),
+                          child: pw.Row(
+                            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                            children: [
+                              pw.Text(
+                                'TOTAL DUE',
+                                style: pw.TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                              pw.Text(
+                                currencyFormat.format(total),
+                                style: pw.TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
+            ),
 
-              // Meta bar
-              pw.Container(
-                padding: pw.EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                color: lightPurple,
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildMetaItem('Date:', DateFormat('MM/dd/yyyy').format(estimateDate)),
-                    _buildMetaItem('Technician:', technicianName),
-                    _buildMetaItem('Job ID:', jobId),
-                  ],
-                ),
-              ),
+            pw.SizedBox(height: 30),
 
-              // Main content
-              pw.Expanded(
-                child: pw.Container(
-                  color: PdfColors.white,
-                  padding: pw.EdgeInsets.all(30),
-                  child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+            // Disclaimer section
+            pw.Container(
+              padding: pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(
+                color: backgroundColor,
+                border: pw.Border.all(color: borderColor),
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'PAYMENT TERMS & CONDITIONS',
+                    style: pw.TextStyle(
+                      fontSize: 9,
+                      fontWeight: pw.FontWeight.bold,
+                      color: primaryColor,
+                    ),
+                  ),
+                  pw.SizedBox(height: 6),
+                  pw.Text(
+                    'This estimate is valid for 30 days from the date issued. Prices may vary based on actual time and materials required. Final invoice may differ from this estimate. Payment is due within 30 days of invoice date. Late payments may incur additional fees.',
+                    style: pw.TextStyle(fontSize: 8, color: secondaryColor, lineSpacing: 1.4),
+                  ),
+                ],
+              ),
+            ),
+
+            pw.SizedBox(height: 25),
+
+            // Signature section
+            pw.Container(
+              padding: pw.EdgeInsets.symmetric(vertical: 15),
+              decoration: pw.BoxDecoration(
+                border: pw.Border(top: pw.BorderSide(color: borderColor, width: 1)),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'By signing below, you accept this estimate and authorize $companyName to proceed with the work as specified.',
+                    style: pw.TextStyle(fontSize: 8, color: secondaryColor),
+                  ),
+                  pw.SizedBox(height: 20),
+                  pw.Row(
                     children: [
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          // Left col
-                          pw.Expanded(
-                            flex: 4,
-                            child: pw.Column(
-                              crossAxisAlignment: pw.CrossAxisAlignment.start,
-                              children: [
-                                _buildSectionTitle('Our Information'),
-                                pw.SizedBox(height: 10),
-                                _buildInfoBox(
-                                  '$companyName\n$companyAddress\n$companyPhone\n$companyEmail',
-                                ),
-                                pw.SizedBox(height: 20),
-
-                                _buildSectionTitle('Client Information'),
-                                pw.SizedBox(height: 10),
-                                _buildInfoBox(
-                                  '$customerName\n'
-                                      '${customerAddress.isNotEmpty ? '$customerAddress\n' : ''}'
-                                      '${customerPhone.isNotEmpty ? '$customerPhone\n' : ''}'
-                                      '${customerEmail.isNotEmpty ? '$customerEmail' : ''}',
-                                ),
-                                pw.SizedBox(height: 20),
-
-                                _buildSectionTitle('Job Details'),
-                                pw.SizedBox(height: 10),
-                                pw.Container(
-                                  padding: pw.EdgeInsets.all(15),
-                                  decoration: pw.BoxDecoration(
-                                    color: lightGrey,
-                                    borderRadius: pw.BorderRadius.circular(8),
-                                    border: pw.Border.all(color: borderGrey),
-                                  ),
-                                  child: pw.Column(
-                                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                    children: [
-                                      pw.Row(
-                                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                        children: [
-                                          pw.Expanded(
-                                            child: pw.Row(
-                                              children: [
-                                                _buildDetailItem('Type', jobType),
-                                                pw.SizedBox(width: 15),
-                                                if (estimatedDuration.isNotEmpty)
-                                                  _buildDetailItem('Est. Duration', estimatedDuration),
-                                              ],
-                                            ),
-                                          ),
-                                          pw.Expanded(
-                                            child: pw.Row(
-                                              children: [
-                                                if (requestedDate.isNotEmpty)
-                                                  _buildDetailItem('Req. Date', requestedDate),
-                                                pw.SizedBox(width: 15),
-                                                if (systemSize.isNotEmpty)
-                                                  _buildDetailItem('System Size', systemSize),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      pw.SizedBox(height: 15),
-                                      pw.RichText(
-                                        text: pw.TextSpan(
-                                          style: baseTextStyle,
-                                          children: [
-                                            pw.TextSpan(
-                                              text: 'Description: ',
-                                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                                            ),
-                                            pw.TextSpan(text: jobDescription),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          pw.SizedBox(width: 20),
-                          // Right col
-                          pw.Expanded(
-                            flex: 6,
-                            child: pw.Column(
-                              crossAxisAlignment: pw.CrossAxisAlignment.start,
-                              children: [
-                                _buildSectionTitle('Itemized Details'),
-                                pw.SizedBox(height: 10),
-                                pw.Container(
-                                  decoration: pw.BoxDecoration(
-                                    borderRadius: pw.BorderRadius.circular(8),
-                                    color: PdfColors.white,
-                                    border: pw.Border.all(color: borderGrey),
-                                  ),
-                                  child: pw.Table(
-                                    border: pw.TableBorder(
-                                      horizontalInside: pw.BorderSide(color: borderGrey, width: 1),
-                                    ),
-                                    columnWidths: {
-                                      0: pw.FlexColumnWidth(2),
-                                      1: pw.FlexColumnWidth(1),
-                                      2: pw.FlexColumnWidth(1),
-                                      3: pw.FlexColumnWidth(1),
-                                    },
-                                    children: [
-                                      pw.TableRow(
-                                        decoration: pw.BoxDecoration(color: lightPurple),
-                                        children: [
-                                          _buildTableHeader('Description'),
-                                          _buildTableHeader('Quantity'),
-                                          _buildTableHeader('Unit Price'),
-                                          _buildTableHeader('Total'),
-                                        ],
-                                      ),
-                                      ...items.map((item) => _buildTableRow(
-                                        item.description,
-                                        item.quantity.toString(),
-                                        currencyFormat.format(item.unitPrice),
-                                        currencyFormat.format(item.quantity * item.unitPrice),
-                                      )),
-                                      if (items.length < 3)
-                                        ...List.generate(
-                                          3 - items.length,
-                                              (_) => _buildTableRow('', '', '', ''),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                pw.SizedBox(height: 20),
-                                pw.Align(
-                                  alignment: pw.Alignment.centerRight,
-                                  child: pw.Container(
-                                    width: 220,
-                                    child: pw.Column(
-                                      children: [
-                                        _buildTotalRow('Subtotal:', currencyFormat.format(subtotal)),
-                                        _buildTotalRow(
-                                          'Tax (${(taxRate * 100).toStringAsFixed(1)}%):',
-                                          currencyFormat.format(tax),
-                                        ),
-                                        pw.Divider(thickness: 1.5),
-                                        _buildTotalRow('Total:', currencyFormat.format(total), isFinal: true),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      pw.Spacer(),
-
-                      // Disclaimer / Notes
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Expanded(
-                            child: pw.Column(
-                              crossAxisAlignment: pw.CrossAxisAlignment.start,
-                              children: [
-                                _buildSectionTitle('Disclaimer'),
-                                pw.SizedBox(height: 10),
-                                pw.Container(
-                                  padding: pw.EdgeInsets.all(15),
-                                  decoration: pw.BoxDecoration(
-                                    color: lightGrey,
-                                    borderRadius: pw.BorderRadius.circular(8),
-                                    border: pw.Border.all(color: borderGrey),
-                                  ),
-                                  child: pw.Column(
-                                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                    children: [
-                                      pw.Text(
-                                        'Estimate Disclaimer:',
-                                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
-                                      ),
-                                      pw.SizedBox(height: 5),
-                                      pw.Text(
-                                        'This estimate is valid for 30 days from the date issued. Prices may vary based on actual time and materials required. Final invoice may differ from this estimate.',
-                                        style: pw.TextStyle(fontSize: 10, lineSpacing: 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          pw.SizedBox(width: 20),
-                          if (notes.isNotEmpty)
-                            pw.Expanded(
-                              child: pw.Column(
-                                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionTitle('Notes & Terms'),
-                                  pw.SizedBox(height: 10),
-                                  pw.Container(
-                                    padding: pw.EdgeInsets.all(15),
-                                    decoration: pw.BoxDecoration(
-                                      color: lightGrey,
-                                      borderRadius: pw.BorderRadius.circular(8),
-                                      border: pw.Border.all(color: borderGrey),
-                                    ),
-                                    child: pw.Text(
-                                      notes,
-                                      style: pw.TextStyle(fontSize: 10, lineSpacing: 1.5),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 20),
-
-                      // Signature
-                      pw.Container(
-                        padding: pw.EdgeInsets.only(top: 15),
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border(top: pw.BorderSide(color: borderGrey, width: 1)),
-                        ),
+                      pw.Expanded(
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text(
-                              'By signing below, you accept this estimate and authorize $companyName to proceed with the work as specified.',
-                              style: pw.TextStyle(fontSize: 10),
+                            pw.Container(
+                              height: 40,
+                              decoration: pw.BoxDecoration(
+                                border: pw.Border(
+                                  bottom: pw.BorderSide(color: borderColor, width: 1),
+                                ),
+                              ),
                             ),
-                            pw.SizedBox(height: 15),
-                            pw.Row(
-                              children: [
-                                pw.Expanded(
-                                  child: pw.Column(
-                                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                    children: [
-                                      pw.Divider(color: borderGrey),
-                                      pw.SizedBox(height: 4),
-                                      pw.Text('Client Signature', style: pw.TextStyle(color: darkGrey, fontSize: 9)),
-                                    ],
-                                  ),
+                            pw.SizedBox(height: 5),
+                            pw.Text(
+                              'Client Signature',
+                              style: pw.TextStyle(fontSize: 8, color: secondaryColor),
+                            ),
+                          ],
+                        ),
+                      ),
+                      pw.SizedBox(width: 40),
+                      pw.Expanded(
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Container(
+                              height: 40,
+                              decoration: pw.BoxDecoration(
+                                border: pw.Border(
+                                  bottom: pw.BorderSide(color: borderColor, width: 1),
                                 ),
-                                pw.SizedBox(width: 30),
-                                pw.Expanded(
-                                  child: pw.Column(
-                                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                                    children: [
-                                      pw.Divider(color: borderGrey),
-                                      pw.SizedBox(height: 4),
-                                      pw.Text('Date', style: pw.TextStyle(color: darkGrey, fontSize: 9)),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                              ),
+                            ),
+                            pw.SizedBox(height: 5),
+                            pw.Text(
+                              'Date',
+                              style: pw.TextStyle(fontSize: 8, color: secondaryColor),
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
-
-              // Footer
-              pw.Container(
-                padding: pw.EdgeInsets.all(15),
-                color: lightGrey,
-                child: pw.Text(
+            ),
+          ];
+        },
+        footer: (pw.Context context) {
+          return pw.Container(
+            padding: pw.EdgeInsets.only(top: 10),
+            decoration: pw.BoxDecoration(
+              border: pw.Border(top: pw.BorderSide(color: borderColor, width: 1)),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
                   'Thank you for your business!',
-                  style: pw.TextStyle(fontStyle: pw.FontStyle.italic, color: darkGrey, fontSize: 10),
-                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(fontSize: 8, color: secondaryColor, fontStyle: pw.FontStyle.italic),
                 ),
-              ),
-            ],
-          ),
-        ),
+                pw.Text(
+                  'Page ${context.pageNumber} of ${context.pagesCount}',
+                  style: pw.TextStyle(fontSize: 8, color: secondaryColor),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
 
     return pdf;
   }
 
-  // --- Helpers for building sections ---
-  pw.Widget _buildMetaItem(String label, String value) {
-    return pw.Row(
-      children: [
-        pw.Text(
-          label,
-          style: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: primaryColor, fontSize: 11),
-        ),
-        pw.SizedBox(width: 5),
-        pw.Text(value, style: pw.TextStyle(fontSize: 11)),
-      ],
-    );
-  }
-
-  pw.Widget _buildSectionTitle(String title) {
-    return pw.Row(
-      children: [
-        pw.Container(
-          width: 4,
-          height: 18,
-          decoration: pw.BoxDecoration(color: primaryColor, borderRadius: pw.BorderRadius.circular(2)),
-        ),
-        pw.SizedBox(width: 8),
-        pw.Text(
-          title,
-          style: pw.TextStyle(color: primaryColor, fontSize: 14, fontWeight: pw.FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildInfoBox(String content) {
-    return pw.Container(
-      width: double.infinity,
-      padding: pw.EdgeInsets.all(15),
-      decoration: pw.BoxDecoration(
-        color: lightGrey,
-        borderRadius: pw.BorderRadius.circular(8),
-        border: pw.Border.all(color: borderGrey),
+  // --- Helper widgets ---
+  pw.Widget _buildInfoRow(String label, String value) {
+    return pw.Padding(
+      padding: pw.EdgeInsets.only(bottom: 4),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Container(
+            width: 90,
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+                color: secondaryColor,
+              ),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Text(
+              value,
+              style: pw.TextStyle(fontSize: 9, color: darkText),
+            ),
+          ),
+        ],
       ),
-      child: pw.Text(content, style: pw.TextStyle(fontSize: 10, lineSpacing: 1.5)),
     );
   }
 
-  pw.Widget _buildDetailItem(String label, String value) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(label.toUpperCase(), style: pw.TextStyle(fontSize: 8, color: darkGrey, letterSpacing: 0.5)),
-        pw.SizedBox(height: 3),
-        pw.Text(value, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-      ],
-    );
-  }
-
-  pw.Widget _buildTableHeader(String text) {
+  pw.Widget _buildTotalRow(String label, String amount, bool isBold) {
     return pw.Padding(
       padding: pw.EdgeInsets.all(12),
-      child: pw.Text(text, style: pw.TextStyle(color: primaryColor, fontWeight: pw.FontWeight.bold, fontSize: 11)),
-    );
-  }
-
-  pw.TableRow _buildTableRow(String description, String qty, String unitPrice, String total) {
-    return pw.TableRow(
-      children: [
-        pw.Padding(padding: pw.EdgeInsets.all(12), child: pw.Text(description, style: pw.TextStyle(fontSize: 10))),
-        pw.Padding(padding: pw.EdgeInsets.all(12), child: pw.Text(qty, style: pw.TextStyle(fontSize: 10))),
-        pw.Padding(padding: pw.EdgeInsets.all(12), child: pw.Text(unitPrice, style: pw.TextStyle(fontSize: 10))),
-        pw.Padding(padding: pw.EdgeInsets.all(12), child: pw.Text(total, style: pw.TextStyle(fontSize: 10))),
-      ],
-    );
-  }
-
-  pw.Widget _buildTotalRow(String label, String amount, {bool isFinal = false}) {
-    return pw.Padding(
-      padding: pw.EdgeInsets.symmetric(vertical: 5),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
             label,
             style: pw.TextStyle(
-              fontSize: isFinal ? 12 : 10,
-              fontWeight: isFinal ? pw.FontWeight.bold : pw.FontWeight.normal,
-              color: isFinal ? primaryColor : PdfColors.black,
+              fontSize: 10,
+              fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+              color: secondaryColor,
             ),
           ),
           pw.Text(
             amount,
             style: pw.TextStyle(
-              fontSize: isFinal ? 12 : 10,
-              fontWeight: isFinal ? pw.FontWeight.bold : pw.FontWeight.normal,
-              color: isFinal ? primaryColor : PdfColors.black,
+              fontSize: 10,
+              fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+              color: darkText,
             ),
           ),
         ],
@@ -638,7 +651,6 @@ class EstimatePdfGenerator {
     _pdf = await _buildPdfDocument();
 
     if (kIsWeb) {
-      // On web, we don't persist; consumer should use Printing.sharePdf / layoutPdf
       return File(''); // dummy
     }
 
@@ -662,7 +674,7 @@ class EstimatePdfGenerator {
       directory = await getTemporaryDirectory();
     }
 
-    final filePath = '${directory.path}/estimate_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final filePath = '${directory.path}/invoice_${DateTime.now().millisecondsSinceEpoch}.pdf';
     final file = File(filePath);
 
     try {
@@ -670,7 +682,7 @@ class EstimatePdfGenerator {
       return file;
     } catch (e) {
       final tempDir = await getTemporaryDirectory();
-      final fallback = File('${tempDir.path}/estimate_${DateTime.now().millisecondsSinceEpoch}.pdf');
+      final fallback = File('${tempDir.path}/invoice_${DateTime.now().millisecondsSinceEpoch}.pdf');
       await fallback.writeAsBytes(await _pdf.save());
       return fallback;
     }
@@ -696,7 +708,7 @@ class EstimatePdfGenerator {
     try {
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => (await _buildPdfDocument()).save(),
-        name: 'estimate_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.pdf',
+        name: 'invoice_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.pdf',
       );
     } catch (e) {
       debugPrint('Error in generateAndView: $e');
@@ -716,16 +728,5 @@ class EstimatePdfGenerator {
     } catch (e) {
       debugPrint('Error in generateAndPrint: $e');
     }
-  }
-}
-
-// --- IMPORTANT: real withOpacity() for PdfColor ---
-extension PdfColorX on PdfColor {
-  PdfColor withOpacity(double opacity) {
-    final a = opacity.clamp(0.0, 1.0).toDouble();
-    final r = opacity.clamp(0.0, 1.0).toDouble();
-    final g = opacity.clamp(0.0, 1.0).toDouble();
-    final b = opacity.clamp(0.0, 1.0).toDouble();
-    return PdfColor(r, g, b, a);
   }
 }

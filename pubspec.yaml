@@ -30,29 +30,29 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  http: ^0.13.6
-  flutter_svg: ^2.0.9
-  flutter_launcher_icons: ^0.14.3
-  audioplayers: ^5.2.1
+  http:
+  flutter_svg:
+  flutter_launcher_icons:
+  audioplayers:
 
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  image_picker: ^1.0.7
-  curved_navigation_bar: ^1.0.3
+  cupertino_icons:
+  image_picker:
+  curved_navigation_bar:
   shared_preferences:
   flutter_local_notifications:
-  intl: ^0.20.2
+  intl:
   google_fonts:
-  animations: ^2.0.8
-  google_sign_in: ^5.4.0
+  animations:
+  google_sign_in:
   lucide_icons:
-  url_launcher: ^6.3.1
-  file_picker: ^9.2.1
-  flutter_slidable: ^4.0.0
-  animate_do: ^3.0.2   # For elegant fade and slide animations
-  lottie: ^2.3.2
+  url_launcher:
+  file_picker:
+  flutter_slidable:
+  animate_do:  # For elegant fade and slide animations
+  lottie:
   dropdown_button2:
   get_it:
   device_info_plus:
@@ -63,22 +63,22 @@ dependencies:
   firebase_crashlytics:
   firebase_messaging:
   firebase_performance:
-  flutter_bloc: ^8.1.2
+  flutter_bloc:
   dio:
   equatable:
   flutter_gen:
-  pull_to_refresh: ^2.0.0
+  pull_to_refresh:
 
 
 
 
 
   # PDF functionality
-  pdf: ^3.10.7
-  path_provider: ^2.1.2
+  pdf:
+  path_provider:
   open_file:
-  printing: ^5.11.1
-  permission_handler: ^11.0.1
+  printing:
+  permission_handler:
   sentry_flutter:
   sentry_logging:
   logging:
@@ -93,7 +93,7 @@ dev_dependencies:
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^5.0.0
+  flutter_lints:
 
 flutter_launcher_icons:
   android: "launcher_icon"

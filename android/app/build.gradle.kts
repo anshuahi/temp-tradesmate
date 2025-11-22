@@ -12,7 +12,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+
 
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0")
@@ -41,7 +42,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tradesmate.app"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"

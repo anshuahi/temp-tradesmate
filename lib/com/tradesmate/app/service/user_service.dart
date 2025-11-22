@@ -42,7 +42,8 @@ class UserService {
   );
   String baseUrl = //"https://mern-tradesmate-backend.onrender.com/";
   //"http://localhost:5001/";
-      "https://django-backend-1-rox1.onrender.com/";
+      //"https://django-backend-1-rox1.onrender.com/";
+  "https://django-backend-wocs.onrender.com/";
 
   factory UserService() {
     return _instance;
