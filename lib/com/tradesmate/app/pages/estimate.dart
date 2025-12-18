@@ -9,7 +9,10 @@ import '../components/estimate_pdf_generator.dart';
 import '../models/customer.dart';
 import '../models/estimate.dart';
 import '../service/user_service.dart';
+import '../service/local_storage_service.dart';
 import 'Add_customer.dart';
+
+import 'billingpage.dart';
 
 class EstimatePage extends StatefulWidget {
   const EstimatePage({Key? key}) : super(key: key);
@@ -46,8 +49,9 @@ class _EstimatePageState extends State<EstimatePage> {
     _loadCustomers();
   }
 
-  // Keep all existing backend methods unchanged
   Future<void> _loadCustomers() async {
+    if (!mounted) return;
+
     setState(() {
       _isLoadingCustomers = true;
     });
@@ -56,17 +60,20 @@ class _EstimatePageState extends State<EstimatePage> {
       String agentId = UserService().user?.agent_id ?? "";
       if (agentId.isNotEmpty) {
         final customersList = await getAllCustomers(agentId);
+        if (!mounted) return;
         setState(() {
           _customers = customersList;
           _isLoadingCustomers = false;
         });
       } else {
+        if (!mounted) return;
         setState(() {
           _isLoadingCustomers = false;
         });
       }
     } catch (e) {
       print("Error loading customers: $e");
+      if (!mounted) return;
       setState(() {
         _isLoadingCustomers = false;
       });
@@ -77,10 +84,9 @@ class _EstimatePageState extends State<EstimatePage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder:
-            (context) => AddCustomerPage(
-              onCustomerAdded: (Map<String, String> customer) {},
-            ),
+        builder: (context) => AddCustomerPage(
+          onCustomerAdded: (Map<String, String> customer) {},
+        ),
       ),
     ).then((_) {
       _loadCustomers();
@@ -113,37 +119,36 @@ class _EstimatePageState extends State<EstimatePage> {
       return;
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(width: 20),
-                Text('Saving estimate...', style: GoogleFonts.poppins()),
-              ],
-            ),
+    // ✅ CRITICAL FIX: Validate that "Test" customer is not selected
+    if (_selectedCustomer == null ||
+        _customerNameController.text.isEmpty ||
+        _customerNameController.text.toLowerCase() == 'test') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please select a valid customer. "Test" is only a default customer and cannot be used for billing.',
+            style: GoogleFonts.poppins(),
           ),
-        );
-      },
-    );
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
 
     try {
       String agentId = UserService().user?.agent_id ?? "";
-      if (agentId.isEmpty) {
-        throw Exception("Agent ID not found");
-      }
 
+      // Generate unique estimate ID
+      final estimateId = DateTime.now().millisecondsSinceEpoch.toString();
+
+      // ✅ FIX: Use the ACTUAL selected customer's name, not a hardcoded value
       final estimate = Estimate(
+        estimateId: estimateId,
         estimateDate: _estimateDate,
         validUntilDate: _validUntilDate,
-        customerName: _customerNameController.text,
-        customerId: _selectedCustomer?.id,
+        customerName: _selectedCustomer!.name, // ✅ Use selected customer's actual name
+        customerId: _selectedCustomer!.id,
         jobType: _jobTypeController.text,
         jobDescription: _descriptionController.text,
         items: _items,
@@ -153,37 +158,17 @@ class _EstimatePageState extends State<EstimatePage> {
         companyPhone: '(123) 456-7890',
         companyEmail: 'info@tradesmate.com',
         companyLogo: 'assets/images/logo.jpg',
-        agentId: agentId,
+        agentId: agentId.isEmpty ? "local_agent" : agentId,
+        status: 'Pending',
       );
 
-      final result = await addEstimate(estimate);
+      // Save to local storage
+      await LocalStorageService().addEstimate(estimate);
 
-      Navigator.of(context).pop();
+      // ✅ NEW: Show success popup with options
+      _showSuccessDialog(estimate);
 
-      if (result != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Estimate saved successfully',
-              style: GoogleFonts.poppins(),
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-        Navigator.of(context).pop(true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to save estimate. Please try again.',
-              style: GoogleFonts.poppins(),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
     } catch (e) {
-      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -194,6 +179,143 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
       );
     }
+  }
+
+  // ✅ NEW METHOD: Success popup with PDF and Billing options
+  void _showSuccessDialog(Estimate estimate) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.check_circle,
+                color: Colors.green,
+                size: 48,
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Document Saved Successfully',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+          content: Text(
+            'Your estimate has been created successfully. What would you like to do next?',
+            style: GoogleFonts.poppins(fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actionsPadding: EdgeInsets.all(16),
+          actions: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Option 1: Open PDF
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(); // Close dialog
+
+                    // Small delay then generate PDF
+                    Future.delayed(Duration(milliseconds: 300), () {
+                      try {
+                        final pdfGenerator = EstimatePdfGenerator(
+                          customerName: _selectedCustomer!.name,
+                          estimateDate: _estimateDate,
+                          validUntilDate: _validUntilDate,
+                          jobType: _jobTypeController.text,
+                          jobDescription: _descriptionController.text,
+                          items: _items,
+                          notes: _notesController.text,
+                          companyName: 'TradesMate',
+                          companyAddress: '123 Business St, Business City, 12345',
+                          companyPhone: '(123) 456-7890',
+                          companyEmail: 'info@tradesmate.com',
+                          companyLogo: 'assets/images/logo.jpg',
+                        );
+
+                        pdfGenerator.generateAndView(context);
+                      } catch (e) {
+                        print('PDF Generation Error: $e');
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Error opening PDF: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    });
+                  },
+                  icon: Icon(Icons.picture_as_pdf, size: 20),
+                  label: Text(
+                    'Open PDF',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 12),
+
+                // Option 2: Go to Billing Page
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(); // Close dialog
+
+                    // Navigate to Billing Page - use push instead of replacement so user can come back
+                    Future.delayed(Duration(milliseconds: 100), () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => BillingPage(),
+                        ),
+                      );
+                    });
+                  },
+                  icon: Icon(Icons.receipt_long, size: 20),
+                  label: Text(
+                    'Go to Billing',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kPrimaryColor,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -230,9 +352,24 @@ class _EstimatePageState extends State<EstimatePage> {
       return;
     }
 
+    // ✅ FIX: Validate customer selection before PDF generation
+    if (_selectedCustomer == null || _customerNameController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please select a customer first',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     try {
+      // ✅ FIX: Use actual selected customer name
       final pdfGenerator = EstimatePdfGenerator(
-        customerName: _customerNameController.text,
+        customerName: _selectedCustomer!.name, // ✅ Use selected customer's actual name
         estimateDate: _estimateDate,
         validUntilDate: _validUntilDate,
         jobType: _jobTypeController.text,
@@ -303,7 +440,6 @@ class _EstimatePageState extends State<EstimatePage> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenHeight = MediaQuery.of(context).size.height;
-    // Keep header visually similar but allow flexibility:
     final headerMinHeight = 120.0;
     final itemsHeaderHeight = 60.0;
     final bottomBarHeight = 80.0;
@@ -330,9 +466,6 @@ class _EstimatePageState extends State<EstimatePage> {
           key: _formKey,
           child: Column(
             children: [
-              // Header area (constrained but not rigid)
-              // Increased container height for customer selection and added bigger gap between customer field and job type
-
               ConstrainedBox(
                 constraints: BoxConstraints(minHeight: headerMinHeight + 40, maxHeight: headerMinHeight + 60),
                 child: Container(
@@ -340,16 +473,11 @@ class _EstimatePageState extends State<EstimatePage> {
                   padding: EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      // Customer selection with fixed larger height
                       SizedBox(
-                        height: 70, // increased height for customer box
+                        height: 70,
                         child: _buildSimpleCustomerField(),
                       ),
-
-                      // Increased space between customer field and job type
                       SizedBox(height: 20),
-
-                      // Job type
                       TextFormField(
                         controller: _jobTypeController,
                         decoration: InputDecoration(
@@ -366,8 +494,6 @@ class _EstimatePageState extends State<EstimatePage> {
                   ),
                 ),
               ),
-
-              // Items header (fixed height but small)
               Container(
                 height: itemsHeaderHeight,
                 color: kPrimaryColor,
@@ -394,17 +520,12 @@ class _EstimatePageState extends State<EstimatePage> {
                   ],
                 ),
               ),
-
-              // Items list (flexible, will expand to available space)
               Expanded(
                 child: Container(
                   color: Colors.transparent,
-                  child:
-                      _items.isEmpty ? _buildEmptyState() : _buildItemsList(),
+                  child: _items.isEmpty ? _buildEmptyState() : _buildItemsList(),
                 ),
               ),
-
-              // Bottom action bar inside SafeArea so it never overlaps system UI or keyboard
               SafeArea(
                 top: false,
                 child: Container(
@@ -461,97 +582,108 @@ class _EstimatePageState extends State<EstimatePage> {
         border: Border.all(color: Colors.grey[300]!),
         borderRadius: BorderRadius.circular(12),
       ),
-      child:
-          _isLoadingCustomers
-              ? ListTile(
-                dense: true,
-                leading: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                title: Text(
-                  'Loading customers...',
+      child: _isLoadingCustomers
+          ? ListTile(
+        dense: true,
+        leading: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        title: Text(
+          'Loading customers...',
+          style: GoogleFonts.poppins(fontSize: 14),
+        ),
+      )
+          : _selectedCustomer != null
+          ? ListTile(
+        dense: true,
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: kPrimaryColor,
+          child: Text(
+            _selectedCustomer!.name[0].toUpperCase(),
+            style: TextStyle(color: Colors.white, fontSize: 12),
+          ),
+        ),
+        title: Text(
+          _selectedCustomer!.name, // ✅ This will now show the correct name
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
+        ),
+        subtitle: Text(
+          _selectedCustomer!.phone ?? 'No phone',
+          style: GoogleFonts.poppins(fontSize: 12),
+        ),
+        trailing: IconButton(
+          icon: Icon(Icons.edit, color: kPrimaryColor, size: 20),
+          onPressed: () => setState(() {
+            _selectedCustomer = null;
+            _customerNameController.clear(); // ✅ Clear the text field
+          }),
+        ),
+      )
+          : ListTile(
+        dense: true,
+        leading: Icon(LucideIcons.user, color: kPrimaryColor, size: 20),
+        title: DropdownButtonFormField<String>(
+          decoration: InputDecoration(
+            hintText: 'Select or add customer',
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+          ),
+          validator: (value) {
+            if (_selectedCustomer == null && _customerNameController.text.isEmpty) {
+              return 'Please select a customer';
+            }
+            return null;
+          },
+          items: [
+            ..._customers.map(
+                  (customer) => DropdownMenuItem(
+                value: customer.id,
+                child: Text(
+                  customer.name,
                   style: GoogleFonts.poppins(fontSize: 14),
                 ),
-              )
-              : _selectedCustomer != null
-              ? ListTile(
-                dense: true,
-                leading: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: kPrimaryColor,
-                  child: Text(
-                    _selectedCustomer!.name[0].toUpperCase(),
-                    style: TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                ),
-                title: Text(
-                  _selectedCustomer!.name,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-                subtitle: Text(
-                  _selectedCustomer!.phone ?? 'No phone',
-                  style: GoogleFonts.poppins(fontSize: 12),
-                ),
-                trailing: IconButton(
-                  icon: Icon(Icons.edit, color: kPrimaryColor, size: 20),
-                  onPressed: () => setState(() => _selectedCustomer = null),
-                ),
-              )
-              : ListTile(
-                dense: true,
-                leading: Icon(LucideIcons.user, color: kPrimaryColor, size: 20),
-                title: DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
-                    hintText: 'Select or add customer',
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  items: [
-                    ..._customers.map(
-                      (customer) => DropdownMenuItem(
-                        value: customer.id,
-                        child: Text(
-                          customer.name,
-                          style: GoogleFonts.poppins(fontSize: 14),
-                        ),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'add_new',
-                      child: Row(
-                        children: [
-                          Icon(Icons.add, color: kPrimaryColor, size: 16),
-                          SizedBox(width: 8),
-                          Text(
-                            'Add New Customer',
-                            style: GoogleFonts.poppins(
-                              color: kPrimaryColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value == 'add_new') {
-                      _navigateToAddCustomer();
-                    } else if (value != null) {
-                      setState(() {
-                        _selectedCustomer = _customers.firstWhere(
-                          (c) => c.id == value,
-                        );
-                        _customerNameController.text = _selectedCustomer!.name;
-                      });
-                    }
-                  },
-                ),
               ),
+            ),
+            DropdownMenuItem(
+              value: 'add_new',
+              child: Row(
+                children: [
+                  Icon(Icons.add, color: kPrimaryColor, size: 16),
+                  SizedBox(width: 8),
+                  Text(
+                    'Add New Customer',
+                    style: GoogleFonts.poppins(
+                      color: kPrimaryColor,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          onChanged: (value) {
+            if (value == 'add_new') {
+              _navigateToAddCustomer();
+            } else if (value != null) {
+              // ✅ CRITICAL FIX: Properly bind the selected customer
+              final selectedCust = _customers.firstWhere(
+                    (c) => c.id == value,
+              );
+              setState(() {
+                _selectedCustomer = selectedCust;
+                _customerNameController.text = selectedCust.name;
+                _customerId = selectedCust.id;
+              });
+            }
+          },
+        ),
+      ),
     );
   }
 
@@ -670,11 +802,9 @@ class _EstimatePageState extends State<EstimatePage> {
       builder: (context) {
         final bottomInset = MediaQuery.of(context).viewInsets.bottom;
         return SingleChildScrollView(
-          // ensures content scrolls when keyboard is open
           child: Padding(
             padding: EdgeInsets.only(bottom: bottomInset),
             child: Container(
-              // height is flexible because of SingleChildScrollView
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -689,7 +819,6 @@ class _EstimatePageState extends State<EstimatePage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Handle bar
                   Center(
                     child: Container(
                       width: 40,
@@ -709,8 +838,6 @@ class _EstimatePageState extends State<EstimatePage> {
                     ),
                   ),
                   SizedBox(height: 20),
-
-                  // Description field
                   TextFormField(
                     controller: descController,
                     decoration: InputDecoration(
@@ -727,8 +854,6 @@ class _EstimatePageState extends State<EstimatePage> {
                     ),
                   ),
                   SizedBox(height: 16),
-
-                  // Quantity and Price row
                   Row(
                     children: [
                       Expanded(
@@ -772,10 +897,7 @@ class _EstimatePageState extends State<EstimatePage> {
                       ),
                     ],
                   ),
-
                   SizedBox(height: 20),
-
-                  // Add button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -798,9 +920,7 @@ class _EstimatePageState extends State<EstimatePage> {
                           }
 
                           final newItem = EstimateItem(
-                            id:
-                                DateTime.now().millisecondsSinceEpoch
-                                    .toString(),
+                            id: DateTime.now().millisecondsSinceEpoch.toString(),
                             description: descController.text,
                             quantity: qty,
                             unit: 'pcs',

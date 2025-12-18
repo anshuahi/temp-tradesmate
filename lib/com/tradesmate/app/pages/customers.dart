@@ -1042,48 +1042,48 @@ class _CustomersPageState extends State<CustomersPage> {
                         ),
                       ),
                     ),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedTab = 'Jobs';
-                          });
-                        },
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color:
-                                _selectedTab == 'Jobs'
-                                    ? _primaryColor
-                                    : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow:
-                                _selectedTab == 'Jobs'
-                                    ? [
-                                      BoxShadow(
-                                        color: _primaryColor.withOpacity(0.3),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                    : null,
-                          ),
-                          child: Text(
-                            'Jobs',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  _selectedTab == 'Jobs'
-                                      ? Colors.white
-                                      : (isDarkMode
-                                          ? Colors.white60
-                                          : Colors.black54),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    // Expanded(
+                    //   child: GestureDetector(
+                    //     onTap: () {
+                    //       setState(() {
+                    //         _selectedTab = 'Jobs';
+                    //       });
+                    //     },
+                    //     child: Container(
+                    //       alignment: Alignment.center,
+                    //       decoration: BoxDecoration(
+                    //         color:
+                    //             _selectedTab == 'Jobs'
+                    //                 ? _primaryColor
+                    //                 : Colors.transparent,
+                    //         borderRadius: BorderRadius.circular(12),
+                    //         boxShadow:
+                    //             _selectedTab == 'Jobs'
+                    //                 ? [
+                    //                   BoxShadow(
+                    //                     color: _primaryColor.withOpacity(0.3),
+                    //                     blurRadius: 8,
+                    //                     offset: const Offset(0, 2),
+                    //                   ),
+                    //                 ]
+                    //                 : null,
+                    //       ),
+                    //       child: Text(
+                    //         'Jobs',
+                    //         style: GoogleFonts.poppins(
+                    //           fontSize: 14,
+                    //           fontWeight: FontWeight.w600,
+                    //           color:
+                    //               _selectedTab == 'Jobs'
+                    //                   ? Colors.white
+                    //                   : (isDarkMode
+                    //                       ? Colors.white60
+                    //                       : Colors.black54),
+                    //         ),
+                    //       ),
+                    //     ),
+                    //   ),
+                    // ),
                   ],
                 ),
               ),

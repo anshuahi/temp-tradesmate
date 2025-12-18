@@ -214,88 +214,88 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _handleGmailLogin() async {
-    final gmailLoginOperation = SentryLogger.startTimedOperation(
-      'gmail_login',
-      tag: 'LOGIN',
-    );
-
-    setState(() {
-      isGmailLoading = true;
-    });
-
-    try {
-      SentryLogger.auth(
-        action: 'gmail_login_attempt',
-        context: {'method': 'gmail'},
-      );
-
-      await Future.delayed(const Duration(seconds: 2));
-
-      if (!mounted) {
-        SentryLogger.warning(
-          'Component unmounted during Gmail login',
-          tag: 'LOGIN',
-        );
-        return;
-      }
-
-      SentryLogger.auth(
-        action: 'gmail_login',
-        success: true,
-        context: {'method': 'gmail'},
-      );
-
-      _showSuccessSnackBar('Gmail login successful');
-
-      SentryLogger.navigation(
-        from: 'login',
-        to: 'home',
-        params: {'login_method': 'gmail'},
-      );
-
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            var begin = const Offset(1.0, 0.0);
-            var end = Offset.zero;
-            var curve = Curves.easeInOutCubic;
-            var tween = Tween(
-              begin: begin,
-              end: end,
-            ).chain(CurveTween(curve: curve));
-            return SlideTransition(
-              position: animation.drive(tween),
-              child: child,
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 600),
-        ),
-      );
-
-      gmailLoginOperation.complete();
-    } catch (e, stackTrace) {
-      SentryLogger.error(
-        'Gmail login failed',
-        tag: 'LOGIN',
-        exception: e,
-        stackTrace: stackTrace,
-      );
-
-      _showErrorSnackBar('Gmail login failed. Please try again.');
-      gmailLoginOperation.completeWithError(e, stackTrace: stackTrace);
-    } finally {
-      if (mounted) {
-        setState(() {
-          isGmailLoading = false;
-        });
-      }
-
-      SentryLogger.debug('Gmail login attempt completed', tag: 'LOGIN');
-    }
-  }
+  // Future<void> _handleGmailLogin() async {
+  //   final gmailLoginOperation = SentryLogger.startTimedOperation(
+  //     'gmail_login',
+  //     tag: 'LOGIN',
+  //   );
+  //
+  //   setState(() {
+  //     isGmailLoading = true;
+  //   });
+  //
+  //   try {
+  //     SentryLogger.auth(
+  //       action: 'gmail_login_attempt',
+  //       context: {'method': 'gmail'},
+  //     );
+  //
+  //     await Future.delayed(const Duration(seconds: 2));
+  //
+  //     if (!mounted) {
+  //       SentryLogger.warning(
+  //         'Component unmounted during Gmail login',
+  //         tag: 'LOGIN',
+  //       );
+  //       return;
+  //     }
+  //
+  //     SentryLogger.auth(
+  //       action: 'gmail_login',
+  //       success: true,
+  //       context: {'method': 'gmail'},
+  //     );
+  //
+  //     _showSuccessSnackBar('Gmail login successful');
+  //
+  //     SentryLogger.navigation(
+  //       from: 'login',
+  //       to: 'home',
+  //       params: {'login_method': 'gmail'},
+  //     );
+  //
+  //     Navigator.pushReplacement(
+  //       context,
+  //       PageRouteBuilder(
+  //         pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
+  //         transitionsBuilder: (context, animation, secondaryAnimation, child) {
+  //           var begin = const Offset(1.0, 0.0);
+  //           var end = Offset.zero;
+  //           var curve = Curves.easeInOutCubic;
+  //           var tween = Tween(
+  //             begin: begin,
+  //             end: end,
+  //           ).chain(CurveTween(curve: curve));
+  //           return SlideTransition(
+  //             position: animation.drive(tween),
+  //             child: child,
+  //           );
+  //         },
+  //         transitionDuration: const Duration(milliseconds: 600),
+  //       ),
+  //     );
+  //
+  //     gmailLoginOperation.complete();
+  //   } catch (e, stackTrace) {
+  //     SentryLogger.error(
+  //       'Gmail login failed',
+  //       tag: 'LOGIN',
+  //       exception: e,
+  //       stackTrace: stackTrace,
+  //     );
+  //
+  //     _showErrorSnackBar('Gmail login failed. Please try again.');
+  //     gmailLoginOperation.completeWithError(e, stackTrace: stackTrace);
+  //   } finally {
+  //     if (mounted) {
+  //       setState(() {
+  //         isGmailLoading = false;
+  //       });
+  //     }
+  //
+  //     SentryLogger.debug('Gmail login attempt completed', tag: 'LOGIN');
+  //   }
+  // }
 
   void _showErrorSnackBar(String message) {
     SentryLogger.warning(
@@ -848,73 +848,73 @@ class _LoginPageState extends State<LoginPage> {
                             width: 1,
                           ),
                         ),
-                        child: ElevatedButton(
-                          onPressed: isGmailLoading ? null : _handleGmailLogin,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: neutralDark,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            disabledBackgroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child:
-                              isGmailLoading
-                                  ? SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: CircularProgressIndicator(
-                                      color: primaryColor,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                  : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Image.asset(
-                                        'assets/images/gmail_icon.jpg',
-                                        height: 22,
-                                        width: 22,
-                                        errorBuilder: (
-                                          context,
-                                          error,
-                                          stackTrace,
-                                        ) {
-                                          return Container(
-                                            height: 22,
-                                            width: 22,
-                                            decoration: BoxDecoration(
-                                              color: Colors.red,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: Center(
-                                              child: Text(
-                                                'G',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                      SizedBox(width: 12),
-                                      Text(
-                                        'Continue with Google',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: neutralDark,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                        ),
+                        // child: ElevatedButton(
+                        //   // onPressed: isGmailLoading ? null : _handleGmailLogin,
+                        //   style: ElevatedButton.styleFrom(
+                        //     backgroundColor: Colors.white,
+                        //     foregroundColor: neutralDark,
+                        //     elevation: 0,
+                        //     shape: RoundedRectangleBorder(
+                        //       borderRadius: BorderRadius.circular(16),
+                        //     ),
+                        //     disabledBackgroundColor: Colors.white,
+                        //     padding: const EdgeInsets.symmetric(vertical: 16),
+                        //   ),
+                        //   child:
+                        //       isGmailLoading
+                        //           ? SizedBox(
+                        //             height: 24,
+                        //             width: 24,
+                        //             child: CircularProgressIndicator(
+                        //               color: primaryColor,
+                        //               strokeWidth: 2,
+                        //             ),
+                        //           )
+                        //           : Row(
+                        //             mainAxisAlignment: MainAxisAlignment.center,
+                        //             children: [
+                        //               Image.asset(
+                        //                 'assets/images/gmail_icon.jpg',
+                        //                 height: 22,
+                        //                 width: 22,
+                        //                 errorBuilder: (
+                        //                   context,
+                        //                   error,
+                        //                   stackTrace,
+                        //                 ) {
+                        //                   return Container(
+                        //                     height: 22,
+                        //                     width: 22,
+                        //                     decoration: BoxDecoration(
+                        //                       color: Colors.red,
+                        //                       borderRadius:
+                        //                           BorderRadius.circular(4),
+                        //                     ),
+                        //                     child: Center(
+                        //                       child: Text(
+                        //                         'G',
+                        //                         style: TextStyle(
+                        //                           color: Colors.white,
+                        //                           fontWeight: FontWeight.bold,
+                        //                           fontSize: 14,
+                        //                         ),
+                        //                       ),
+                        //                     ),
+                        //                   );
+                        //                 },
+                        //               ),
+                        //               SizedBox(width: 12),
+                        //               Text(
+                        //                 'Continue with Google',
+                        //                 style: TextStyle(
+                        //                   fontSize: 15,
+                        //                   fontWeight: FontWeight.w600,
+                        //                   color: neutralDark,
+                        //                 ),
+                        //               ),
+                        //             ],
+                        //           ),
+                        // ),
                       ),
 
                       SizedBox(height: verticalSpacing * 2),

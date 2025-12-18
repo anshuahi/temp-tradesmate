@@ -12,7 +12,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class LoginApi {
-  static const String baseUrl = "https://django-backend-1-rox1.onrender.com/api/auth/login/";
+  static const String baseUrl = "https://django-backend-wocs.onrender.com/api/users/login/";
 
   static Future<Map<String, dynamic>> login(String username, String password) async {
     final response = await http.post(
@@ -44,7 +44,7 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
     return null;
   }
 
-  final url = Uri.parse('${UserService().baseUrl}api/auth/login/');
+  final url = Uri.parse('${UserService().baseUrl}api/users/login/');
 
   ISentrySpan? transaction;
   CustomSentryLogger.TimedOperation? timedOperation;
@@ -89,7 +89,7 @@ Future<Map<String, dynamic>?> login(String userId, String password) async {
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'user_id': userId, 'password': password}),
+      body: jsonEncode({'username': userId, 'password': password}),
     ).timeout(
       const Duration(seconds: 30),
       onTimeout: () {

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../api-integration/get-all-calls.dart';
 import '../api-integration/get-customer-details.dart';
 import '../api-integration/get-jobs.dart';

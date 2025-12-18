@@ -52,19 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
               // Notifications Section
               _buildSectionTitle(context, 'Notifications'),
               const SizedBox(height: 12),
-              _buildSettingToggle(
-                context,
-                'Push Notifications',
-                'Receive alerts and updates on your device',
-                Icons.notifications_outlined,
-                const Color(0xFF6366F1),
-                _notificationsEnabled,
-                    (value) {
-                  setState(() {
-                    _notificationsEnabled = value;
-                  });
-                },
-              ),
+
               _buildSettingToggle(
                 context,
                 'Email Updates',
@@ -106,21 +94,21 @@ class _SettingsPageState extends State<SettingsPage> {
                   );
                 },
               ),
-              _buildActionCard(
-                context,
-                'Two-Factor Authentication',
-                'Add an extra layer of security',
-                Icons.security_outlined,
-                const Color(0xFFF59E0B),
-                    () {
-                  // Navigate to 2FA screen
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Two-Factor Authentication coming soon!'),
-                    ),
-                  );
-                },
-              ),
+              // _buildActionCard(
+              //   context,
+              //   'Two-Factor Authentication',
+              //   'Add an extra layer of security',
+              //   Icons.security_outlined,
+              //   const Color(0xFFF59E0B),
+              //       () {
+              //     // Navigate to 2FA screen
+              //     ScaffoldMessenger.of(context).showSnackBar(
+              //       SnackBar(
+              //         content: Text('Two-Factor Authentication coming soon!'),
+              //       ),
+              //     );
+              //   },
+              // ),
 
               const SizedBox(height: 24),
 
@@ -147,21 +135,21 @@ class _SettingsPageState extends State<SettingsPage> {
 
                     },
               ),
-              _buildActionCard(
-                context,
-                'Data & Storage',
-                'Manage app data and storage usage',
-                Icons.storage_outlined,
-                const Color(0xFF8B5CF6),
-                    () {
-                  // Navigate to data & storage screen
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Data & Storage management coming soon!'),
-                    ),
-                  );
-                },
-              ),
+              // _buildActionCard(
+              //   context,
+              //   'Data & Storage',
+              //   'Manage app data and storage usage',
+              //   Icons.storage_outlined,
+              //   const Color(0xFF8B5CF6),
+              //       () {
+              //     // Navigate to data & storage screen
+              //     ScaffoldMessenger.of(context).showSnackBar(
+              //       SnackBar(
+              //         content: Text('Data & Storage management coming soon!'),
+              //       ),
+              //     );
+              //   },
+              // ),
 
               const SizedBox(height: 40),
             ],
