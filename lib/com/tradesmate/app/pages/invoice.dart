@@ -60,7 +60,7 @@ class _InvoicePageState extends State<InvoicePage> {
     });
 
     try {
-      String agentId = UserService().user?.agent_id ?? "";
+      String agentId = UserService().agentId ?? "";
       if (agentId.isNotEmpty) {
         final customersList = await getAllCustomers(agentId);
         if (!mounted) return;
@@ -145,7 +145,7 @@ class _InvoicePageState extends State<InvoicePage> {
     }
 
     try {
-      String agentId = UserService().user?.agent_id ?? "local_agent";
+      String agentId = UserService().agentId ?? "local_agent";
 
       // ✅ FIX: Use the ACTUAL selected customer's data
       final invoice = Invoice(

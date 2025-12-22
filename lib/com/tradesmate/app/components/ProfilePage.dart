@@ -127,7 +127,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Agent ID: ${user?.agent_id}',
+                          'Agent ID: ${UserService().agentId}',
                           style: textTheme.bodyMedium?.copyWith(
                             color: Colors.white70,
                           ),
@@ -145,12 +145,12 @@ class _ProfilePageState extends State<ProfilePage> {
             _divider(),
             _buildInfoItem(Icons.phone, 'Phone Number', user!.phone),
             _divider(),
-            _buildInfoItem(Icons.badge, 'Agent ID', user.agent_id),
+            _buildInfoItem(Icons.badge, 'Agent ID', UserService().agentId),
             _divider(),
             _buildInfoItem(
               Icons.account_balance_wallet,
               'Credits',
-              user.credits.toString(),
+              UserService().credits.toString(),
               iconColor: Colors.green,
             ),
 

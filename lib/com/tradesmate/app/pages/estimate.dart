@@ -57,7 +57,7 @@ class _EstimatePageState extends State<EstimatePage> {
     });
 
     try {
-      String agentId = UserService().user?.agent_id ?? "";
+      String agentId = UserService().agentId ?? "";
       if (agentId.isNotEmpty) {
         final customersList = await getAllCustomers(agentId);
         if (!mounted) return;
@@ -137,7 +137,7 @@ class _EstimatePageState extends State<EstimatePage> {
     }
 
     try {
-      String agentId = UserService().user?.agent_id ?? "";
+      String agentId = UserService().agentId ?? "";
 
       // Generate unique estimate ID
       final estimateId = DateTime.now().millisecondsSinceEpoch.toString();

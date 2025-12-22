@@ -62,7 +62,7 @@ class _AddCustomerPageState extends State<AddCustomerPage>
         _isSubmitting = true;
       });
 
-      if (UserService().user?.agent_id != null) {
+      if (UserService().agentId != null) {
         // Create customer data for callback
         Map<String, String> customerData = {
           'name': _nameController.text,
@@ -82,7 +82,7 @@ class _AddCustomerPageState extends State<AddCustomerPage>
           phone: _phoneController.text,
           address: _addressController.text,
           notes: _notesController.text,
-          agentId: UserService().user?.agent_id ?? "",
+          agentId: UserService().agentId ?? "",
         );
 
         // API to add customer
@@ -93,7 +93,7 @@ class _AddCustomerPageState extends State<AddCustomerPage>
         });
 
         if (response != null) {
-          String agentId = UserService().user?.agent_id ?? "";
+          String agentId = UserService().agentId ?? "";
           await getAllCustomers(agentId);
 
           // Haptic feedback

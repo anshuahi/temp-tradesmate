@@ -62,7 +62,7 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
     });
 
     try {
-      if (UserService().user?.agent_id != null) {
+      if (UserService().agentId != null) {
         Technician newTechnician = Technician(
           name: _nameController.text,
           contact: _contactController.text,
@@ -71,7 +71,7 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
           address: _addressController.text,
           experience: int.parse(_experienceController.text),
           hourlyRate: double.parse(_hourlyRateController.text),
-          agent_id: UserService().user?.agent_id ?? "",
+          agent_id: UserService().agentId ?? "",
         );
 
         final success = await TechnicianService.addTechnician(newTechnician);
@@ -82,7 +82,7 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
 
         if (success) {
           // Refresh the list of technicians
-          String agentId = UserService().user?.agent_id ?? "";
+          String agentId = UserService().agentId ?? "";
           await TechnicianService.getAllTechnicians(agentId);
 
           // Show success dialog

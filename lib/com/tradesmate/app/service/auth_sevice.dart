@@ -3,7 +3,7 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/auth_response.dart';
-
+import '../models/user.dart';
 class AuthService {
   static const _storage = FlutterSecureStorage();
   static const _accessTokenKey = 'access_token';

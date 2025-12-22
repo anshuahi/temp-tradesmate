@@ -49,8 +49,8 @@ class _AddCustomerPageState extends State<AddCustomerPage>
 
   void _submit() {
     if (_formKey.currentState!.validate()) {
-      if (UserService().user?.agent_id != null) {
-        _agentId = UserService().user?.agent_id;
+      if (UserService().agentId != null) {
+        _agentId = UserService().agentId;
         final customer = Customer(
           name: _nameController.text.trim(),
           phone: _phoneController.text.trim(),

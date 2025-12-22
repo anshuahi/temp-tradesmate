@@ -21,6 +21,13 @@ class LoginApi {
       body: jsonEncode({"username": username, "password": password}),
     );
 
+    // Add these debug prints
+print('=== LOGIN DEBUG ===');
+print('Status Code: ${response.statusCode}');
+print('Response Body: ${response.body}');
+print('==================');
+
+
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {

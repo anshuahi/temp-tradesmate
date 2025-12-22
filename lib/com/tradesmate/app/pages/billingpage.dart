@@ -63,7 +63,7 @@ class _BillingPageState extends State<BillingPage> {
       final localEstimates = LocalStorageService().estimates;
 
       // Optionally, try to fetch from API as well (if available)
-      final agentId = UserService().user?.agent_id ?? "";
+      final agentId = UserService().agentId ?? "";
       List<Invoice> apiInvoices = [];
       List<Estimate> apiEstimates = [];
 

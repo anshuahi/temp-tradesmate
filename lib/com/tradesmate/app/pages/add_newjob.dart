@@ -88,7 +88,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     });
 
     try {
-      String agentId = UserService().user?.agent_id ?? "";
+      String agentId = UserService().agentId ?? "";
       if (agentId.isNotEmpty) {
         final customersList = await getAllCustomers(agentId);
         setState(() {
@@ -116,7 +116,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     });
 
     try {
-      String agentId = UserService().user?.agent_id ?? "";
+      String agentId = UserService().agentId ?? "";
       if (agentId.isNotEmpty) {
         final techniciansList = await TechnicianService.getAllTechnicians(
           agentId,
@@ -734,7 +734,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         _selectedTime != null &&
         _selectedDate != null) {
       // Check if user's agent_id is available
-      if (UserService().user?.agent_id != null) {
+      if (UserService().agentId != null) {
         setState(() {
           _isSubmitting = true;
         });
@@ -752,7 +752,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
                 "${_selectedDate!.toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
             assignTo: assignTo,
             customer: customer,
-            agentId: UserService().user?.agent_id ?? "",
+            agentId: UserService().agentId ?? "",
             email: UserService().user!.email,
             status: "SCHEDULED",
             createdAt: DateTime.now().toIso8601String(),
@@ -763,7 +763,7 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
 
           if (response != null) {
             // Call getAllJobs to refresh the jobs list
-            String agentId = UserService().user?.agent_id ?? "";
+            String agentId = UserService().agentId ?? "";
             await getAllJobs(agentId);
 
             // Show success animation and message

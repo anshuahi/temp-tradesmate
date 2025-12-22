@@ -27,8 +27,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.example.tradesmate_flutter"
-    compileSdk = 35
-    ndkVersion = "27.0.12077973"
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -42,12 +42,13 @@ android {
 
     defaultConfig {
         applicationId = "com.tradesmate.app"
-        minSdk = 23
+        minSdk = flutter.minSdkVersion
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
     }
     signingConfigs {
+    if (keystorePropertiesFile.exists()) {
         create("release") {
             keyAlias = keystoreProperties["keyAlias"] as String
             keyPassword = keystoreProperties["keyPassword"] as String
@@ -55,11 +56,16 @@ android {
             storePassword = keystoreProperties["storePassword"] as String
         }
     }
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
+}
+buildTypes {
+    release {
+        signingConfig = if (keystorePropertiesFile.exists()) {
+            signingConfigs.getByName("release")
+        } else {
+            signingConfigs.getByName("debug")
         }
     }
+}
 }
 
 flutter {
