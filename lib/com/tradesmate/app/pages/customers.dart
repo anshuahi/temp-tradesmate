@@ -7,6 +7,10 @@ import '../components/HomePage.dart';
 import '../models/customer.dart';
 import '../models/job.dart';
 import '../service/user_service.dart';
+<<<<<<< HEAD
+=======
+import '../api-integration/get-customer-details.dart';
+>>>>>>> phase1task
 import 'Add_customer.dart';
 import 'editCustomerPage.dart'; // Add this import for Job model
 
@@ -19,7 +23,12 @@ class CustomersPage extends StatefulWidget {
 
 class _CustomersPageState extends State<CustomersPage> {
   String _searchQuery = '';
+<<<<<<< HEAD
   late List<Customer> customers;
+=======
+  List<Customer> customers = [];
+  bool _isLoading = true;
+>>>>>>> phase1task
   int? _selectedCustomerIndex;
   String _selectedTab = 'Contact'; // Track selected tab
 
@@ -33,7 +42,30 @@ class _CustomersPageState extends State<CustomersPage> {
   @override
   void initState() {
     super.initState();
+<<<<<<< HEAD
     customers = UserService().getCustomers;
+=======
+    _loadCustomers();
+  }
+
+  Future<void> _loadCustomers() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final fetchedCustomers = await getAllCustomers(UserService().agentId);
+      setState(() {
+        customers = fetchedCustomers;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        customers = UserService().getCustomers;
+        _isLoading = false;
+      });
+    }
+>>>>>>> phase1task
   }
 
   List<Customer> get filteredCustomers {
@@ -176,6 +208,7 @@ class _CustomersPageState extends State<CustomersPage> {
                   child: Stack(
                     children: [
                       // Customer list
+<<<<<<< HEAD
                       filteredCustomers.isEmpty
                           ? _buildEmptyState(isDarkMode)
                           : _buildCustomerList(
@@ -183,6 +216,17 @@ class _CustomersPageState extends State<CustomersPage> {
                             cardColor,
                             textColor,
                           ),
+=======
+                      _isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : filteredCustomers.isEmpty
+                              ? _buildEmptyState(isDarkMode)
+                              : _buildCustomerList(
+                                isDarkMode,
+                                cardColor,
+                                textColor,
+                              ),
+>>>>>>> phase1task
 
                       // Selected customer details panel (slides in from right)
                       if (_selectedCustomerIndex != null)
@@ -197,8 +241,11 @@ class _CustomersPageState extends State<CustomersPage> {
                 ),
               ],
             ),
+<<<<<<< HEAD
 
             // Floating action button (add customer)
+=======
+>>>>>>> phase1task
           ],
         ),
       ),
@@ -285,9 +332,13 @@ class _CustomersPageState extends State<CustomersPage> {
                           ),
                     ),
                   ).then((_) {
+<<<<<<< HEAD
                     setState(() {
                       customers = UserService().getCustomers;
                     });
+=======
+                    _loadCustomers();
+>>>>>>> phase1task
                   });
                 },
               ),

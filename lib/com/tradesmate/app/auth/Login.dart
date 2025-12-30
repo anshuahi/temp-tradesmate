@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
+=======
+import 'package:provider/provider.dart';
+>>>>>>> phase1task
 
 import '../LOGIN/login-api.dart';
 import '../components/HomePage.dart';
 import '../pages/privacy and policy.dart';
 import '../pages/terms_of_service_page.dart';
+<<<<<<< HEAD
+=======
+import '../provider/auth_provider.dart';
+>>>>>>> phase1task
 import '../sentry/sentry_logger.dart';
 import '../service/user_service.dart';
 
@@ -215,6 +223,7 @@ class _LoginPageState extends State<LoginPage> {
   // }
 
   Future<void> _handleLogin() async {
+<<<<<<< HEAD
   if (!_formKey.currentState!.validate()) {
     SentryLogger.warning('Login form validation failed', tag: 'LOGIN');
     return;
@@ -257,12 +266,50 @@ class _LoginPageState extends State<LoginPage> {
     if (response != null) {
       // NEW: Check for new API response structure (access token + user)
       if (response.containsKey('access') && response.containsKey('user')) {
+=======
+    if (!_formKey.currentState!.validate()) {
+      SentryLogger.warning('Login form validation failed', tag: 'LOGIN');
+      return;
+    }
+
+    final loginOperation = SentryLogger.startTimedOperation(
+      'user_login',
+      tag: 'LOGIN',
+    );
+
+    setState(() {
+      isLoading = true;
+    });
+
+    String username = _usernameController.text.trim();
+    String password = _passwordController.text.trim();
+
+    try {
+      SentryLogger.auth(
+        action: 'login_attempt',
+        context: {
+          'username_length': username.length,
+          'method': 'username_password',
+        },
+      );
+
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final success = await authProvider.login(username, password);
+
+      if (!mounted) {
+        SentryLogger.warning('Component unmounted during login', tag: 'LOGIN');
+        return;
+      }
+
+      if (success) {
+>>>>>>> phase1task
         SentryLogger.auth(
           action: 'login',
           success: true,
           context: {'method': 'username_password'},
         );
 
+<<<<<<< HEAD
         try {
           // Use setAuthResponse which handles both tokens and user data
           await UserService().setAuthResponse(response);
@@ -361,6 +408,65 @@ class _LoginPageState extends State<LoginPage> {
     SentryLogger.debug('Login attempt completed', tag: 'LOGIN');
   }
 }
+=======
+        SentryLogger.navigation(
+          from: 'login',
+          to: 'home',
+          params: {'login_method': 'username_password'},
+        );
+
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              var begin = const Offset(1.0, 0.0);
+              var end = Offset.zero;
+              var curve = Curves.easeInOutCubic;
+              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+              return SlideTransition(position: animation.drive(tween), child: child);
+            },
+            transitionDuration: const Duration(milliseconds: 600),
+          ),
+        );
+
+        loginOperation.complete();
+      } else {
+        SentryLogger.auth(
+          action: 'login',
+          success: false,
+          error: 'Invalid credentials or response',
+        );
+
+        _showErrorSnackBar('Invalid username or password');
+        loginOperation.complete();
+      }
+    } catch (e, stackTrace) {
+      SentryLogger.error(
+        'Unexpected error during login',
+        tag: 'LOGIN',
+        exception: e,
+        stackTrace: stackTrace,
+      );
+
+      String errorMessage = 'An unexpected error occurred. Please try again.';
+      if (e is Exception) {
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
+
+      _showErrorSnackBar(errorMessage);
+      loginOperation.completeWithError(e, stackTrace: stackTrace);
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+
+      SentryLogger.debug('Login attempt completed', tag: 'LOGIN');
+    }
+  }
+>>>>>>> phase1task
 
   // Future<void> _handleGmailLogin() async {
   //   final gmailLoginOperation = SentryLogger.startTimedOperation(

@@ -4,14 +4,30 @@ import '../models/job.dart';
 import '../service/user_service.dart';
 
 Future<List<Job>> getAllJobs(String agentId) async {
+<<<<<<< HEAD
   final url = Uri.parse(
     // 'https://tradesmate-backend.onrender.com/api/jobs/all?agent_id=$agentId',
     '${UserService().baseUrl}api/jobs/all?agent_id=$agentId',
   ); // Replace with actual API URL
+=======
+  final businessId = UserService().businessId;
+  
+  if (businessId.isEmpty) {
+    print('Warning: Business ID is empty. Cannot fetch jobs from new API.');
+    return List.empty();
+  }
+
+  final token = UserService().accessToken;
+  final scheme = UserService().authScheme;
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/crm/$businessId/jobs/',
+  );
+>>>>>>> phase1task
 
   try {
     final response = await http.get(
       url,
+<<<<<<< HEAD
       headers: {'Content-Type': 'application/json'},
     );
 
@@ -27,10 +43,47 @@ Future<List<Job>> getAllJobs(String agentId) async {
       return List.empty();
     }
   } catch (e) {
+=======
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': '$scheme $token',
+      },
+    );
+
+    print('=== GET ALL JOBS DEBUG ===');
+    print('URL: $url');
+    print('Status Code: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+    print('==============================');
+
+    if (response.statusCode == 200) {
+      final dynamic decodedResponse = jsonDecode(response.body);
+      List<dynamic> jobsJson = [];
+
+      if (decodedResponse is List) {
+        jobsJson = decodedResponse;
+      } else if (decodedResponse is Map) {
+        jobsJson = decodedResponse['results'] ?? decodedResponse['jobs'] ?? [];
+      }
+
+      List<Job> jobs = jobsJson
+          .map((jobJson) => Job.fromJson(jobJson))
+          .toList();
+      
+      UserService().setAllJobs(jobs);
+      return jobs;
+    } else {
+      print('Failed to fetch jobs: ${response.statusCode}');
+      return List.empty();
+    }
+  } catch (e) {
+    print('Error fetching jobs: $e');
+>>>>>>> phase1task
     return List.empty();
   }
 }
 
+<<<<<<< HEAD
 Future<Map<String, dynamic>?> addJob(Job job) async {
   final url = Uri.parse(
     // 'https://tradesmate-backend.onrender.com/api/jobs/all?agent_id=$agentId',
@@ -50,6 +103,59 @@ Future<Map<String, dynamic>?> addJob(Job job) async {
     }
   } catch (e) {
     // print('Error: $e');
+=======
+Future<Map<String, dynamic>?> addJob(Job job, {String? customerId, String? technicianId}) async {
+  final businessId = UserService().businessId;
+  
+  if (businessId.isEmpty) {
+    print('Error: Business ID not found. Please fetch businesses first.');
+    return null;
+  }
+  
+  final url = Uri.parse(
+    '${UserService().baseUrl}api/crm/$businessId/jobs/create/',
+  );
+  
+  try {
+    // Prepare request body according to Django API
+    final requestBody = {
+      'title': job.title,
+      'description': job.description,
+      'scheduled_at': job.date, // User's job.date is formatted as ISO string
+      'status': job.status,
+      // If we have actual IDs from selection, use them. 
+      // Otherwise, the backend might handle it differently or fail
+      'customer': customerId,
+      'technician': technicianId,
+    };
+    
+    final token = UserService().accessToken;
+    final scheme = UserService().authScheme;
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': '$scheme $token',
+      },
+      body: jsonEncode(requestBody),
+    );
+
+    print('=== ADD JOB DEBUG ===');
+    print('Business ID: $businessId');
+    print('Status Code: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+    print('========================');
+
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      print('Failed to add job: ${response.statusCode} - ${response.body}');
+      return null;
+    }
+  } catch (e) {
+    print('Error adding job: $e');
+>>>>>>> phase1task
     return null;
   }
 }

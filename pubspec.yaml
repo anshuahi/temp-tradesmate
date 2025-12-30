@@ -75,6 +75,10 @@ dependencies:
 
 
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> phase1task
   # PDF functionality
   pdf:
   path_provider:

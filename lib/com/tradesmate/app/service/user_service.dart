@@ -339,6 +339,10 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api-integration/get-all-calls.dart';
+<<<<<<< HEAD
+=======
+import '../api-integration/get-business-details.dart';
+>>>>>>> phase1task
 import '../api-integration/get-customer-details.dart';
 import '../api-integration/get-jobs.dart';
 import '../api-integration/update_password.dart';
@@ -367,6 +371,13 @@ class UserService {
   // Auth tokens - NEW
   String accessToken = "";
   String refreshToken = "";
+<<<<<<< HEAD
+=======
+  String authScheme = "Bearer"; // Default to Bearer
+  
+  // Business ID for CRM operations
+  String businessId = "";
+>>>>>>> phase1task
   
   // These will be populated from business settings API later
   // For now, using dummy values to prevent compile errors
@@ -381,6 +392,11 @@ class UserService {
   static const String _isLoggedInKey = 'is_logged_in';
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
+<<<<<<< HEAD
+=======
+  static const String _authSchemeKey = 'auth_scheme';
+  static const String _businessIdKey = 'business_id';
+>>>>>>> phase1task
 
   AllCall allCall = AllCall(
     calls: List.empty(),
@@ -436,6 +452,7 @@ class UserService {
       final data = jsonDecode(userDataString) as Map<String, dynamic>;
       _userData = data;
 
+<<<<<<< HEAD
       // CHANGED: Use User.fromJson() instead of manual construction
       user = User.fromJson(data);
 
@@ -453,6 +470,31 @@ class UserService {
       _isLoggedIn = true;
       return true;
     } catch (e) {
+=======
+      // Use User.fromJson() instead of manual construction
+      user = User.fromJson(data);
+
+      // Load tokens and settings from SharedPreferences
+      accessToken = prefs.getString(_accessTokenKey) ?? "";
+      refreshToken = prefs.getString(_refreshTokenKey) ?? "";
+      authScheme = prefs.getString(_authSchemeKey) ?? "Bearer";
+      businessId = prefs.getString(_businessIdKey) ?? "";
+
+      // CRITICAL: If we think we are logged in but have no token, return false
+      if (accessToken.isEmpty) {
+        print('Warning: User is marked as logged in but token is missing. Resetting status.');
+        _isLoggedIn = false;
+        return false;
+      }
+
+      // userId now comes from user.id
+      userId = user?.id ?? "";
+      
+      _isLoggedIn = true;
+      return true;
+    } catch (e) {
+      print('Error parsing user data: $e');
+>>>>>>> phase1task
       _isLoggedIn = false;
       _userData = null;
       return false;
@@ -461,6 +503,7 @@ class UserService {
 
   // Fetch data after login or app start
   Future<void> fetchInitialData() async {
+<<<<<<< HEAD
     // TODO: Fetch business settings first to get agentId and credits
     // await fetchBusinessSettings();
     
@@ -470,16 +513,47 @@ class UserService {
         getAllJobs(agentId),
         getAllCustomers(agentId),
       ]);
+=======
+    try {
+      // 1. Fetch businesses to get businessId
+      await getAllBusinesses();
+      
+      // 2. Fetch CRM data if we have a businessId
+      final activeBusinessId = businessId;
+      if (activeBusinessId.isNotEmpty) {
+        print('Fetching CRM data for business: $activeBusinessId');
+        await Future.wait([
+          getAllJobs(""),
+          getAllCustomers(""),
+        ]);
+      }
+      
+      // 3. Fetch legacy data if we have an agentId
+      if (agentId.isNotEmpty) {
+        print('Fetching legacy data for agent: $agentId');
+        await getAllCalls(agentId);
+      }
+    } catch (e) {
+      print('Error during initial data fetch: $e');
+>>>>>>> phase1task
     }
   }
 
   Future<PasswordChangeResponse> changePassword({
     required String currentPassword,
     required String newPassword,
+<<<<<<< HEAD
+=======
+    required String confirmPassword,
+>>>>>>> phase1task
   }) async {
     return await updatePassword(
       currentPassword: currentPassword,
       newPassword: newPassword,
+<<<<<<< HEAD
+=======
+      confirmPassword: confirmPassword,
+>>>>>>> phase1task
     );
   }
 
@@ -493,6 +567,11 @@ class UserService {
     userId = "";
     accessToken = "";
     refreshToken = "";
+<<<<<<< HEAD
+=======
+    businessId = "";
+    authScheme = "Bearer";
+>>>>>>> phase1task
 
     // Clear cached data
     allCustomers = List.empty();
@@ -507,6 +586,11 @@ class UserService {
     await prefs.remove(_userDataKey);
     await prefs.remove(_accessTokenKey);
     await prefs.remove(_refreshTokenKey);
+<<<<<<< HEAD
+=======
+    await prefs.remove(_authSchemeKey);
+    await prefs.remove(_businessIdKey);
+>>>>>>> phase1task
     await prefs.setBool(_isLoggedInKey, false);
   }
 
@@ -521,11 +605,14 @@ class UserService {
     // CHANGED: userId now comes from user.id
     userId = user?.id ?? "";
     
+<<<<<<< HEAD
     // TODO: agentId and credits will come from business settings API
     // For now, keeping dummy values (empty string and 0.0)
     // agentId = "";
     // credits = 0.0;
     
+=======
+>>>>>>> phase1task
     _isLoggedIn = true;
 
     // Save to SharedPreferences
@@ -535,17 +622,29 @@ class UserService {
   }
 
   // NEW: Set auth tokens separately (call after login)
+<<<<<<< HEAD
   Future<void> setAuthTokens(String access, String refresh) async {
     accessToken = access;
     refreshToken = refresh;
+=======
+  Future<void> setAuthTokens(String access, String refresh, {String scheme = "Bearer"}) async {
+    accessToken = access;
+    refreshToken = refresh;
+    authScheme = scheme;
+>>>>>>> phase1task
     
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accessTokenKey, access);
     await prefs.setString(_refreshTokenKey, refresh);
+<<<<<<< HEAD
+=======
+    await prefs.setString(_authSchemeKey, scheme);
+>>>>>>> phase1task
   }
 
   // NEW: Convenience method to set user data from AuthResponse
   Future<void> setAuthResponse(Map<String, dynamic> authResponseJson) async {
+<<<<<<< HEAD
     // Extract and set tokens
     final access = authResponseJson['access'] ?? "";
     final refresh = authResponseJson['refresh'] ?? "";
@@ -554,6 +653,40 @@ class UserService {
     // Extract and set user data
     final userData = authResponseJson['user'] as Map<String, dynamic>;
     await setUserData(userData);
+=======
+    print('=== SET AUTH RESPONSE DEBUG ===');
+    print('Keys in response: ${authResponseJson.keys.toList()}');
+    
+    // Extract and set tokens - Support both 'access' (SimpleJWT) and 'token' (TokenAuth)
+    String scheme = "Bearer";
+    String access = "";
+    
+    if (authResponseJson.containsKey('access')) {
+      access = authResponseJson['access'] ?? "";
+      scheme = "Bearer";
+    } else if (authResponseJson.containsKey('token')) {
+      access = authResponseJson['token'] ?? "";
+      scheme = "Token";
+    }
+    
+    final refresh = authResponseJson['refresh'] ?? "";
+    
+    print('Token found: ${access.isNotEmpty}, Scheme: $scheme');
+    await setAuthTokens(access, refresh, scheme: scheme);
+    
+    // Extract and set user data
+    if (authResponseJson.containsKey('user')) {
+      final userData = authResponseJson['user'] as Map<String, dynamic>;
+      await setUserData(userData);
+    } else {
+      print('Warning: No "user" key in auth response');
+      // If the response itself is the user data (some APIs do this)
+      if (authResponseJson.containsKey('email') || authResponseJson.containsKey('username')) {
+        await setUserData(authResponseJson);
+      }
+    }
+    print('================================');
+>>>>>>> phase1task
   }
 
   // NEW: Method to set business settings (call this after fetching from API)
@@ -567,6 +700,16 @@ class UserService {
     credits = newCredits;
   }
 
+<<<<<<< HEAD
+=======
+  // NEW: Set business ID for CRM operations
+  Future<void> setBusinessId(String id) async {
+    businessId = id;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_businessIdKey, id);
+  }
+
+>>>>>>> phase1task
   User? get getUser => user;
   bool get isLoggedIn => _isLoggedIn;
   
@@ -721,6 +864,10 @@ class UserService {
 
   String get getAgentId => agentId;
   String get getUserId => userId;
+<<<<<<< HEAD
+=======
+  String get getBusinessId => businessId;
+>>>>>>> phase1task
   
   // NEW: Getters for tokens
   String get getAccessToken => accessToken;

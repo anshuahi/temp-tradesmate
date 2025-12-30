@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api-integration/get-customer-details.dart';
+<<<<<<< HEAD
+=======
+import '../api-integration/get-business-details.dart';
+>>>>>>> phase1task
 import '../components/HomePage.dart';
 import '../models/customer.dart';
 import '../service/user_service.dart';
@@ -62,6 +66,75 @@ class _AddCustomerPageState extends State<AddCustomerPage>
         _isSubmitting = true;
       });
 
+<<<<<<< HEAD
+=======
+      // Check if business ID is available, if not fetch it
+      if (UserService().businessId.isEmpty) {
+        print('Business ID not found, fetching businesses...');
+        
+        try {
+          final businesses = await getAllBusinesses();
+          
+          if (businesses.isEmpty) {
+            setState(() {
+              _isSubmitting = false;
+            });
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, color: Colors.white),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'No business found for your account. Please contact support.',
+                      ),
+                    ),
+                  ],
+                ),
+                backgroundColor: Colors.orange.shade800,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                margin: EdgeInsets.all(10),
+                duration: Duration(seconds: 4),
+              ),
+            );
+            return;
+          }
+          
+          print('✅ Business fetched: ${businesses.first.name}');
+        } catch (e) {
+          setState(() {
+            _isSubmitting = false;
+          });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.error_outline, color: Colors.white),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text('Failed to fetch business information. Please try again.'),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.redAccent.shade200,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              margin: EdgeInsets.all(10),
+            ),
+          );
+          return;
+        }
+      }
+
+>>>>>>> phase1task
       if (UserService().agentId != null) {
         // Create customer data for callback
         Map<String, String> customerData = {
@@ -304,9 +377,57 @@ class _AddCustomerPageState extends State<AddCustomerPage>
               physics: BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
               child: Column(
+<<<<<<< HEAD
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: 15),
+=======
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // --- NEW: Business ID Debug Info ---
+                  if (UserService().businessId.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.blue.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.business_center, color: Colors.blue.shade700, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Connected Business ID:',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.blue.shade900,
+                                  ),
+                                ),
+                                Text(
+                                  UserService().businessId,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontFamily: 'monospace',
+                                    color: Colors.blue.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  // ------------------------------------
+
+                  _buildSectionTitle('Customer Information'),
+>>>>>>> phase1task
                   Text(
                     'New Customer',
                     style: TextStyle(
@@ -494,6 +615,24 @@ class _AddCustomerPageState extends State<AddCustomerPage>
     );
   }
 
+<<<<<<< HEAD
+=======
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: _primaryColor.withOpacity(0.8),
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+
+>>>>>>> phase1task
   Widget _buildAnimatedTextField({
     required TextEditingController controller,
     required String label,

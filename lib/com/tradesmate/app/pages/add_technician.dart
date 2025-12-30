@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+<<<<<<< HEAD
+=======
+import '../api-integration/get-business-details.dart';
+>>>>>>> phase1task
 import '../api-integration/get-technician-details.dart';
 import '../components/HomePage.dart';
 import '../models/technician.dart';
@@ -62,6 +66,7 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
     });
 
     try {
+<<<<<<< HEAD
       if (UserService().agentId != null) {
         Technician newTechnician = Technician(
           name: _nameController.text,
@@ -108,6 +113,73 @@ class _AddTechnicianPageState extends State<AddTechnicianPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Agent_id not found'),
+=======
+      // 1. Check if business ID is available, if not fetch it
+      if (UserService().businessId.isEmpty) {
+        print('Business ID not found, fetching businesses...');
+        try {
+          final businesses = await getAllBusinesses();
+          if (businesses.isEmpty) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('No business found for your account. Please create one in admin.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+            return;
+          }
+        } catch (e) {
+          setState(() => _isSubmitting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to fetch business information.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+      }
+
+      // 2. Check if agent_id is available (can be empty string if not yet fetched)
+      // For now, if it's an empty string, we might want to default to something or show warning
+      // but the API works with businessId now.
+      
+      Technician newTechnician = Technician(
+        name: _nameController.text,
+        contact: _contactController.text,
+        specialization: _specializationController.text,
+        email: _emailController.text,
+        address: _addressController.text,
+        experience: int.parse(_experienceController.text),
+        hourlyRate: double.parse(_hourlyRateController.text),
+        agent_id: UserService().agentId ?? "",
+      );
+
+      final success = await TechnicianService.addTechnician(newTechnician);
+
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      if (success) {
+        // Refresh the list of technicians
+        String agentId = UserService().agentId ?? "";
+        await TechnicianService.getAllTechnicians(agentId);
+
+        // Show success dialog
+        _showSuccessDialog();
+
+        // Navigate back to main screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to add technician. Please try again.'),
+>>>>>>> phase1task
             backgroundColor: Colors.red,
           ),
         );

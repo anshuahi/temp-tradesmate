@@ -42,7 +42,11 @@ android {
 
     defaultConfig {
         applicationId = "com.tradesmate.app"
+<<<<<<< HEAD
         minSdk = flutter.minSdkVersion
+=======
+        minSdk = 24
+>>>>>>> phase1task
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
