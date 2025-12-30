@@ -1,0 +1,42 @@
+class PreferenceTags {
+  static const String isDarkTheme = 'is_dark_theme';
+  static const String selectedLanguage = 'selected_language';
+  static const String isLoggedIn = 'is_logged_in';
+  static const String environmentName = 'environment_name';
+  static const String deviceId = 'device_id_unique';
+  static const String deviceName = 'device_name';
+  static const String deviceVersion = 'device_version';
+  static const String deviceModelName = 'device_model_name';
+  static const String appName = 'trades_mate';
+  static const String appBuildNumber = 'app_build_number';
+  static const String userId = 'user_id';
+  static const String userFirstName = 'user_first_name';
+  static const String userLastName = 'user_last_name';
+  static const String userEmail = 'user_email';
+  static const String userMobile = 'user_mobile';
+  static const String apiToken = 'api_token';
+  static const String userType = 'user_type';
+  static const String userCartCount = 'user_cart_count';
+  static const String userPaidStatus = 'user_paid_status';
+  static const String examPreferenceSelected = 'exam_preference_selected';
+  static const String examGoalId = 'exam_goal_id';
+  static const String examCategoryId = 'exam_category_id';
+  static const String examSubCategoryId = 'exam_sub_category_id';
+  static const String pinCode = 'profile_pin_code';
+  static const String flatNo = 'profile_flat_no';
+  static const String area = 'profile_area';
+  static const String landmark = 'profile_landmark';
+  static const String city = 'profile_city';
+  static const String state = 'profile_state';
+  static const String profileImage = 'profile_image';
+  static const String openWithAndroid = 'openWithAndroid';
+  static const String appVersionCode = 'appVersionCode';
+  static const String adminToken = 'adminToken';
+  static const String bottomNavHeight = 'bottomNavHeight';
+  static const String AppVersionName = "AppVersionName";
+  static const String showNewTagOnFreeLiveClasses =
+      "showNewTagOnFreeLiveClasses";
+  static const String showNewTagOnNcert = "showNewTagOnNcert";
+  static const String aiSourceScreen = 'ai_source_screen';
+  static const String notificationUnreadStatus = "notification_unread_status";
+}

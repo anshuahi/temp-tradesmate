@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "29194712861",
+    "project_id": "tradesmate-d33ef",
+    "storage_bucket": "tradesmate-d33ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:29194712861:android:eef90e85654f0db90e53f4",
+        "android_client_info": {
+          "package_name": "com.tradesmate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDooFN5PksR64hUPrR5RcWcrD6dkjOxu4A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
