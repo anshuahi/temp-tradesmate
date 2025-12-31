@@ -14,11 +14,13 @@ import 'com/tradesmate/app/environment/manager/environment_manager.dart';
 import 'com/tradesmate/app/network/manager/communication_manager.dart';
 import 'com/tradesmate/app/notifications/firebase_push_notifications.dart';
 import 'com/tradesmate/app/pages/splash_screen.dart';
+import 'com/tradesmate/app/pages/customer_integration_test.dart';
 import 'com/tradesmate/app/preference/preference_manager.dart';
 import 'com/tradesmate/app/preference/preference_manager_impl.dart';
 import 'com/tradesmate/app/preference/preference_methods.dart';
 import 'com/tradesmate/app/preference/preference_methods_impl.dart';
 import 'com/tradesmate/app/provider/language_provider.dart';
+import 'com/tradesmate/app/provider/auth_provider.dart';
 import 'com/tradesmate/app/routes/app_route.dart';
 import 'com/tradesmate/app/service/user_service.dart';
 import 'com/tradesmate/app/theme/app_theme.dart';
@@ -95,10 +97,13 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => LanguageProvider(),
-      child: Consumer<LanguageProvider>(
-        builder: (context, languageProvider, child) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => LanguageProvider()),
+        ChangeNotifierProvider(create: (context) => AuthProvider()),
+      ],
+      child: Consumer2<LanguageProvider, AuthProvider>(
+        builder: (context, languageProvider, authProvider, child) {
           return MaterialApp(
             navigatorKey: navigatorKey,
             debugShowCheckedModeBanner: false,
@@ -123,6 +128,7 @@ class MyApp extends StatelessWidget {
             routes: {
               '/login': (context) => const LoginPage(),
               '/home': (context) => const MainScreen(),
+              '/customer-test': (context) => const CustomerIntegrationTestPage(),
              // '/notifications': (context) => const NotificationPage(), // ← add this
             },
             builder: (context, widget) {

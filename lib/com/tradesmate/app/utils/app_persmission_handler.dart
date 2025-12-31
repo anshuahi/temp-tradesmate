@@ -17,7 +17,7 @@ class AppPermissionHandler {
           if (permissionStatus.isPermanentlyDenied) {
             onPermissionPermanentlyDenied?.call();
           }
-        } catch (e, st) {
+        } catch (e, _) {
           // FirebaseCrashlyticsManager.recordCatchBlock(e, st);
           return false;
         }

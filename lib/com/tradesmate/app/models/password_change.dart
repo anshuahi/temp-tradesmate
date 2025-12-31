@@ -1,16 +1,19 @@
 class PasswordChangeRequest {
-  final String currentPassword;
+  final String oldPassword;
   final String newPassword;
+  final String newPasswordConfirm;
 
   PasswordChangeRequest({
-    required this.currentPassword,
+    required this.oldPassword,
     required this.newPassword,
+    required this.newPasswordConfirm,
   });
 
   Map<String, dynamic> toJson() {
     return {
-      'current_password': currentPassword,
+      'old_password': oldPassword,
       'new_password': newPassword,
+      'new_password_confirm': newPasswordConfirm,
     };
   }
 }
@@ -25,9 +28,10 @@ class PasswordChangeResponse {
   });
 
   factory PasswordChangeResponse.fromJson(Map<String, dynamic> json) {
+    // Some APIs use 'login', others might use 'success', or just return a 'message'
     return PasswordChangeResponse(
-      login: json['login'] ?? false,
-      message: json['message'] ?? '',
+      login: json['login'] ?? json['success'] ?? (json.containsKey('message') && !json['message'].toString().toLowerCase().contains('failed')),
+      message: json['message'] ?? json['detail'] ?? 'Password updated successfully',
     );
   }
 }

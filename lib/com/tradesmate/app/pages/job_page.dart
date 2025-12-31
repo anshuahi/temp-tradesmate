@@ -74,9 +74,17 @@ class _JobsPageState extends State<JobsPage>
     });
 
     try {
-      // Simulating API call
-      await Future.delayed(Duration(milliseconds: 800));
-      jobs = UserService().getJobs;
+      String agentId = UserService().agentId ?? "";
+      if (agentId.isNotEmpty) {
+        final jobsList = await getAllJobs(agentId);
+        setState(() {
+          jobs = jobsList;
+        });
+      } else {
+        setState(() {
+          jobs = UserService().getJobs;
+        });
+      }
     } catch (e) {
       print('Failed to load jobs: $e');
     } finally {

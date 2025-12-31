@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import 'package:provider/provider.dart';
+import '../provider/auth_provider.dart';
 import '../service/user_service.dart';
 
 
@@ -365,10 +366,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     });
 
     try {
-      //service to change password
-      final response = await _userService.changePassword(
+      // Use AuthProvider to change password
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final response = await authProvider.changePassword(
         currentPassword: _currentPasswordController.text,
         newPassword: _newPasswordController.text,
+        confirmPassword: _confirmPasswordController.text,
       );
 
       if (mounted) {

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../LOGIN/login-api.dart';
 import '../components/HomePage.dart';
 import '../pages/privacy and policy.dart';
 import '../pages/terms_of_service_page.dart';
+import '../provider/auth_provider.dart';
 import '../sentry/sentry_logger.dart';
 import '../service/user_service.dart';
 
@@ -215,152 +217,104 @@ class _LoginPageState extends State<LoginPage> {
   // }
 
   Future<void> _handleLogin() async {
-  if (!_formKey.currentState!.validate()) {
-    SentryLogger.warning('Login form validation failed', tag: 'LOGIN');
-    return;
-  }
-
-  final loginOperation = SentryLogger.startTimedOperation(
-    'user_login',
-    tag: 'LOGIN',
-  );
-
-  setState(() {
-    isLoading = true;
-  });
-
-  String username = _usernameController.text.trim();
-  String password = _passwordController.text.trim();
-
-  try {
-    SentryLogger.auth(
-      action: 'login_attempt',
-      context: {
-        'username_length': username.length,
-        'method': 'username_password',
-      },
-    );
-
-    SentryLogger.apiRequest(
-      method: 'POST',
-      endpoint: '/login',
-      params: {'username': username.replaceAll(RegExp(r'[a-zA-Z0-9]'), '*')},
-    );
-
-    final response = await login(username, password);
-
-    if (!mounted) {
-      SentryLogger.warning('Component unmounted during login', tag: 'LOGIN');
+    if (!_formKey.currentState!.validate()) {
+      SentryLogger.warning('Login form validation failed', tag: 'LOGIN');
       return;
     }
 
-    if (response != null) {
-      // NEW: Check for new API response structure (access token + user)
-      if (response.containsKey('access') && response.containsKey('user')) {
+    final loginOperation = SentryLogger.startTimedOperation(
+      'user_login',
+      tag: 'LOGIN',
+    );
+
+    setState(() {
+      isLoading = true;
+    });
+
+    String username = _usernameController.text.trim();
+    String password = _passwordController.text.trim();
+
+    try {
+      SentryLogger.auth(
+        action: 'login_attempt',
+        context: {
+          'username_length': username.length,
+          'method': 'username_password',
+        },
+      );
+
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final success = await authProvider.login(username, password);
+
+      if (!mounted) {
+        SentryLogger.warning('Component unmounted during login', tag: 'LOGIN');
+        return;
+      }
+
+      if (success) {
         SentryLogger.auth(
           action: 'login',
           success: true,
           context: {'method': 'username_password'},
         );
 
-        try {
-          // Use setAuthResponse which handles both tokens and user data
-          await UserService().setAuthResponse(response);
-          SentryLogger.debug('User data and tokens saved successfully', tag: 'LOGIN');
+        SentryLogger.navigation(
+          from: 'login',
+          to: 'home',
+          params: {'login_method': 'username_password'},
+        );
 
-          await UserService().fetchInitialData();
-          SentryLogger.debug(
-            'Initial data fetched successfully',
-            tag: 'LOGIN',
-          );
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) => MainScreen(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              var begin = const Offset(1.0, 0.0);
+              var end = Offset.zero;
+              var curve = Curves.easeInOutCubic;
+              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+              return SlideTransition(position: animation.drive(tween), child: child);
+            },
+            transitionDuration: const Duration(milliseconds: 600),
+          ),
+        );
 
-          SentryLogger.navigation(
-            from: 'login',
-            to: 'home',
-            params: {'login_method': 'username_password'},
-          );
-
-          Navigator.pushReplacement(
-            context,
-            PageRouteBuilder(
-              pageBuilder:
-                  (context, animation, secondaryAnimation) => MainScreen(),
-              transitionsBuilder: (
-                context,
-                animation,
-                secondaryAnimation,
-                child,
-              ) {
-                var begin = const Offset(1.0, 0.0);
-                var end = Offset.zero;
-                var curve = Curves.easeInOutCubic;
-                var tween = Tween(
-                  begin: begin,
-                  end: end,
-                ).chain(CurveTween(curve: curve));
-                return SlideTransition(
-                  position: animation.drive(tween),
-                  child: child,
-                );
-              },
-              transitionDuration: const Duration(milliseconds: 600),
-            ),
-          );
-
-          loginOperation.complete();
-        } catch (e, stackTrace) {
-          SentryLogger.error(
-            'Error during post-login data setup',
-            tag: 'LOGIN',
-            exception: e,
-            stackTrace: stackTrace,
-          );
-          _showErrorSnackBar(
-            'Login successful but failed to load user data. Please try again.',
-          );
-          loginOperation.completeWithError(e, stackTrace: stackTrace);
-        }
+        loginOperation.complete();
       } else {
-        // Response doesn't have expected structure
         SentryLogger.auth(
           action: 'login',
           success: false,
-          error: 'Invalid response structure: ${response.keys.toList()}',
+          error: 'Invalid credentials or response',
         );
 
-        _showErrorSnackBar('Invalid credentials');
+        _showErrorSnackBar('Invalid username or password');
         loginOperation.complete();
       }
-    } else {
-      SentryLogger.apiError(
-        method: 'POST',
-        endpoint: '/login',
-        error: 'Null response from login API',
+    } catch (e, stackTrace) {
+      SentryLogger.error(
+        'Unexpected error during login',
+        tag: 'LOGIN',
+        exception: e,
+        stackTrace: stackTrace,
       );
 
-      _showErrorSnackBar('Connection error. Please try again.');
-      loginOperation.completeWithError('Null response from login API');
-    }
-  } catch (e, stackTrace) {
-    SentryLogger.error(
-      'Unexpected error during login',
-      tag: 'LOGIN',
-      exception: e,
-      stackTrace: stackTrace,
-    );
+      String errorMessage = 'An unexpected error occurred. Please try again.';
+      if (e is Exception) {
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
 
-    _showErrorSnackBar('An unexpected error occurred. Please try again.');
-    loginOperation.completeWithError(e, stackTrace: stackTrace);
-  } finally {
-    if (mounted) {
-      setState(() {
-        isLoading = false;
-      });
-    }
+      _showErrorSnackBar(errorMessage);
+      loginOperation.completeWithError(e, stackTrace: stackTrace);
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
 
-    SentryLogger.debug('Login attempt completed', tag: 'LOGIN');
+      SentryLogger.debug('Login attempt completed', tag: 'LOGIN');
+    }
   }
-}
 
   // Future<void> _handleGmailLogin() async {
   //   final gmailLoginOperation = SentryLogger.startTimedOperation(

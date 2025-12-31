@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -19,6 +20,7 @@ import '../pages/job_page.dart';
 import '../pages/notification.dart';
 import '../pages/setting_page.dart';
 import '../pages/total_call.dart';
+import '../provider/auth_provider.dart';
 import '../service/user_service.dart';
 import 'ProfilePage.dart';
 
@@ -1800,7 +1802,7 @@ class MorePage extends StatelessWidget {
     );
 
     try {
-      await UserService().logout();
+      await Provider.of<AuthProvider>(context, listen: false).logout();
 
       // Close loading dialog
       Navigator.of(context, rootNavigator: true).pop();
