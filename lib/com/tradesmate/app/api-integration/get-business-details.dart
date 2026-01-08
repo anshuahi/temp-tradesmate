@@ -25,6 +25,64 @@ Future<List<Business>> getAllBusinesses() async {
       },
     );
 
+    // AUTOMATIC TOKEN REFRESH on 401
+    if (response.statusCode == 401) {
+      print('🔄 Token expired! Attempting automatic refresh...');
+      
+      final refreshed = await UserService().refreshAuthToken();
+      
+      if (refreshed) {
+        print('✅ Token refreshed successfully! Retrying request...');
+        
+        // Retry the request with new token
+        final newToken = UserService().accessToken;
+        final retryResponse = await http.get(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': '${UserService().authScheme} $newToken',
+          },
+        );
+        
+        print('🔁 Retry Status Code: ${retryResponse.statusCode}');
+        
+        if (retryResponse.statusCode == 200) {
+          print('=== BUSINESS API DEBUG ===');
+          print('Status: ${retryResponse.statusCode}');
+          print('Response Body: ${retryResponse.body}');
+          
+          final dynamic decoded = jsonDecode(retryResponse.body);
+          List<dynamic> data = [];
+          
+          if (decoded is List) {
+            data = decoded;
+          } else if (decoded is Map) {
+            data = decoded['results'] ?? decoded['businesses'] ?? [];
+          }
+          
+          print('Total businesses found: ${data.length}');
+          
+          List<Business> businesses = data
+              .map((businessJson) => Business.fromJson(businessJson))
+              .toList();
+          
+          if (businesses.isNotEmpty) {
+            print('Using Business ID: ${businesses.first.id}');
+            UserService().setBusinessId(businesses.first.id);
+          }
+          print('==========================');
+          
+          return businesses;
+        } else {
+          print('❌ Retry failed: ${retryResponse.statusCode}');
+          return [];
+        }
+      } else {
+        print('❌ Token refresh failed! User must log in again.');
+        return [];
+      }
+    }
+
     if (response.statusCode == 200) {
       print('=== BUSINESS API DEBUG ===');
       print('Status: ${response.statusCode}');

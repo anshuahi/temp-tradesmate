@@ -38,26 +38,44 @@ class User {
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
+    String firstName = json['first_name'] ?? '';
+    String lastName = json['last_name'] ?? '';
+    String fullName = json['full_name'] ?? '';
+    if (fullName.isEmpty && (firstName.isNotEmpty || lastName.isNotEmpty)) {
+      fullName = '$firstName $lastName'.trim();
+    }
+
+    String avatarUrl = json['avatar_url'] ?? '';
+    if (avatarUrl.isNotEmpty && !avatarUrl.startsWith('http')) {
+      avatarUrl = 'https://django-backend-wocs.onrender.com$avatarUrl';
+    }
+
     return User(
-      id: json['id'],
-      username: json['username'],
-      email: json['email'],
-      firstName: json['first_name'] ?? '',
-      lastName: json['last_name'] ?? '',
-      fullName: json['full_name'] ?? '',
+      id: json['id']?.toString() ?? '',
+      username: json['username'] ?? '',
+      email: json['email'] ?? '',
+      firstName: firstName,
+      lastName: lastName,
+      fullName: fullName,
       phone: json['phone'] ?? '',
       phoneVerifiedAt: json['phone_verified_at'] != null
           ? DateTime.parse(json['phone_verified_at'])
           : null,
-      avatarUrl: json['avatar_url'] ?? '',
-      timezone: json['timezone'] ?? 'America/New_York',
+      avatarUrl: avatarUrl,
+      timezone: json['timezone'] ?? 'Asia/Kolkata',
       pushNotificationsEnabled: json['push_notifications_enabled'] ?? false,
       smsNotificationsEnabled: json['sms_notifications_enabled'] ?? false,
       emailNotificationsEnabled: json['email_notifications_enabled'] ?? false,
       isActive: json['is_active'] ?? true,
-      dateJoined: DateTime.parse(json['date_joined']),
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      dateJoined: json['date_joined'] != null 
+          ? DateTime.parse(json['date_joined']) 
+          : DateTime.now(),
+      createdAt: json['created_at'] != null 
+          ? DateTime.parse(json['created_at']) 
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null 
+          ? DateTime.parse(json['updated_at']) 
+          : DateTime.now(),
     );
   }
 

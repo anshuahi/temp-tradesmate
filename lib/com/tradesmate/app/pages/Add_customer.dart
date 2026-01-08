@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api-integration/get-customer-details.dart';
-<<<<<<< HEAD
-=======
 import '../api-integration/get-business-details.dart';
->>>>>>> phase1task
 import '../components/HomePage.dart';
 import '../models/customer.dart';
 import '../service/user_service.dart';
@@ -66,8 +63,6 @@ class _AddCustomerPageState extends State<AddCustomerPage>
         _isSubmitting = true;
       });
 
-<<<<<<< HEAD
-=======
       // Check if business ID is available, if not fetch it
       if (UserService().businessId.isEmpty) {
         print('Business ID not found, fetching businesses...');
@@ -134,78 +129,69 @@ class _AddCustomerPageState extends State<AddCustomerPage>
         }
       }
 
->>>>>>> phase1task
-      if (UserService().agentId != null) {
-        // Create customer data for callback
-        Map<String, String> customerData = {
-          'name': _nameController.text,
-          'email': _emailController.text,
-          'phone': _phoneController.text,
-          'address': _addressController.text,
-          'notes': _notesController.text,
-        };
+      // Create customer data for callback
+      Map<String, String> customerData = {
+        'name': _nameController.text,
+        'email': _emailController.text,
+        'phone': _phoneController.text,
+        'address': _addressController.text,
+        'notes': _notesController.text,
+      };
 
-        // callback function if provided
-        widget.onCustomerAdded?.call(customerData);
+      // callback function if provided
+      widget.onCustomerAdded?.call(customerData);
 
-        // customer object for API
-        Customer customer = Customer(
-          name: _nameController.text,
-          email: _emailController.text,
-          phone: _phoneController.text,
-          address: _addressController.text,
-          notes: _notesController.text,
-          agentId: UserService().agentId ?? "",
-        );
+      // customer object for API
+      Customer customer = Customer(
+        name: _nameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
+        notes: _notesController.text,
+        agentId: UserService().agentId,
+      );
 
-        // API to add customer
-        var response = await addCustomer(customer);
+      // API to add customer
+      var response = await addCustomer(customer);
 
-        setState(() {
-          _isSubmitting = false;
-        });
+      setState(() {
+        _isSubmitting = false;
+      });
 
-        if (response != null) {
-          String agentId = UserService().agentId ?? "";
-          await getAllCustomers(agentId);
+      if (response != null) {
+        String agentId = UserService().agentId;
+        await getAllCustomers(agentId);
 
-          // Haptic feedback
-          HapticFeedback.mediumImpact();
+        // Haptic feedback
+        HapticFeedback.mediumImpact();
 
-          // success popup
-          _showSuccessDialog();
+        // success popup
+        _showSuccessDialog();
 
-          // navigate to HomePage after successful submission
+        // navigate to HomePage after successful submission
+        if (mounted) {
           Navigator.pushReplacement(
             context,
             PageRouteBuilder(
-              pageBuilder:
-                  (context, animation, secondaryAnimation) =>
-                      const MainScreen(),
-              transitionsBuilder: (
-                context,
-                animation,
-                secondaryAnimation,
-                child,
-              ) {
+              pageBuilder: (context, animation, secondaryAnimation) => const MainScreen(),
+              transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 const begin = Offset(1.0, 0.0);
                 const end = Offset.zero;
                 const curve = Curves.easeInOutCubic;
-                var tween = Tween(
-                  begin: begin,
-                  end: end,
-                ).chain(CurveTween(curve: curve));
+                var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
                 var offsetAnimation = animation.drive(tween);
                 return SlideTransition(position: offsetAnimation, child: child);
               },
               transitionDuration: const Duration(milliseconds: 500),
             ),
           );
-        } else {
-          // error message if API fails
+        }
+      } else {
+        // error message if API fails
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Row(
+              content: const Row(
                 children: [
                   Icon(Icons.error_outline, color: Colors.white),
                   SizedBox(width: 10),
@@ -214,36 +200,12 @@ class _AddCustomerPageState extends State<AddCustomerPage>
               ),
               backgroundColor: Colors.redAccent.shade200,
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              margin: EdgeInsets.all(10),
-              duration: Duration(seconds: 3),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              margin: const EdgeInsets.all(10),
+              duration: const Duration(seconds: 3),
             ),
           );
         }
-      } else {
-        setState(() {
-          _isSubmitting = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: Colors.white),
-                SizedBox(width: 10),
-                Text('Agent ID not found'),
-              ],
-            ),
-            backgroundColor: Colors.orange.shade800,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            margin: EdgeInsets.all(10),
-          ),
-        );
       }
     }
   }
@@ -377,11 +339,6 @@ class _AddCustomerPageState extends State<AddCustomerPage>
               physics: BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
               child: Column(
-<<<<<<< HEAD
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: 15),
-=======
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // --- NEW: Business ID Debug Info ---
@@ -427,7 +384,6 @@ class _AddCustomerPageState extends State<AddCustomerPage>
                   // ------------------------------------
 
                   _buildSectionTitle('Customer Information'),
->>>>>>> phase1task
                   Text(
                     'New Customer',
                     style: TextStyle(
@@ -615,8 +571,6 @@ class _AddCustomerPageState extends State<AddCustomerPage>
     );
   }
 
-<<<<<<< HEAD
-=======
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
@@ -632,7 +586,6 @@ class _AddCustomerPageState extends State<AddCustomerPage>
     );
   }
 
->>>>>>> phase1task
   Widget _buildAnimatedTextField({
     required TextEditingController controller,
     required String label,

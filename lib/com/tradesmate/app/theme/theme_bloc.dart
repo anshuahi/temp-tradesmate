@@ -18,10 +18,6 @@ class ThemeBloc extends Bloc<BaseThemeEvent, ThemeState> {
                   : ThemeMode.light,
         ),
       ) {
-<<<<<<< HEAD
-    String language = prefManager.getLanguage();
-=======
->>>>>>> phase1task
     bool isDarkTheme = prefManager.isDarkTheme();
     themeMode = isDarkTheme ? ThemeMode.dark : ThemeMode.light;
 

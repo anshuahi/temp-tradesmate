@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   http:
+  http_parser:
   flutter_svg:
   flutter_launcher_icons:
   audioplayers: ^6.5.1
@@ -75,10 +76,8 @@ dependencies:
 
 
 
-<<<<<<< HEAD
-=======
 
->>>>>>> phase1task
+
   # PDF functionality
   pdf:
   path_provider:
@@ -89,6 +88,7 @@ dependencies:
   sentry_logging:
   logging:
   logger:
+  json_annotation: ^4.9.0  # For @JsonSerializable annotations
 
 dev_dependencies:
   flutter_test:
@@ -100,6 +100,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints:
+  json_serializable: ^6.8.0  # For generating JSON serialization code
+  build_runner: ^2.4.0  # For running code generators
 
 flutter_launcher_icons:
   android: "launcher_icon"

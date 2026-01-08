@@ -26,20 +26,6 @@ class Job {
   });
 
   factory Job.fromJson(Map<String, dynamic> json) {
-<<<<<<< HEAD
-    return Job(
-      id: json['_id'] ?? '',
-      title: json["title"],
-      description: json["description"],
-      assignTo: json["assignTo"],
-      customer: json["customer"],
-      date: json["date"],
-      agentId: json["agent_id"],
-      email: json["email"],
-      status: json["status"] ?? "",
-      createdAt: json["createdAt"],
-      updatedAt: json["updatedAt"],
-=======
     // Determine customer name from nested object or direct field
     String customerName = '';
     if (json['customer_details'] != null) {
@@ -74,16 +60,12 @@ class Job {
       status: json["status"] ?? "",
       createdAt: json["created_at"] ?? json["createdAt"] ?? '',
       updatedAt: json["updated_at"] ?? json["updatedAt"] ?? '',
->>>>>>> phase1task
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-<<<<<<< HEAD
-=======
       "id": id,
->>>>>>> phase1task
       "title": title,
       "description": description,
       "assignTo": assignTo,

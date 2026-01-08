@@ -4,12 +4,6 @@ import '../models/job.dart';
 import '../service/user_service.dart';
 
 Future<List<Job>> getAllJobs(String agentId) async {
-<<<<<<< HEAD
-  final url = Uri.parse(
-    // 'https://tradesmate-backend.onrender.com/api/jobs/all?agent_id=$agentId',
-    '${UserService().baseUrl}api/jobs/all?agent_id=$agentId',
-  ); // Replace with actual API URL
-=======
   final businessId = UserService().businessId;
   
   if (businessId.isEmpty) {
@@ -22,28 +16,10 @@ Future<List<Job>> getAllJobs(String agentId) async {
   final url = Uri.parse(
     '${UserService().baseUrl}api/crm/$businessId/jobs/',
   );
->>>>>>> phase1task
 
   try {
     final response = await http.get(
       url,
-<<<<<<< HEAD
-      headers: {'Content-Type': 'application/json'},
-    );
-
-    if (response.statusCode == 200) {
-      Map<String, dynamic> parsedJson = jsonDecode(response.body);
-      List<Job> jobs =
-      (parsedJson['jobs'] as List)
-          .map((jobJson) => Job.fromJson(jobJson))
-          .toList();
-      UserService().setAllJobs(jobs);
-      return jobs;
-    } else {
-      return List.empty();
-    }
-  } catch (e) {
-=======
       headers: {
         'Content-Type': 'application/json',
         'Authorization': '$scheme $token',
@@ -78,32 +54,10 @@ Future<List<Job>> getAllJobs(String agentId) async {
     }
   } catch (e) {
     print('Error fetching jobs: $e');
->>>>>>> phase1task
     return List.empty();
   }
 }
 
-<<<<<<< HEAD
-Future<Map<String, dynamic>?> addJob(Job job) async {
-  final url = Uri.parse(
-    // 'https://tradesmate-backend.onrender.com/api/jobs/all?agent_id=$agentId',
-    '${UserService().baseUrl}api/jobs/add/',
-  ); // Replace with actual API URL
-  try {
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(job.toJson()),
-    );
-
-    if (response.statusCode == 201) {
-      return jsonDecode(response.body); // Handle token or response data
-    } else {
-      return null;
-    }
-  } catch (e) {
-    // print('Error: $e');
-=======
 Future<Map<String, dynamic>?> addJob(Job job, {String? customerId, String? technicianId}) async {
   final businessId = UserService().businessId;
   
@@ -155,7 +109,6 @@ Future<Map<String, dynamic>?> addJob(Job job, {String? customerId, String? techn
     }
   } catch (e) {
     print('Error adding job: $e');
->>>>>>> phase1task
     return null;
   }
 }
@@ -174,14 +127,21 @@ Future<bool> updateJobStatusByIndex(int index, String newStatus) async {
 
 // helper method that does the actual API call with the job ID
 Future<bool> updateJobStatus(String jobId, String newStatus) async {
+  final businessId = UserService().businessId;
   final url = Uri.parse(
-    '${UserService().baseUrl}api/jobs/update-status/$jobId/',
+    '${UserService().baseUrl}api/crm/$businessId/jobs/$jobId/update/',
   );
 
+  final token = UserService().accessToken;
+  final scheme = UserService().authScheme;
+
   try {
-    final response = await http.put(
+    final response = await http.patch(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': '$scheme $token',
+      },
       body: jsonEncode({'status': newStatus}),
     );
 
@@ -210,17 +170,24 @@ Future<bool> deleteJobByIndex(int index) async {
 
 // helper method that does the actual API call to delete a job
 Future<bool> deleteJob(String jobId) async {
+  final businessId = UserService().businessId;
   final url = Uri.parse(
-    '${UserService().baseUrl}api/jobs/delete/$jobId/',
+    '${UserService().baseUrl}api/crm/$businessId/jobs/$jobId/delete/',
   );
+
+  final token = UserService().accessToken;
+  final scheme = UserService().authScheme;
 
   try {
     final response = await http.delete(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': '$scheme $token',
+      },
     );
 
-    if (response.statusCode == 200) {
+    if (response.statusCode == 204 || response.statusCode == 200) {
       UserService().removeJob(jobId);
       return true;
     } else {
@@ -263,29 +230,36 @@ Future<bool> updateJob(String jobId, {
   required String customer,
   required String date,
 }) async {
+  final businessId = UserService().businessId;
   final url = Uri.parse(
-    '${UserService().baseUrl}api/jobs/update/$jobId/',
+    '${UserService().baseUrl}api/crm/$businessId/jobs/$jobId/update/',
   );
 
   final updateData = {
     'title': title,
     'description': description,
-    'assignTo': assignTo,
+    'scheduled_at': date,
+    'technician': assignTo,
     'customer': customer,
-    'date': date,
   };
 
+  final token = UserService().accessToken;
+  final scheme = UserService().authScheme;
+
   try {
-    final response = await http.put(
+    final response = await http.patch(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': '$scheme $token',
+      },
       body: jsonEncode(updateData),
     );
 
     if (response.statusCode == 200) {
       // Update the job in UserService
       Map<String, dynamic> responseData = jsonDecode(response.body);
-      final updatedJob = Job.fromJson(responseData['job']);
+      final updatedJob = Job.fromJson(responseData);
       UserService().updateJobDetails(jobId, updatedJob);
       return true;
     } else {

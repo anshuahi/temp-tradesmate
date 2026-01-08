@@ -3,14 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api-integration/get-customer-details.dart';
 import '../components/HomePage.dart';
 import '../models/customer.dart';
 import '../models/job.dart';
 import '../service/user_service.dart';
-<<<<<<< HEAD
-=======
-import '../api-integration/get-customer-details.dart';
->>>>>>> phase1task
 import 'Add_customer.dart';
 import 'editCustomerPage.dart'; // Add this import for Job model
 
@@ -23,12 +20,8 @@ class CustomersPage extends StatefulWidget {
 
 class _CustomersPageState extends State<CustomersPage> {
   String _searchQuery = '';
-<<<<<<< HEAD
-  late List<Customer> customers;
-=======
   List<Customer> customers = [];
   bool _isLoading = true;
->>>>>>> phase1task
   int? _selectedCustomerIndex;
   String _selectedTab = 'Contact'; // Track selected tab
 
@@ -42,9 +35,6 @@ class _CustomersPageState extends State<CustomersPage> {
   @override
   void initState() {
     super.initState();
-<<<<<<< HEAD
-    customers = UserService().getCustomers;
-=======
     _loadCustomers();
   }
 
@@ -60,12 +50,13 @@ class _CustomersPageState extends State<CustomersPage> {
         _isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        customers = UserService().getCustomers;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          customers = UserService().getCustomers;
+          _isLoading = false;
+        });
+      }
     }
->>>>>>> phase1task
   }
 
   List<Customer> get filteredCustomers {
@@ -138,10 +129,7 @@ class _CustomersPageState extends State<CustomersPage> {
     ).then((result) {
       // If customer was edited successfully, refresh the list
       if (result == true) {
-        setState(() {
-          customers = UserService().getCustomers;
-          _selectedCustomerIndex = null;
-        });
+        _loadCustomers();
       }
     });
   }
@@ -208,15 +196,6 @@ class _CustomersPageState extends State<CustomersPage> {
                   child: Stack(
                     children: [
                       // Customer list
-<<<<<<< HEAD
-                      filteredCustomers.isEmpty
-                          ? _buildEmptyState(isDarkMode)
-                          : _buildCustomerList(
-                            isDarkMode,
-                            cardColor,
-                            textColor,
-                          ),
-=======
                       _isLoading
                           ? const Center(child: CircularProgressIndicator())
                           : filteredCustomers.isEmpty
@@ -226,7 +205,6 @@ class _CustomersPageState extends State<CustomersPage> {
                                 cardColor,
                                 textColor,
                               ),
->>>>>>> phase1task
 
                       // Selected customer details panel (slides in from right)
                       if (_selectedCustomerIndex != null)
@@ -241,11 +219,6 @@ class _CustomersPageState extends State<CustomersPage> {
                 ),
               ],
             ),
-<<<<<<< HEAD
-
-            // Floating action button (add customer)
-=======
->>>>>>> phase1task
           ],
         ),
       ),
@@ -332,13 +305,7 @@ class _CustomersPageState extends State<CustomersPage> {
                           ),
                     ),
                   ).then((_) {
-<<<<<<< HEAD
-                    setState(() {
-                      customers = UserService().getCustomers;
-                    });
-=======
                     _loadCustomers();
->>>>>>> phase1task
                   });
                 },
               ),
@@ -620,7 +587,7 @@ class _CustomersPageState extends State<CustomersPage> {
                           onCustomerAdded: (Map<String, String> customer) {},
                         ),
                   ),
-                );
+                ).then((_) => _loadCustomers());
               },
               icon: const Icon(LucideIcons.userPlus, size: 18),
               label: Text(
@@ -1093,48 +1060,6 @@ class _CustomersPageState extends State<CustomersPage> {
                         ),
                       ),
                     ),
-                    // Expanded(
-                    //   child: GestureDetector(
-                    //     onTap: () {
-                    //       setState(() {
-                    //         _selectedTab = 'Jobs';
-                    //       });
-                    //     },
-                    //     child: Container(
-                    //       alignment: Alignment.center,
-                    //       decoration: BoxDecoration(
-                    //         color:
-                    //             _selectedTab == 'Jobs'
-                    //                 ? _primaryColor
-                    //                 : Colors.transparent,
-                    //         borderRadius: BorderRadius.circular(12),
-                    //         boxShadow:
-                    //             _selectedTab == 'Jobs'
-                    //                 ? [
-                    //                   BoxShadow(
-                    //                     color: _primaryColor.withOpacity(0.3),
-                    //                     blurRadius: 8,
-                    //                     offset: const Offset(0, 2),
-                    //                   ),
-                    //                 ]
-                    //                 : null,
-                    //       ),
-                    //       child: Text(
-                    //         'Jobs',
-                    //         style: GoogleFonts.poppins(
-                    //           fontSize: 14,
-                    //           fontWeight: FontWeight.w600,
-                    //           color:
-                    //               _selectedTab == 'Jobs'
-                    //                   ? Colors.white
-                    //                   : (isDarkMode
-                    //                       ? Colors.white60
-                    //                       : Colors.black54),
-                    //         ),
-                    //       ),
-                    //     ),
-                    //   ),
-                    // ),
                   ],
                 ),
               ),
@@ -1199,8 +1124,27 @@ class _CustomersPageState extends State<CustomersPage> {
                       LucideIcons.trash2,
                       Colors.red.shade400,
                       isDarkMode,
-                      () {
-                        // Delete functionality
+                      () async {
+                         bool? confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Delete Customer'),
+                            content: const Text('Are you sure you want to delete this customer?'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                            ],
+                          )
+                        );
+                        if (confirm == true) {
+                          final success = await deleteCustomer(customer.id ?? '');
+                          if (success) {
+                            _loadCustomers();
+                            setState(() {
+                              _selectedCustomerIndex = null;
+                            });
+                          }
+                        }
                       },
                     ),
                   ],
@@ -1244,30 +1188,7 @@ class _CustomersPageState extends State<CustomersPage> {
           textColor,
         ),
         const SizedBox(height: 24),
-        // Text(
-        //   'Recent Activity',
-        //   style: GoogleFonts.poppins(
-        //     fontSize: 16,
-        //     fontWeight: FontWeight.w600,
-        //     color: textColor,
-        //   ),
-        // ),
         const SizedBox(height: 12),
-        // _buildActivityItem(
-        //   'Invoice sent',
-        //   'Yesterday at 2:30 PM',
-        //   LucideIcons.fileText,
-        //   _primaryColor,
-        //   isDarkMode,
-        // ),
-        // const SizedBox(height: 12),
-        // _buildActivityItem(
-        //   'Phone call',
-        //   'Jan 15, 2023 at 10:45 AM',
-        //   LucideIcons.phoneCall,
-        //   _callColor,
-        //   isDarkMode,
-        // ),
       ],
     );
   }
@@ -1420,7 +1341,7 @@ class _CustomersPageState extends State<CustomersPage> {
               ),
               const SizedBox(width: 6),
               Text(
-                '\${job.amount}',
+                'N/A',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,

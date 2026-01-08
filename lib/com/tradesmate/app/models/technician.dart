@@ -22,26 +22,6 @@ class Technician {
   });
 
   factory Technician.fromJson(Map<String, dynamic> json) {
-<<<<<<< HEAD
-    return Technician(
-      id: json['_id'] ?? '',
-      name: json['name'],
-      contact: json['contact'],
-      specialization: json['specialization'],
-      email: json['email'],
-      address: json['address'],
-      experience:
-          json['experience'] is String
-              ? int.parse(json['experience'])
-              : json['experience'],
-      hourlyRate:
-          json['hourlyRate'] is int
-              ? json['hourlyRate'].toDouble()
-              : (json['hourlyRate'] is String
-                  ? double.parse(json['hourlyRate'])
-                  : json['hourlyRate']),
-      agent_id: json["agent_id"],
-=======
     // Handle Django backend names (first_name, last_name) vs old name field
     String name = json['name'] ?? '';
     if (name.isEmpty && (json['first_name'] != null || json['last_name'] != null)) {
@@ -67,15 +47,11 @@ class Technician {
                   ? (double.tryParse(json['hourlyRate'].toString()) ?? 0.0)
                   : 0.0),
       agent_id: json["agent_id"]?.toString() ?? '',
->>>>>>> phase1task
     );
   }
 
   Map<String, dynamic> toJson() => {
-<<<<<<< HEAD
-=======
     'id': id,
->>>>>>> phase1task
     'name': name,
     'contact': contact,
     'specialization': specialization,

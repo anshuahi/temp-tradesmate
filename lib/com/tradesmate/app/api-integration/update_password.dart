@@ -7,31 +7,6 @@ import '../service/user_service.dart';
 Future<PasswordChangeResponse> updatePassword({
   required String currentPassword,
   required String newPassword,
-<<<<<<< HEAD
-}) async {
-  final userService = UserService();
-  final userId = userService.getUserId;
-  final agentId = userService.getAgentId;
-
-  if (agentId.isEmpty) {
-    throw Exception('User not logged in');
-  }
-
-  final url = Uri.parse('${userService.baseUrl}api/users/$userId/update_password/');
-
-  final passwordRequest = PasswordChangeRequest(
-    currentPassword: currentPassword,
-    newPassword: newPassword,
-  );
-
-  try {
-    final response = await http.put(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode(passwordRequest.toJson()),
-=======
   required String confirmPassword,
 }) async {
   final userService = UserService();
@@ -56,20 +31,12 @@ Future<PasswordChangeResponse> updatePassword({
         'new_password': newPassword,
         'new_password_confirm': confirmPassword,
       }),
->>>>>>> phase1task
     );
 
     if (response.statusCode == 200) {
       final responseData = jsonDecode(response.body);
       return PasswordChangeResponse.fromJson(responseData);
     } else {
-<<<<<<< HEAD
-      //different error status codes
-      String errorMessage;
-      try {
-        final errorData = jsonDecode(response.body);
-        errorMessage = errorData['message'] ?? 'Failed to update password';
-=======
       String errorMessage;
       try {
         final errorData = jsonDecode(response.body);
@@ -87,7 +54,6 @@ Future<PasswordChangeResponse> updatePassword({
         } else {
           errorMessage = 'Failed to update password';
         }
->>>>>>> phase1task
       } catch (e) {
         errorMessage = 'Failed to update password. Status: ${response.statusCode}';
       }

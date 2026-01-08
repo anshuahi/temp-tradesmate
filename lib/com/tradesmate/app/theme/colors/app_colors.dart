@@ -8,17 +8,18 @@ class AppColors {
   static Color get black => isDarkTheme() ? ColorDark.black : ColorLight.black;
 
   static Color get white => isDarkTheme() ? ColorDark.white : ColorLight.white;
-  static const Color primary = Color(0xFF3A0CA3);
+  static const Color primary = Color(0xFF2563EB); // Royal Blue from Figma
   static const Color secondary = Color(0xFFFFB703);
-  static const Color background = Color(0xFFF9F9F9);
+  static const Color background = Color(0xFFF3F4F6); // Light Gray from Figma
 
-  static const Color textPrimary = Color(0xFF0A0A0A);
-  static const Color textSecondary = Color(0xFF7D7D7D);
+  static const Color textPrimary = Color(0xFF111827); // High contrast gray/black
+  static const Color textSecondary = Color(0xFF6B7280); // Muted gray
 
-  static const Color success = Color(0xFF2ECC71);
-  static const Color warning = Color(0xFFFFC107);
-  static const Color error = Color(0xFFE74C3C);
+  static const Color success = Color(0xFF059669); // Emerald green
+  static const Color info = Color(0xFF3B82F6); // Info blue
+  static const Color warning = Color(0xFFD97706); // Amber warning
+  static const Color error = Color(0xFFDC2626); // Red error
 
-  static const Color border = Color(0xFFE0E0E0);
-  static const Color icon = Color(0xFF4A4A4A);
+  static const Color border = Color(0xFFE5E7EB);
+  static const Color icon = Color(0xFF6B7280);
 }

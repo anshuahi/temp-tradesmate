@@ -5,10 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-<<<<<<< HEAD
-=======
 import '../api-integration/get-business-details.dart';
->>>>>>> phase1task
 import '../api-integration/get-customer-details.dart';
 import '../api-integration/get-jobs.dart';
 import '../api-integration/get-technician-details.dart';
@@ -59,10 +56,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
   @override
   void initState() {
     super.initState();
-<<<<<<< HEAD
-    _loadTechnicians();
-    _loadCustomers();
-=======
     _initializeData();
   }
 
@@ -77,7 +70,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
       _loadTechnicians(),
       _loadCustomers(),
     ]);
->>>>>>> phase1task
   }
 
   void _navigateToAddTechnician() {
@@ -109,14 +101,8 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     });
 
     try {
-<<<<<<< HEAD
-      String agentId = UserService().agentId ?? "";
-      if (agentId.isNotEmpty) {
-        final customersList = await getAllCustomers(agentId);
-=======
       if (UserService().businessId.isNotEmpty) {
         final customersList = await getAllCustomers(""); // agentId is unused in API now
->>>>>>> phase1task
         setState(() {
           _customers = customersList;
           _isLoadingCustomers = false;
@@ -142,45 +128,24 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     });
 
     try {
-<<<<<<< HEAD
-      String agentId = UserService().agentId ?? "";
-      if (agentId.isNotEmpty) {
-        final techniciansList = await TechnicianService.getAllTechnicians(
-          agentId,
-        );
-=======
       if (UserService().businessId.isNotEmpty) {
         final techniciansList = await TechnicianService.getAllTechnicians(""); // agentId is unused in API now
->>>>>>> phase1task
 
         setState(() {
           _technicians = techniciansList;
           _isLoadingTechnicians = false;
         });
       } else {
-<<<<<<< HEAD
-        print("No agent ID available");
-        setState(() {
-          _technicians = []; // Ensure it's an empty list, not null
-=======
         print("No business ID available for technicians");
         setState(() {
           _technicians = [];
->>>>>>> phase1task
           _isLoadingTechnicians = false;
         });
       }
     } catch (e) {
       print("Error loading technicians: $e");
-<<<<<<< HEAD
-
-      // Make sure to set an empty list to prevent null issues
-      setState(() {
-        _technicians = []; // Always set to empty list, never null
-=======
       setState(() {
         _technicians = [];
->>>>>>> phase1task
         _isLoadingTechnicians = false;
       });
     }
@@ -775,18 +740,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
     if (_formKey.currentState!.validate() &&
         _selectedTime != null &&
         _selectedDate != null) {
-<<<<<<< HEAD
-      // Check if user's agent_id is available
-      if (UserService().agentId != null) {
-        setState(() {
-          _isSubmitting = true;
-        });
-
-        try {
-          // Use selected assignee value or the text in controller
-          String assignTo = _selectedAssignee ?? _assignToController.text;
-          String customer = _selectedCustomer?.name ?? _customerController.text;
-=======
       
       setState(() {
         _isSubmitting = true;
@@ -815,7 +768,6 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
           // Use selected assignee value or the text in controller
           String assignTo = _selectedAssignee ?? _assignToController.text;
           String customerName = _selectedCustomer?.name ?? _customerController.text;
->>>>>>> phase1task
 
           // Create job object for API with date and time
           Job job = Job(
@@ -824,30 +776,20 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
             date:
                 "${_selectedDate!.toIso8601String().split('T')[0]}T${_selectedTime != null ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}:00' : '00:00:00'}",
             assignTo: assignTo,
-<<<<<<< HEAD
-            customer: customer,
-            agentId: UserService().agentId ?? "",
-            email: UserService().user!.email,
-=======
             customer: customerName,
             agentId: UserService().agentId ?? "",
             email: UserService().user?.email ?? "",
->>>>>>> phase1task
             status: "SCHEDULED",
             createdAt: DateTime.now().toIso8601String(),
             updatedAt: DateTime.now().toIso8601String(),
           );
 
-<<<<<<< HEAD
-          var response = await addJob(job);
-=======
           // Pass IDs if they was selected from the dropdowns
           var response = await addJob(
             job, 
             customerId: _selectedCustomer?.id, 
             technicianId: _selectedTechnicianObj?.id
           );
->>>>>>> phase1task
 
           if (response != null) {
             // Call getAllJobs to refresh the jobs list
@@ -869,12 +811,9 @@ class _AddNewJobPageState extends State<AddNewJobPage> {
         }
       } else {
         _showErrorSnackBar('Agent ID not found');
-<<<<<<< HEAD
-=======
         setState(() {
           _isSubmitting = false;
         });
->>>>>>> phase1task
       }
     } else {
       if (_selectedTime == null) {

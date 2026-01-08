@@ -5,62 +5,6 @@ import '../service/user_service.dart';
 
 class TechnicianService {
   static Future<List<Technician>> getAllTechnicians(String agentId) async {
-<<<<<<< HEAD
-    final url = Uri.parse(
-      '${UserService().baseUrl}api/technicians/all?agent_id=$agentId',
-    );
-
-    try {
-      final response = await http.get(
-        url,
-        headers: {'Content-Type': 'application/json'},
-      );
-
-      if (response.statusCode == 200) {
-        Map<String, dynamic> parsedJson = jsonDecode(response.body);
-        if (parsedJson.containsKey('Technicians') && parsedJson['Technicians'] != null) {
-          if (parsedJson['Technicians'] is List) {
-            List<Technician> technicians = (parsedJson['Technicians'] as List)
-                .map((technicianJson) => Technician.fromJson(technicianJson))
-                .toList();
-            UserService().setAllTechnicians(technicians);
-            return technicians;
-          }
-        }
-        // Also check with lowercase 't' as a fallback
-        else if (parsedJson.containsKey('technicians') && parsedJson['technicians'] != null) {
-          if (parsedJson['technicians'] is List) {
-            List<Technician> technicians = (parsedJson['technicians'] as List)
-                .map((technicianJson) => Technician.fromJson(technicianJson))
-                .toList();
-            UserService().setAllTechnicians(technicians);
-            return technicians;
-          }
-        };
-        return []; // Return empty list instead of null
-      } else {
-        print('Error response: ${response.statusCode} - ${response.body}');
-        return []; // Return empty list
-      }
-    } catch (e) {
-      print('Error fetching technicians: $e');
-      return []; // Return empty list
-    }
-  }
-
-
-  static Future<bool> addTechnician(Technician technician) async {
-    final url = Uri.parse(
-      '${UserService().baseUrl}api/technicians/add/',
-    );
-
-    // Make sure to use the agent_id from the UserService
-    final technicianData = {
-      ...technician.toJson()
-    };
-
-    print('Adding technician: ${jsonEncode(technicianData)}');
-=======
     final businessId = UserService().businessId;
     
     if (businessId.isEmpty) {
@@ -143,30 +87,10 @@ class TechnicianService {
 
     final token = UserService().accessToken;
     final scheme = UserService().authScheme;
->>>>>>> phase1task
 
     try {
       final response = await http.post(
         url,
-<<<<<<< HEAD
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(technicianData),
-      );
-
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response.body}');
-
-      if (response.statusCode == 201) {
-        Map<String, dynamic> responseData = jsonDecode(response.body);
-        final newTechnician = Technician.fromJson(responseData['technician']);
-        UserService().addTechnician(newTechnician);
-        return true;
-      } else {
-        return false;
-      }
-    } catch (e) {
-      print('Error adding technician: $e');
-=======
         headers: {
           'Content-Type': 'application/json',
           'Authorization': '$scheme $token',
@@ -192,7 +116,6 @@ class TechnicianService {
     } catch (e, stack) {
       print('Error adding technician: $e');
       print('Stack trace: $stack');
->>>>>>> phase1task
       return false;
     }
   }
@@ -211,36 +134,50 @@ class TechnicianService {
       return false;
     }
 
+    final businessId = UserService().businessId;
+    if (businessId.isEmpty) return false;
+
     final url = Uri.parse(
-      '${UserService().baseUrl}api/technicians/update/$technicianId/',
+      '${UserService().baseUrl}api/crm/$businessId/technicians/$technicianId/update/',
     );
 
-    final updateData = {
-      'name': name,
-      'contact': contact,
-      'specialization': specialization,
+    final requestBody = {
+      'first_name': name.split(' ').first,
+      'last_name': name.split(' ').length > 1 
+          ? name.split(' ').sublist(1).join(' ') 
+          : '',
       'email': email,
+      'phone': contact,
+      'specialization': specialization,
       'address': address,
       'experience': experience,
-      'hourlyRate': hourlyRate,
+      'hourly_rate': hourlyRate,
     };
+
+    final token = UserService().accessToken;
+    final scheme = UserService().authScheme;
 
     try {
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(updateData),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': '$scheme $token',
+        },
+        body: jsonEncode(requestBody),
       );
 
       if (response.statusCode == 200) {
         Map<String, dynamic> responseData = jsonDecode(response.body);
-        final updatedTechnician = Technician.fromJson(responseData['Technician']);
+        final updatedTechnician = Technician.fromJson(responseData);
         UserService().updateTechniciansDetails(technicianId, updatedTechnician);
         return true;
       } else {
+        print('Failed to update technician: ${response.statusCode} - ${response.body}');
         return false;
       }
     } catch (e) {
+      print('Error updating technician: $e');
       return false;
     }
   }
@@ -259,23 +196,34 @@ class TechnicianService {
 
   // Delete technician by id
   static Future<bool> deleteTechnician(String technicianId) async {
+    final businessId = UserService().businessId;
+    if (businessId.isEmpty) return false;
+
     final url = Uri.parse(
-      '${UserService().baseUrl}api/technicians/delete/$technicianId/',
+      '${UserService().baseUrl}api/crm/$businessId/technicians/$technicianId/delete/',
     );
+
+    final token = UserService().accessToken;
+    final scheme = UserService().authScheme;
 
     try {
       final response = await http.delete(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': '$scheme $token',
+        },
       );
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 204) {
         UserService().removeTechnician(technicianId);
         return true;
       } else {
+        print('Failed to delete technician: ${response.statusCode} - ${response.body}');
         return false;
       }
     } catch (e) {
+      print('Error deleting technician: $e');
       return false;
     }
   }

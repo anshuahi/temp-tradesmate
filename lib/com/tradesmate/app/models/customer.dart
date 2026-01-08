@@ -18,16 +18,6 @@ class Customer {
   });
 
   factory Customer.fromJson(Map<String, dynamic> json) {
-<<<<<<< HEAD
-    return Customer(
-      id: json['_id'] ?? '',
-      name: json["name"],
-      phone: json["phone"],
-      email: json["email"],
-      address: json["address"],
-      notes: json["notes"] ?? "",
-      agentId: json["agent_id"],
-=======
     // Handle Django backend names (first_name, last_name) vs old name field
     String name = json['name'] ?? '';
     if (name.isEmpty && (json['first_name'] != null || json['last_name'] != null)) {
@@ -38,21 +28,17 @@ class Customer {
     return Customer(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       name: name,
-      phone: json['phone'] ?? '',
-      email: json['email'] ?? '',
-      address: json['address'] ?? '',
-      notes: json['notes'] ?? '',
-      agentId: json['agent_id']?.toString() ?? '',
->>>>>>> phase1task
+      phone: (json['phone'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      address: (json['address'] ?? '').toString(),
+      notes: (json['notes'] ?? '').toString(),
+      agentId: (json['agent_id'] ?? '').toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-<<<<<<< HEAD
-=======
       "id": id,
->>>>>>> phase1task
       "name": name,
       "phone": phone,
       "email": email,

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-<<<<<<< HEAD
-=======
 import 'package:provider/provider.dart';
->>>>>>> phase1task
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -23,12 +20,10 @@ import '../pages/job_page.dart';
 import '../pages/notification.dart';
 import '../pages/setting_page.dart';
 import '../pages/total_call.dart';
-<<<<<<< HEAD
-=======
 import '../provider/auth_provider.dart';
->>>>>>> phase1task
 import '../service/user_service.dart';
 import 'ProfilePage.dart';
+import '../pages/business_management_screen.dart'; // Phase 2 Business Module
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -1250,21 +1245,22 @@ class MorePage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  // _buildSettingCard(
-                  //   context,
-                  //   Icons.people_alt_rounded,
-                  //   'Active Agents',
-                  //   'Manage your team members',
-                  //   const Color(0xFFF59E0B),
-                  //   onTap: () {
-                  //     Navigator.push(
-                  //       context,
-                  //       MaterialPageRoute(
-                  //         builder: (context) => const AgentDashboard(),
-                  //       ),
-                  //     );
-                  //   },
-                  // ),
+                  // PHASE 2: Business Module
+                  _buildSettingCard(
+                    context,
+                    Icons.business_rounded,
+                    'Business Management',
+                    'Manage businesses, settings & team',
+                    const Color(0xFF8B5CF6),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const BusinessManagementScreen(),
+                        ),
+                      );
+                    },
+                  ),
                   _buildSettingCard(
                     context,
                     Icons.email_rounded,
@@ -1808,11 +1804,7 @@ class MorePage extends StatelessWidget {
     );
 
     try {
-<<<<<<< HEAD
-      await UserService().logout();
-=======
       await Provider.of<AuthProvider>(context, listen: false).logout();
->>>>>>> phase1task
 
       // Close loading dialog
       Navigator.of(context, rootNavigator: true).pop();

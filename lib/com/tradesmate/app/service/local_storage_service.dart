@@ -17,6 +17,10 @@ class LocalStorageService {
   // Storage keys
   static const String _invoicesKey = 'saved_invoices';
   static const String _estimatesKey = 'saved_estimates';
+  
+  // Phase 2: Business context keys
+  static const String _activeBusinessIdKey = 'active_business_id';
+  static const String _currentBusinessRoleKey = 'current_business_role';
 
   // In-memory storage (cache)
   List<Invoice> _invoices = [];
@@ -137,5 +141,85 @@ class LocalStorageService {
     } catch (e) {
       return null;
     }
+  }
+
+  // ========================================
+  // Phase 2: Business Context Methods
+  // ========================================
+
+  /// Set the active business ID
+  Future<void> setActiveBusinessId(String businessId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_activeBusinessIdKey, businessId);
+      print('✅ Active business ID saved: $businessId');
+    } catch (e) {
+      print('❌ Error saving active business ID: $e');
+    }
+  }
+
+  /// Get the active business ID
+  Future<String?> getActiveBusinessId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final businessId = prefs.getString(_activeBusinessIdKey);
+      print('📦 Retrieved active business ID: ${businessId ?? "none"}');
+      return businessId;
+    } catch (e) {
+      print('❌ Error retrieving active business ID: $e');
+      return null;
+    }
+  }
+
+  /// Set the current user's role in the active business
+  Future<void> setCurrentBusinessRole(String role) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_currentBusinessRoleKey, role);
+      print('✅ Current business role saved: $role');
+    } catch (e) {
+      print('❌ Error saving current business role: $e');
+    }
+  }
+
+  /// Get the current user's role in the active business
+  Future<String?> getCurrentBusinessRole() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final role = prefs.getString(_currentBusinessRoleKey);
+      print('📦 Retrieved current business role: ${role ?? "none"}');
+      return role;
+    } catch (e) {
+      print('❌ Error retrieving current business role: $e');
+      return null;
+    }
+  }
+
+  /// Check if there is an active business ID set
+  Future<bool> hasActiveBusinessId() async {
+    final businessId = await getActiveBusinessId();
+    return businessId != null && businessId.isNotEmpty;
+  }
+
+  /// Clear business context (business ID and role)
+  Future<void> clearBusinessContext() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_activeBusinessIdKey);
+      await prefs.remove(_currentBusinessRoleKey);
+      print('🗑️ Business context cleared');
+    } catch (e) {
+      print('❌ Error clearing business context: $e');
+    }
+  }
+
+  /// Get both business ID and role in one call
+  Future<Map<String, String?>> getBusinessContext() async {
+    final businessId = await getActiveBusinessId();
+    final role = await getCurrentBusinessRole();
+    return {
+      'businessId': businessId,
+      'role': role,
+    };
   }
 }

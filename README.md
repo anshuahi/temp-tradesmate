@@ -1,21 +1,3 @@
-<<<<<<< HEAD
-# tradesmate_flutter
-
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-=======
 # TradesMate Flutter Application
 
 A comprehensive Flutter application for managing trades, jobs, customers, and technicians. Built with clean architecture principles and modern Flutter best practices.
@@ -259,4 +241,3 @@ See [Phase 1 Task Checklist](./docs/PHASE1_TASK_CHECKLIST.md) for resolution pla
 
 **Last Updated**: December 29, 2025, 02:10 AM IST  
 **Version**: 1.0.0 (Phase 1 - In Progress)
->>>>>>> phase1task

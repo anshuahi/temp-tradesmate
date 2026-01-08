@@ -1,7 +1,10 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../service/user_service.dart';
 import '../api-integration/logout_api.dart';
 import '../api-integration/update_password.dart';
+import '../api-integration/update_profile.dart';
 import '../LOGIN/login-api.dart' as auth_api;
 import '../models/password_change.dart';
 import '../models/user.dart';
@@ -73,6 +76,42 @@ class AuthProvider extends ChangeNotifier {
       return response;
     } catch (e) {
       debugPrint('Change password error in AuthProvider: $e');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required String timezone,
+    required bool pushNotifications,
+    required bool smsNotifications,
+    required bool emailNotifications,
+    File? avatarFile,
+  }) async {
+    _setLoading(true);
+    try {
+      final success = await updateProfileApi(
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+        timezone: timezone,
+        pushNotifications: pushNotifications,
+        smsNotifications: smsNotifications,
+        emailNotifications: emailNotifications,
+        avatarFile: avatarFile,
+      );
+      
+      if (success) {
+        notifyListeners();
+      }
+      return success;
+    } catch (e) {
+      debugPrint('Update profile error in AuthProvider: $e');
       rethrow;
     } finally {
       _setLoading(false);
